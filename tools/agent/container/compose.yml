@@ -38,6 +38,8 @@ services:
       DevelopmentSeed__TaskId: "${BROKER_TASK_ID:-task_podman_dev}"
       DevelopmentSeed__TaskType: "analysis"
       DevelopmentSeed__AssignedRoleId: "${BROKER_ROLE_ID:-role_reader}"
+      DevelopmentSeed__RuntimeDescriptor: >-
+        {"llm":{"default_model":"${STACK_MODEL:-stack-test-model}","allow_model_override":false,"supports_tool_calling":true,"streaming_enabled":false},"capability_grants":[{"capability_id":"file.read","scope":{"paths":["/workspace"],"routes":["read_file"]},"quota":-1}]}
     ports:
       - "${BROKER_PORT:-5000}:5000"
     volumes:
