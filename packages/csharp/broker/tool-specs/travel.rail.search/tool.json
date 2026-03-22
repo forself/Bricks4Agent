@@ -3,8 +3,8 @@
   "display_name": "Rail Search",
   "summary": "Find candidate rail tickets or schedules through broker-approved rail sources.",
   "kind": "travel",
-  "status": "planned",
-  "version": "2026-03-21",
+  "status": "active",
+  "version": "2026-03-22",
   "tags": ["travel", "rail", "search", "high-level"],
   "capability_template": {
     "action_type": "read",
@@ -25,23 +25,24 @@
   "input_schema": {
     "type": "object",
     "properties": {
-      "origin": { "type": "string" },
-      "destination": { "type": "string" },
-      "travel_date": { "type": "string" },
-      "travel_time": { "type": "string" },
-      "passengers": { "type": "integer", "minimum": 1 }
+      "query": { "type": "string" },
+      "locale": { "type": "string" },
+      "limit": { "type": "integer", "minimum": 1, "maximum": 5 }
     },
-    "required": ["origin", "destination", "travel_date"]
+    "required": ["query"]
   },
   "output_schema": {
     "type": "object",
     "properties": {
+      "mode": { "type": "string" },
+      "query": { "type": "string" },
+      "retrieved_at": { "type": "string" },
       "results": { "type": "array" },
       "sources_used": { "type": "array", "items": { "type": "string" } }
     }
   },
   "source_policy": {
-    "allowed_sources": []
+    "allowed_sources": ["duckduckgo", "public_transport_web"]
   },
   "execution_rules": {
     "mediation_required": true,
@@ -50,6 +51,7 @@
   },
   "response_contract": {
     "must_identify_sources": true,
-    "result_wording": "Return candidate rail options with departure and arrival times."
+    "must_identify_retrieval_time": true,
+    "result_wording": "Return candidate rail options with detected departure or arrival time candidates."
   }
 }
