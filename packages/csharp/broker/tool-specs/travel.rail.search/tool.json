@@ -1,11 +1,11 @@
 {
   "tool_id": "travel.rail.search",
-  "display_name": "Rail Search",
-  "summary": "Find candidate rail tickets or schedules through broker-approved rail sources.",
+  "display_name": "TRA Rail Search",
+  "summary": "Find candidate Taiwan Railways train tickets or schedules through broker-approved TRA sources.",
   "kind": "travel",
   "status": "active",
   "version": "2026-03-22",
-  "tags": ["travel", "rail", "search", "high-level"],
+  "tags": ["travel", "rail", "tra", "train", "search", "high-level"],
   "capability_template": {
     "action_type": "read",
     "resource_type": "travel",
@@ -19,7 +19,7 @@
     {
       "capability_id": "travel.rail.search",
       "route": "travel_rail_search",
-      "purpose": "Broker-mediated rail lookup."
+      "purpose": "Broker-mediated Taiwan Railways lookup."
     }
   ],
   "input_schema": {
@@ -42,7 +42,7 @@
     }
   },
   "source_policy": {
-    "allowed_sources": ["duckduckgo", "public_transport_web"]
+    "allowed_sources": ["duckduckgo", "railway.gov.tw"]
   },
   "execution_rules": {
     "mediation_required": true,
@@ -52,6 +52,6 @@
   "response_contract": {
     "must_identify_sources": true,
     "must_identify_retrieval_time": true,
-    "result_wording": "Return candidate rail options with detected departure or arrival time candidates."
+    "result_wording": "Return candidate Taiwan Railways options with detected departure or arrival time candidates."
   }
 }
