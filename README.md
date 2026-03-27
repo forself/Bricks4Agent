@@ -1,156 +1,206 @@
 # Bricks4Agent
 
-全端元件庫與專案生成工具集，涵蓋 **80 個可直接使用的前端 UI 元件**、**6 個前端支援模組**、**21 個 C# 後端模組**、**頁面生成引擎**與 **SPA 生成器**。
+中文版本：
 
-前端元件零外部依賴、純 Vanilla JavaScript，專為 AI Agent 驅動的應用開發而設計。
+- [README.zh-TW.md](/d:/Bricks4Agent/README.zh-TW.md)
 
-### 依賴說明
+## Position
 
-| 層級 | 依賴 | 用途 |
-|------|------|------|
-| 前端元件 | 無 | 所有 UI 元件皆為純 Vanilla JS，瀏覽器原生運行 |
-| 開發工具 | Playwright、Puppeteer | Demo 截圖、自動化 UI 測試 |
-| 後端 | .NET 8 SDK | C# 模組編譯、SPA Generator 後端 |
+`Bricks4Agent` is a broker-mediated AI operations prototype evolving toward a control plane.
 
-主要模組：
+It is no longer accurately described as only:
 
-- `packages/javascript/browser/ui_components/`：原生 JavaScript UI 元件庫
-- `packages/javascript/browser/page-generator/` + `templates/spa/scripts/` + `tools/spa-generator/`：從頁面定義到完整 SPA 的生成工具鏈
+- an AI coding CLI
+- a page generator
+- a UI component library
 
----
+Those subsystems still exist, but the current live system already includes:
 
-## 統計總覽
+- LINE ingress
+- broker-governed high-level routing
+- structured intent, memory, and promotion gates
+- governed execution
+- per-user managed workspaces
+- artifact generation and delivery
+- browser-governance groundwork
+- Azure VM IIS deployment groundwork
+- local admin console
 
-| 項目 | 數量 |
-|------|------|
-| 前端 UI 元件 | 80（form 12 / common 23 / layout 10 / input 10 / viz 18 / social 5 / editor 1 / data 1） |
-| 前端支援模組 | 6（binding 2 / utils 4） |
-| C# 後端模組 | 21（api 7 / database 4 / security 6 / logging 1 / utils 3） |
-| 頁面生成器模組 | 9（支援 30 種欄位類型與 8 種 trigger action） |
-| CSS 主題變數 | 140+ |
+## Current Canonical Live Path
 
-> `viz` 的 18 個數量不包含 `BaseChart` 這個抽象基底類別。
+`LINE webhook -> ngrok public URL -> line-worker -> broker /api/v1/high-level/line/process`
 
-### 技術棧
+Current local canonical sidecar ports:
 
-| 層級 | 技術 |
-|------|------|
-| 前端 | Vanilla JavaScript (ES6+), CSS3, HTML5 |
-| 後端 | .NET 8 Minimal API |
-| 資料庫 | SQLite（預設），可配置 SQL Server / MySQL / PostgreSQL |
-| 認證 | JWT Bearer Token（預設透過 `Authorization` header，可依需求改為 HttpOnly Cookie） |
-| 主題 | CSS Custom Properties（`--cl-*`，支援深色主題） |
+- broker: `127.0.0.1:5361`
+- line-worker webhook: `127.0.0.1:5357`
 
----
+Important clarification:
 
-## 快速開始
+- `agent --line-listen` is legacy/development-only
+- the canonical LINE path is `line-worker -> broker high-level coordinator`
 
-```bash
-# 安裝開發工具依賴（截圖、UI 測試用；元件本身不需要）
-npm install
+## Main Areas
 
-# 啟動 SPA 生成器 Web UI
-cd tools/spa-generator
-node server.js
-# 瀏覽器開啟 http://localhost:3080
+### Broker and control plane
 
-# 使用範本 CLI（互動式）
-node templates/spa/scripts/spa-cli.js new
+- [broker](/d:/Bricks4Agent/packages/csharp/broker)
+- [broker-core](/d:/Bricks4Agent/packages/csharp/broker-core)
 
-# 使用範本 CLI（非互動）
-node templates/spa/scripts/spa-cli.js new --name my-app --output ./projects
-node templates/spa/scripts/spa-cli.js feature User --fields "Name:string,Email:string"
+### LINE ingress and operator path
 
-# Demo 截圖（需先 npm install）
-node tools/screenshot-demos.js
+- [line-worker](/d:/Bricks4Agent/packages/csharp/workers/line-worker)
 
-# 執行測試
-npm test
+### Agent runtime and governed execution
+
+- [tools/agent](/d:/Bricks4Agent/tools/agent)
+- [tools/agent/container](/d:/Bricks4Agent/tools/agent/container)
+
+### UI library and generation
+
+- [ui_components](/d:/Bricks4Agent/packages/javascript/browser/ui_components)
+- [page-generator](/d:/Bricks4Agent/packages/javascript/browser/page-generator)
+- [templates/spa](/d:/Bricks4Agent/templates/spa)
+- [tools/spa-generator](/d:/Bricks4Agent/tools/spa-generator)
+
+### Documents and design notes
+
+- [docs/reports](/d:/Bricks4Agent/docs/reports)
+- [docs/designs](/d:/Bricks4Agent/docs/designs)
+- [docs/manuals](/d:/Bricks4Agent/docs/manuals)
+
+## Module Entry Points
+
+Primary module and subsystem entry documents:
+
+- [packages/csharp/workers/line-worker/README.md](/d:/Bricks4Agent/packages/csharp/workers/line-worker/README.md)
+- [packages/csharp/workers/line-worker/README.zh-TW.md](/d:/Bricks4Agent/packages/csharp/workers/line-worker/README.zh-TW.md)
+- [tools/agent/README.md](/d:/Bricks4Agent/tools/agent/README.md)
+- [tools/agent/container/README.md](/d:/Bricks4Agent/tools/agent/container/README.md)
+- [packages/javascript/browser/page-generator/README.md](/d:/Bricks4Agent/packages/javascript/browser/page-generator/README.md)
+- [tools/spa-generator/README.md](/d:/Bricks4Agent/tools/spa-generator/README.md)
+- [templates/spa/README.md](/d:/Bricks4Agent/templates/spa/README.md)
+- [templates/spa/scripts/README.md](/d:/Bricks4Agent/templates/spa/scripts/README.md)
+- [tools/static-server/README.md](/d:/Bricks4Agent/tools/static-server/README.md)
+- [packages/csharp/reporting/README.md](/d:/Bricks4Agent/packages/csharp/reporting/README.md)
+- [packages/csharp/reporting/ExampleHost/README.md](/d:/Bricks4Agent/packages/csharp/reporting/ExampleHost/README.md)
+- [packages/csharp/database/BaseOrm/README.md](/d:/Bricks4Agent/packages/csharp/database/BaseOrm/README.md)
+
+## Sample Projects
+
+Representative sample/generated project entry points:
+
+- [projects/ShopBricks-Gen/README.md](/d:/Bricks4Agent/projects/ShopBricks-Gen/README.md)
+- [projects/ShopBricks-Gen/scripts/README.md](/d:/Bricks4Agent/projects/ShopBricks-Gen/scripts/README.md)
+- [projects/ShopBricks/scripts/README.md](/d:/Bricks4Agent/projects/ShopBricks/scripts/README.md)
+
+## Current High-Level Model
+
+The LINE high-level responder is currently configured to use:
+
+- provider: `openai-compatible`
+- model: `gpt-5.4-mini`
+
+This high-level model handles:
+
+- conversation
+- clarification
+- mediated query synthesis
+- execution-model suggestion
+
+It is separate from downstream execution-model requests.
+
+## Current High-Level Interaction Grammar
+
+Representative commands include:
+
+- `?help` / `?h`
+- `?search` / `?s`
+- `?rail` / `?r`
+- `?hsr`
+- `?bus` / `?b`
+- `?flight` / `?f`
+- `?profile` / `?p`
+- `/name` / `/n`
+- `/id` / `/i`
+- `#ProjectName`
+- `confirm`
+- `cancel`
+
+## Quick Start
+
+### Canonical local sidecar path
+
+Use:
+
+- [packages/csharp/workers/line-worker/README.md](/d:/Bricks4Agent/packages/csharp/workers/line-worker/README.md)
+- [docs/manuals/line-sidecar-runbook.md](/d:/Bricks4Agent/docs/manuals/line-sidecar-runbook.md)
+- [docs/manuals/line-sidecar-runbook.zh-TW.md](/d:/Bricks4Agent/docs/manuals/line-sidecar-runbook.zh-TW.md)
+
+Canonical startup command:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\packages\csharp\workers\line-worker\line-sidecar.ps1 up
 ```
 
-**環境需求**：Node.js 18+、.NET 8 SDK、Git
+Canonical status command:
 
----
-
-## 使用範例
-
-### 表單元件
-
-```javascript
-import { TextInput } from './packages/javascript/browser/ui_components/form/TextInput/TextInput.js';
-
-const input = new TextInput({ label: '姓名', required: true });
-input.mount(document.getElementById('container'));
-input.getValue();         // 取值
-input.setValue('王小明'); // 設值
-input.destroy();          // 銷毀
+```powershell
+powershell -ExecutionPolicy Bypass -File .\packages\csharp\workers\line-worker\line-sidecar.ps1 status
 ```
 
-### 主題切換
+Canonical verification command:
 
-```javascript
-// 深色主題
-document.documentElement.setAttribute('data-theme', 'dark');
-
-// 淺色主題
-document.documentElement.removeAttribute('data-theme');
+```powershell
+powershell -ExecutionPolicy Bypass -File .\packages\csharp\workers\line-worker\line-sidecar.ps1 verify -Message "hello"
 ```
 
-### 動態頁面生成
+### Local admin console
 
-```javascript
-import { DynamicPageRenderer } from './packages/javascript/browser/page-generator/index.js';
+- `http://127.0.0.1:5361/line-admin.html`
 
-const page = new DynamicPageRenderer({
-  definition,
-  mode: 'form',
-  onSave: async (values) => {
-    await api.post('/users', values);
-  }
-});
+If no admin credential exists in the local DB, the initial password is `admin` and the first login requires a password change.
 
-await page.init();
-page.mount(document.getElementById('app'));
-```
+## Current Strengths
 
----
+- coherent control-plane direction
+- real live LINE ingress path
+- explicit command grammar and workflow gating
+- growing separation between raw log, interpretation, memory, and execution intent
+- practical integrations for delivery and deployment
 
-## 目錄結構
+## Current Limits
 
-```
-Bricks4Agent/
-├── packages/
-│   ├── javascript/browser/
-│   │   ├── ui_components/                  # 前端 UI 元件與支援模組
-│   │   └── page-generator/                # 動態/靜態頁面生成引擎
-│   └── csharp/                            # C# 後端模組
-├── templates/spa/                         # SPA 專案範本
-│   └── scripts/                           # 範本 CLI（spa-cli.js）
-├── tools/
-│   ├── spa-generator/                     # Web UI 生成器
-│   └── page-gen.js                        # PageDefinition CLI
-└── docs/manuals/                          # 中英文手冊
-```
+- maturity is uneven across subsystems
+- broker remains a necessary central node and must be kept narrow and disciplined
+- browser governance is still groundwork, not a finished browser automation platform
+- deployment and delivery paths are real, but not yet fully generalized platform primitives
 
----
+## Recommended Reading Order
 
-## 文件
+1. [docs/reports/CurrentArchitectureAndProgress-2026-03-26.md](/d:/Bricks4Agent/docs/reports/CurrentArchitectureAndProgress-2026-03-26.md)
+2. [packages/csharp/workers/line-worker/README.md](/d:/Bricks4Agent/packages/csharp/workers/line-worker/README.md)
+3. [docs/manuals/line-sidecar-runbook.zh-TW.md](/d:/Bricks4Agent/docs/manuals/line-sidecar-runbook.zh-TW.md)
+4. subsystem-specific documents in `docs/designs`
 
-### 給非技術人員
+## Documentation
 
-| 文件 | 說明 |
-|------|------|
-| [使用者手冊](docs/manuals/user-guide.md) | 功能總覽、操作說明、完整元件清單 |
+### Current system and architecture
 
-### 給技術人員
+- [CurrentArchitectureAndProgress-2026-03-26.md](/d:/Bricks4Agent/docs/reports/CurrentArchitectureAndProgress-2026-03-26.md)
 
-| 文件 | 說明 |
-|------|------|
-| [工程師手冊（繁中）](docs/manuals/engineer-guide.md) | 完整元件 API、主題系統、生成器使用指南 |
-| [Engineer Guide (EN)](docs/manuals/engineer-guide-en.md) | Full component API, theme system, and generator guide |
-| [頁面生成器 README](packages/javascript/browser/page-generator/README.md) | `PageGenerator`、`DynamicPageRenderer`、`PageDefinitionAdapter` |
-| [page-gen CLI](tools/page-gen.README.md) | PageDefinition CLI 使用方式與 30 種 fieldType |
-| [SPA Generator Web UI](tools/spa-generator/README.md) | Web UI 啟動方式與工具結構 |
-| [SPA 範本 CLI](templates/spa/scripts/README.md) | `spa-cli.js` 指令與輸出結果 |
-| [安全性檢查清單](docs/security/SecurityReviewChecklist.md) | 程式碼安全審查項目 |
-| [BaseOrm 文件](packages/csharp/database/BaseOrm/README.md) | ORM 套件使用手冊 |
+### Manuals
+
+- [User Guide](/d:/Bricks4Agent/docs/manuals/user-guide.md)
+- [Engineer Guide](/d:/Bricks4Agent/docs/manuals/engineer-guide.md)
+- [Engineer Guide (EN)](/d:/Bricks4Agent/docs/manuals/engineer-guide-en.md)
+- [LINE Sidecar Runbook](/d:/Bricks4Agent/docs/manuals/line-sidecar-runbook.md)
+- [LINE Sidecar 操作手冊](/d:/Bricks4Agent/docs/manuals/line-sidecar-runbook.zh-TW.md)
+
+### Design notes
+
+- [HighLevelModelRoutingAndMemory.md](/d:/Bricks4Agent/docs/designs/HighLevelModelRoutingAndMemory.md)
+- [HighLevelMemoryAndLoggingModel.md](/d:/Bricks4Agent/docs/designs/HighLevelMemoryAndLoggingModel.md)
+- [ToolSpecRegistry.md](/d:/Bricks4Agent/docs/designs/ToolSpecRegistry.md)
+- [GoogleDriveDelivery.md](/d:/Bricks4Agent/docs/designs/GoogleDriveDelivery.md)
+- [AzureVmIisDeployment.md](/d:/Bricks4Agent/docs/designs/AzureVmIisDeployment.md)
