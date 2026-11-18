@@ -8,11 +8,13 @@ public sealed class AtomicExecutionSessionService : IAtomicExecutionSessionServi
     private const string AtomicExecutorRoleId = "atomic-executor";
     private readonly ISessionService _sessionService;
     private readonly ICapabilityCatalog _capabilityCatalog;
+    private readonly IRevocationService _revocationService;
 
-    public AtomicExecutionSessionService(ISessionService sessionService, ICapabilityCatalog capabilityCatalog)
+    public AtomicExecutionSessionService(ISessionService sessionService, ICapabilityCatalog capabilityCatalog, IRevocationService revocationService)
     {
         _sessionService = sessionService;
         _capabilityCatalog = capabilityCatalog;
+        _revocationService = revocationService;
     }
 
     public AtomicExecutionSessionResult CreateSession(AtomicExecutionSessionRequest request)
@@ -24,7 +26,7 @@ public sealed class AtomicExecutionSessionService : IAtomicExecutionSessionServi
             request.PrincipalId,
             AtomicExecutorRoleId,
             tokenJti: IdGen.New("jti"),
-            currentEpoch: 0,
+            currentEpoch: _revocationService.GetCurrentEpoch(),
             encryptedSessionKey: string.Empty);
 
         var scopeOverride = JsonSerializer.Serialize(new

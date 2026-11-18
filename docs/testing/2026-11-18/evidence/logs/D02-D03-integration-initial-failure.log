@@ -1,0 +1,244 @@
+D:\Bricks4Agent\packages\csharp\tests\integration\bin\Release\net10.0\Integration.Tests.dll 的測試回合 (.NETCoreApp,Version=v10.0)
+總共有 1 個測試檔案與指定的模式相符。
+[xUnit.net 00:01:43.09]     Integration.Tests.Api.ProjectInterviewReviewTests.ProjectInterview_ReviseCreatesNewVersionAndKeepsPriorGraph [FAIL]
+  失敗 Integration.Tests.Api.ProjectInterviewReviewTests.ProjectInterview_ReviseCreatesNewVersionAndKeepsPriorGraph [1 m 40 s]
+  錯誤訊息:
+   System.Threading.Tasks.TaskCanceledException : The operation was canceled.
+---- System.Net.Http.HttpRequestException : Error while copying content to a stream.
+-------- System.IO.IOException : 
+------------ System.IO.IOException : The client aborted the request.
+  堆疊追蹤:
+     at System.Net.Http.HttpClient.HandleFailure(Exception e, Boolean telemetryStarted, HttpResponseMessage response, CancellationTokenSource cts, CancellationToken cancellationToken, CancellationTokenSource pendingRequestsCts)
+   at System.Net.Http.HttpClient.<SendAsync>g__Core|83_0(HttpRequestMessage request, HttpCompletionOption completionOption, CancellationTokenSource cts, Boolean disposeCts, CancellationTokenSource pendingRequestsCts, CancellationToken originalCancellationToken)
+   at Integration.Tests.Fixtures.BrokerFixture.PostSignedAsync[TBody](String path, TBody payload, String workerType, String keyId, String sharedSecret) in D:\Bricks4Agent\packages\csharp\tests\integration\Fixtures\BrokerFixture.cs:line 191
+   at Integration.Tests.Fixtures.BrokerFixture.SendHighLevelLineTextAsWorkerAsync(String workerType, String keyId, String sharedSecret, String message, String userId) in D:\Bricks4Agent\packages\csharp\tests\integration\Fixtures\BrokerFixture.cs:line 146
+   at Integration.Tests.Fixtures.BrokerFixture.SendHighLevelLineTextAsync(String message, String userId) in D:\Bricks4Agent\packages\csharp\tests\integration\Fixtures\BrokerFixture.cs:line 128
+   at Integration.Tests.Fixtures.BrokerFixture.EnableLineProductionAsync(String userId) in D:\Bricks4Agent\packages\csharp\tests\integration\Fixtures\BrokerFixture.cs:line 172
+   at Integration.Tests.Fixtures.BrokerFixture.CompleteProjectInterviewToReviewAsync(String userId) in D:\Bricks4Agent\packages\csharp\tests\integration\Fixtures\BrokerFixture.cs:line 250
+   at Integration.Tests.Api.ProjectInterviewReviewTests.ProjectInterview_ReviseCreatesNewVersionAndKeepsPriorGraph() in D:\Bricks4Agent\packages\csharp\tests\integration\Api\ProjectInterviewReviewTests.cs:line 20
+--- End of stack trace from previous location ---
+----- Inner Stack Trace -----
+   at System.Net.Http.HttpContent.LoadIntoBufferAsyncCore(Task serializeToStreamTask, LimitArrayPoolWriteStream tempBuffer)
+   at System.Runtime.CompilerServices.AsyncMethodBuilderCore.Start[TStateMachine](TStateMachine& stateMachine)
+   at System.Net.Http.HttpContent.LoadIntoBufferAsyncCore(Task serializeToStreamTask, LimitArrayPoolWriteStream tempBuffer)
+   at System.Net.Http.HttpContent.LoadIntoBufferAsync(Int64 maxBufferSize, CancellationToken cancellationToken)
+   at System.Net.Http.HttpClient.<SendAsync>g__Core|83_0(HttpRequestMessage request, HttpCompletionOption completionOption, CancellationTokenSource cts, Boolean disposeCts, CancellationTokenSource pendingRequestsCts, CancellationToken originalCancellationToken)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1.AsyncStateMachineBox`1.ExecutionContextCallback(Object s)
+   at System.Threading.ExecutionContext.RunInternal(ExecutionContext executionContext, ContextCallback callback, Object state)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1.AsyncStateMachineBox`1.MoveNext(Thread threadPoolThread)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1.AsyncStateMachineBox`1.MoveNext()
+   at System.Threading.Tasks.AwaitTaskContinuation.RunOrScheduleAction(IAsyncStateMachineBox box, Boolean allowInlining)
+   at System.Threading.Tasks.Task.RunContinuations(Object continuationObject)
+   at System.Threading.Tasks.Task`1.TrySetResult(TResult result)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1.SetExistingTaskResult(Task`1 task, TResult result)
+   at Microsoft.AspNetCore.Mvc.Testing.Handlers.RedirectHandler.SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1.AsyncStateMachineBox`1.ExecutionContextCallback(Object s)
+   at System.Threading.ExecutionContext.RunInternal(ExecutionContext executionContext, ContextCallback callback, Object state)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1.AsyncStateMachineBox`1.MoveNext(Thread threadPoolThread)
+   at System.Runtime.CompilerServices.AsyncTaskMethodBuilder`1.AsyncStateMachineBox`1.MoveNext()
+   at System.Threading.ExecutionContext.RunInternal(ExecutionContext executionContext, ContextCallback callback, Object state)
+   at System.Threading.Tasks.Task.ExecuteWithThreadLocal(Task& currentTaskSlot, Thread threadPoolThread)
+   at System.Threading.Thread.StartCallback()
+--- End of stack trace from previous location ---
+   at System.Net.Http.HttpContent.LoadIntoBufferAsyncCore(Task serializeToStreamTask, LimitArrayPoolWriteStream tempBuffer)
+   at System.Net.Http.HttpClient.<SendAsync>g__Core|83_0(HttpRequestMessage request, HttpCompletionOption completionOption, CancellationTokenSource cts, Boolean disposeCts, CancellationTokenSource pendingRequestsCts, CancellationToken originalCancellationToken)
+----- Inner Stack Trace -----
+   at Microsoft.AspNetCore.TestHost.ResponseBodyReaderStream.CheckAborted()
+   at Microsoft.AspNetCore.TestHost.ResponseBodyReaderStream.ReadAsync(Memory`1 buffer, CancellationToken cancellationToken)
+   at System.IO.Stream.<CopyToAsync>g__Core|30_0(Stream source, Stream destination, Int32 bufferSize, CancellationToken cancellationToken)
+   at System.Net.Http.HttpContent.LoadIntoBufferAsyncCore(Task serializeToStreamTask, LimitArrayPoolWriteStream tempBuffer)
+----- Inner Stack Trace -----
+
+[xUnit.net 00:01:44.58]     Integration.Tests.Api.RegistrationCredentialTests.AgentStop_RevokesTheAgentsCredentialsAndSessions [FAIL]
+  失敗 Integration.Tests.Api.RegistrationCredentialTests.AgentStop_RevokesTheAgentsCredentialsAndSessions [127 ms]
+  錯誤訊息:
+   Expected before.StatusCode to be HttpStatusCode.OK {value: 200} because the agent token works before stop; the response was HTTP 500: {"success":false,"message":"Internal server error.","data":null,"errorCode":500,"traceId":"00-1efdfc7cc9de2d46c12cb0fd224b95d5-4be741d5c5892705-00"}, but found HttpStatusCode.InternalServerError {value: 500}.
+  堆疊追蹤:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Primitives.EnumAssertions`2.Be(TEnum expected, String because, Object[] becauseArgs)
+   at Integration.Tests.Api.RegistrationCredentialTests.AgentStop_RevokesTheAgentsCredentialsAndSessions() in D:\Bricks4Agent\packages\csharp\tests\integration\Api\RegistrationCredentialTests.cs:line 253
+--- End of stack trace from previous location ---
+[xUnit.net 00:01:45.40]     Integration.Tests.Api.SessionBindingTests.TaskCancel_RejectsTheSessionsBearerTokenImmediately [FAIL]
+[xUnit.net 00:01:45.46]     Integration.Tests.Api.SessionBindingTests.AdminRevoke_RejectsTheSessionsTokenOnItsChannelAndAsBearer [FAIL]
+  失敗 Integration.Tests.Api.SessionBindingTests.TaskCancel_RejectsTheSessionsBearerTokenImmediately [686 ms]
+  錯誤訊息:
+   Expected before.StatusCode to be HttpStatusCode.OK {value: 200} because the response before cancel was HTTP 500: {"success":false,"message":"Internal server error.","data":null,"errorCode":500,"traceId":"00-548f9126f33b0c7953c787b058df69e0-e289298408fbc3cc-00"}, but found HttpStatusCode.InternalServerError {value: 500}.
+  堆疊追蹤:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Primitives.EnumAssertions`2.Be(TEnum expected, String because, Object[] becauseArgs)
+   at Integration.Tests.Api.SessionBindingTests.TaskCancel_RejectsTheSessionsBearerTokenImmediately() in D:\Bricks4Agent\packages\csharp\tests\integration\Api\SessionBindingTests.cs:line 139
+--- End of stack trace from previous location ---
+  失敗 Integration.Tests.Api.SessionBindingTests.AdminRevoke_RejectsTheSessionsTokenOnItsChannelAndAsBearer [22 ms]
+  錯誤訊息:
+   Expected before.StatusCode to be HttpStatusCode.OK {value: 200} because the response before revocation was HTTP 500: {"success":false,"message":"Internal server error.","data":null,"errorCode":500,"traceId":"00-9713d3f37bcdcfc1d3e918075733e790-b6b3df65f4013306-00"}, but found HttpStatusCode.InternalServerError {value: 500}.
+  堆疊追蹤:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Primitives.EnumAssertions`2.Be(TEnum expected, String because, Object[] becauseArgs)
+   at Integration.Tests.Api.SessionBindingTests.AdminRevoke_RejectsTheSessionsTokenOnItsChannelAndAsBearer() in D:\Bricks4Agent\packages\csharp\tests\integration\Api\SessionBindingTests.cs:line 119
+--- End of stack trace from previous location ---
+[xUnit.net 00:02:34.49]     Integration.Tests.Api.BrokerAuthorizationRegressionTests.SessionClose_InvalidatesTheSessionToken [FAIL]
+  失敗 Integration.Tests.Api.BrokerAuthorizationRegressionTests.SessionClose_InvalidatesTheSessionToken [17 ms]
+  錯誤訊息:
+   Expected beforeCloseBearer.StatusCode to be HttpStatusCode.OK {value: 200} because the Bearer token works before close; the response was HTTP 500: {"success":false,"message":"Internal server error.","data":null,"errorCode":500,"traceId":"00-797792189f7aa5d0efa16dda63b6203b-2dceda6da8311301-00"}, but found HttpStatusCode.InternalServerError {value: 500}.
+  堆疊追蹤:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.EnumAssertions`2.Be(TEnum expected, String because, Object[] becauseArgs)
+   at Integration.Tests.Api.BrokerAuthorizationRegressionTests.SessionClose_InvalidatesTheSessionToken() in D:\Bricks4Agent\packages\csharp\tests\integration\Api\BrokerAuthorizationRegressionTests.cs:line 443
+--- End of stack trace from previous location ---
+[xUnit.net 00:02:35.58]     Integration.Tests.Api.BrokerAuthorizationRegressionTests.ToolSpecs_WithSessionTokenAndPlainJsonBody_Succeed [FAIL]
+  失敗 Integration.Tests.Api.BrokerAuthorizationRegressionTests.ToolSpecs_WithSessionTokenAndPlainJsonBody_Succeed [12 ms]
+  錯誤訊息:
+   Expected listWithBearer.StatusCode to be HttpStatusCode.OK {value: 200} because the Bearer response was HTTP 500: {"success":false,"message":"Internal server error.","data":null,"errorCode":500,"traceId":"00-37c68dc679d52ef97ceafd8fc5dedafd-b98c4f6ca67cb7ef-00"}, but found HttpStatusCode.InternalServerError {value: 500}.
+  堆疊追蹤:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Primitives.EnumAssertions`2.Be(TEnum expected, String because, Object[] becauseArgs)
+   at Integration.Tests.Api.BrokerAuthorizationRegressionTests.ToolSpecs_WithSessionTokenAndPlainJsonBody_Succeed() in D:\Bricks4Agent\packages\csharp\tests\integration\Api\BrokerAuthorizationRegressionTests.cs:line 556
+--- End of stack trace from previous location ---
+[xUnit.net 00:02:44.26]     Integration.Tests.Api.ProjectInterviewGateTests.PortalReplies_DoNotExposeHostPaths [FAIL]
+  失敗 Integration.Tests.Api.ProjectInterviewGateTests.PortalReplies_DoNotExposeHostPaths [296 ms]
+  錯誤訊息:
+   Expected replies {"Portal Path User，
+目前使用者設定如下：
+line_user_id: portal-paths-5f28c521221c49df9
+display_name: Portal Path User
+user_code: (not set)
+workspace: line/portal-paths-5f28c521221c49df9
+workspace_folders: documents、conversations、projects
+目前擁有的權限：
+- 帳戶層級：會員（Tier 2）
+- 高階對話與需求澄清
+- 受控網路搜尋：?search（快捷：?s）
+- 交通查詢：?rail、?hsr、?bus、?flight（快捷：?r、?hsr、?b、?f）
+- 建立 production draft：/ 指令
+- 個人設定：/name、/id、?profile、?help（快捷：/n、/i、?p、?h）
+- 使用者授權網站能力：目前沒有
+可用設定指令：
+- /name <稱呼>
+- /id <英數字ID>
+- ?profile
+- ?help", "Portal Path User：
+已建立系統雛形 draft。
+task_type: system_scaffold
+project_name: portalpaths
+scaffold_family: full_stack_web
+frontend: vanilla_html
+backend: aspnet_core_api
+database: sqlite
+auth: none
+ui_components: custom_component_library
+package_format: zip
+iteration: 1
+目前已完成需求初步分析。你可以直接補充需求，或回覆下方指令。
+目前假設：
+- 前端預設採用單檔或簡潔的 HTML/CSS/JavaScript 雛形。
+- 前端元件原則上採用自訂元件庫，不預設引入第三方通用 UI 套件。
+- 後端預設採用 ASP.NET Core API，資料層預設為 SQLite 雛形。
+- 目前不加入登入或權限驗證。
+待補充項目：
+- 若有特定部署目標，可直接補充，例如 Azure VM IIS。
+下一步請直接回覆下方指令，或直接補充需求。", "y", "n", "Portal Path User：
+Atomic chain: atchain_01A1EDF87FE6_DC061CCD7B53FBAA (Failed)
+Task: task_01A1EDF87FE8_574975CDA5CE1944
+Plan: plan_01A1EDF87FEA_FA370D9C1C414927
+已確認任務：Generate system scaffold from line request", "Portal Path User，
+你好！我是您的高階智慧助理。有什麼我可以幫您的嗎？
+
+目前擁有的權限：
+- 帳戶層級：基本註冊者（Tier 1）
+- 高階對話與需求澄清
+- 受控網路搜尋：?search（快捷：?s）
+- 交通查詢：?rail、?hsr、?bus、?flight（快捷：?r、?hsr、?b、?f）
+- 建立 production draft：需會員權限（請聯絡管理員升級為 Tier 2）
+- 個人設定：/name、/id、?profile、?help（快捷：/n、/i、?p、?h）
+- 使用者授權網站能力：目前沒有
+
+使用規則：
+- 一般對話：直接輸入
+- 顯式搜尋：?search 關鍵字（快捷：?s 關鍵字）
+- 火車查詢：?rail 條件（快捷：?r 條件）
+- 高鐵查詢：?hsr 條件（快捷：?hsr 條件）
+- 公車查詢：?bus 條件（快捷：?b 條件）
+- 航班查詢：?flight 條件（快捷：?f 條件）
+- 任務或指令：/內容
+- 專案名稱：#名稱
+- 個人設定：/name <稱呼>（快捷：/n）、/id <英數字ID>（快捷：/i）
+- 查看個人設定：?profile（快捷：?p）
+- 查看說明：?help（快捷：?h）
+- 確認 / 取消：確認、confirm、取消、cancel", "Portal Path User，
+目前使用者設定如下：
+line_user_id: portal-paths-5f28c521221c49df9
+display_name: Portal Path User
+user_code: (not set)
+workspace: line/portal-paths-5f28c521221c49df9
+workspace_folders: documents、conversations、projects
+目前擁有的權限：
+- 帳戶層級：會員（Tier 2）
+- 高階對話與需求澄清
+- 受控網路搜尋：?search（快捷：?s）
+- 交通查詢：?rail、?hsr、?bus、?flight（快捷：?r、?hsr、?b、?f）
+- 建立 production draft：/ 指令
+- 個人設定：/name、/id、?profile、?help（快捷：/n、/i、?p、?h）
+- 使用者授權網站能力：目前沒有
+可用設定指令：
+- /name <稱呼>
+- /id <英數字ID>
+- ?profile
+- ?help", "Portal Path User：
+已建立系統雛形 draft。
+task_type: system_scaffold
+project_name: portalpaths
+scaffold_family: full_stack_web
+frontend: vanilla_html
+backend: aspnet_core_api
+database: sqlite
+auth: none
+ui_components: custom_component_library
+package_format: zip
+iteration: 1
+目前已完成需求初步分析。你可以直接補充需求，或回覆下方指令。
+目前假設：
+- 前端預設採用單檔或簡潔的 HTML/CSS/JavaScript 雛形。
+- 前端元件原則上採用自訂元件庫，不預設引入第三方通用 UI 套件。
+- 後端預設採用 ASP.NET Core API，資料層預設為 SQLite 雛形。
+- 目前不加入登入或權限驗證。
+待補充項目：
+- 若有特定部署目標，可直接補充，例如 Azure VM IIS。
+下一步請直接回覆下方指令，或直接補充需求。", "Portal Path User：
+Atomic chain: atchain_01A1EDF87FE6_DC061CCD7B53FBAA (Failed)
+Task: task_01A1EDF87FE8_574975CDA5CE1944
+Plan: plan_01A1EDF87FEA_FA370D9C1C414927
+已確認任務：Generate system scaffold from line request"} to have an item matching reply.Contains("已生成並封裝系統雛形", Ordinal).
+  堆疊追蹤:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.Contain(Expression`1 predicate, String because, Object[] becauseArgs)
+   at Integration.Tests.Api.ProjectInterviewGateTests.PortalReplies_DoNotExposeHostPaths() in D:\Bricks4Agent\packages\csharp\tests\integration\Api\ProjectInterviewGateTests.cs:line 676
+--- End of stack trace from previous location ---
+[xUnit.net 00:02:46.24]     Integration.Tests.Api.ProjectInterviewGateTests.HighLevelReplies_DoNotExposeHostPaths [FAIL]
+使用中的測試回合已中止。原因: 測試主機處理序當機
+結果檔案: C:\Users\u7101.MAIN3995\AppData\Local\Temp\bricks-dotnet-test-results-73oQE8\results.trx
+
+失敗!  - 失敗:     7，通過:   226，略過:     0，總計:   233，持續時間: 2 m 44 s - Integration.Tests.dll (net10.0)
+測試回合已中止。
+dotnet test failed (1).

@@ -47,6 +47,15 @@ public class LineChatGateway
 
     public async Task<ChatResult> ChatAsync(string userId, string message, CancellationToken ct = default)
     {
+        if (!_options.Enabled || !_highLevelLlmOptions.Enabled)
+        {
+            return new ChatResult
+            {
+                Reply = "目前未啟用 AI 對話服務。",
+                Error = "llm_disabled"
+            };
+        }
+
         if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(message))
         {
             return new ChatResult

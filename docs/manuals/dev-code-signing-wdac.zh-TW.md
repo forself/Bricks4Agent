@@ -4,9 +4,11 @@
 
 ## 重要界線
 
-- Smart App Control 沒有單一 app allow-list。若目前封鎖來自 Smart App Control 內建策略，簽章可改善信任訊號，但不保證能被單機 allow-list 放行。
+- Smart App Control 沒有單一 app allow-list。內建的 `VerifiedAndReputableDesktop`（`0283AC0F-FFF1-49AE-ADA1-8A933130CAD6`）不能當成本專案補充規則的管理員自訂 base policy；本機自簽憑證與雜湊補充規則都不能據此宣稱已獲准執行。詳見 [Microsoft FAQ](https://support.microsoft.com/en-us/windows/security/threat-malware-protection/smart-app-control-frequently-asked-questions)。
 
-- WDAC supplemental policy 只能補到一個允許 supplemental 的 base policy。產生 policy 時必須提供 `BasePolicyId`。
+- WDAC supplemental policy 只能補到一個允許 supplemental 的管理員自訂 base policy。產生或修復 policy 時必須提供 `BasePolicyId`；腳本會拒絕使用上述 SAC 內建 GUID。
+
+- `CiTool --update-policy` 回傳成功與 CIP 出現在 Active 目錄，只能證明安裝完成。`-VerifyActive` 還會查詢 `CiTool --list-policies` 的 `IsAuthorized` 與 `IsEnforced`；最後仍需實際執行程式與測試確認。SAC 封鎖的本機開發產物可在符合專案要求的獨立測試環境驗證，不能將 Linux 測試結果當成 Windows 原生執行已通過。
 
 - 腳本預設不部署 WDAC policy。`Install-BricksWdacPolicy.ps1` 預設是 dry-run，只印出 `CiTool --update-policy` 命令。
 
@@ -109,7 +111,7 @@ Unit、Integration 與 SPA signed test 入口透過 `tools/scripts/run-dotnet-te
 測試 trust 修復可指定 `-Configuration Release`，涵蓋 broker、Broker.Verify、Broker.Tests、Unit、Integration 與 SPA template 六組輸出。預設仍為 Debug。所有 build 必須在簽章與規則產生之前完成。
 
 ```powershell
-npm run signing:wdac-repair-tests -- -Configuration Release -PolicyLevel Hash
+npm run signing:wdac-repair-tests -- -BasePolicyId "<管理員自訂 base policy GUID>" -Configuration Release -PolicyLevel Hash
 ```
 
 `-PolicyLevel Hash` 只產生掃描檔案的雜湊允許規則，並不額外信任整個開發憑證。重新 build 或重新簽章使檔案雜湊改變後，需重新產生對應規則。

@@ -600,6 +600,27 @@ public class ProjectInterviewGateTests : IClassFixture<BrokerFixture>
             .Query<BrokerTask>("SELECT * FROM broker_tasks WHERE submitted_by = @submittedBy", new { submittedBy = $"line:{userId}" });
     }
 
+    private void AssertScaffoldGenerated(List<string> replies)
+    {
+        using var scope = _fixture.Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<BrokerDb>();
+        var diagnostics = db.Query<ExecutionRequest>("SELECT * FROM execution_requests")
+            .Select(request => new { request.CapabilityId, request.ExecutionState, request.PolicyReason, request.ResultPayload });
+        replies.Should().Contain(reply => reply.Contains("已生成並封裝系統雛形", StringComparison.Ordinal),
+            "execution diagnostics: {0}", JsonSerializer.Serialize(diagnostics));
+        var requests = db.Query<ExecutionRequest>("SELECT * FROM execution_requests WHERE capability_id = 'artifact.system_scaffold.generate'");
+        requests.Should().NotBeEmpty();
+        requests.Should().OnlyContain(request => request.ExecutionState == ExecutionState.Succeeded);
+        foreach (var request in requests)
+        {
+            var approval = db.QueryFirst<ApprovalRequest>("SELECT * FROM approval_requests WHERE request_id = @id", new { id = request.RequestId });
+            approval.Should().NotBeNull();
+            approval!.Status.Should().Be(ApprovalStatus.Approved);
+            approval.ApproverTier.Should().Be(ApproverTier.User);
+            approval.ApproverId.Should().Be(request.PrincipalId);
+        }
+    }
+
     [Fact]
     public async Task HighLevelReplies_DoNotExposeHostPaths()
     {
@@ -630,7 +651,7 @@ public class ProjectInterviewGateTests : IClassFixture<BrokerFixture>
         await SendAsync("?profile");
 
         replies.Should().NotBeEmpty();
-        replies.Should().Contain(reply => reply.Contains("已生成並封裝系統雛形", StringComparison.Ordinal));
+        AssertScaffoldGenerated(replies);
         replies.Should().Contain(reply => reply.Contains("workspace: line/", StringComparison.Ordinal));
         AssertNoHostPath(replies);
     }
@@ -673,7 +694,7 @@ public class ProjectInterviewGateTests : IClassFixture<BrokerFixture>
             replies.Add(item.GetProperty("reply").GetString() ?? string.Empty);
         }
 
-        replies.Should().Contain(reply => reply.Contains("已生成並封裝系統雛形", StringComparison.Ordinal));
+        AssertScaffoldGenerated(replies);
         AssertNoHostPath(replies);
     }
 

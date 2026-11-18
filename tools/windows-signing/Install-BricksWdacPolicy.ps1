@@ -10,6 +10,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
+. (Join-Path $PSScriptRoot 'WdacPolicyValidation.ps1')
+
 function Resolve-RepoPath {
     param([string]$PathValue)
 
@@ -68,6 +70,12 @@ function Assert-WdacPolicyActive {
     if (-not (Test-Path -LiteralPath $activePolicyPath)) {
         throw "WDAC policy $PolicyId is not active. Expected active policy file: $activePolicyPath"
     }
+    $rawPolicies = & (Get-CiToolPath) --list-policies -json
+    if ($LASTEXITCODE -ne 0) {
+        throw 'Unable to verify WDAC enforcement through CiTool --list-policies.'
+    }
+    $policyStatus = $rawPolicies | ConvertFrom-Json
+    Assert-BricksWdacEnforced -Policies $policyStatus.Policies -PolicyId $PolicyId
 }
 
 $ciTool = Get-CiToolPath
@@ -108,7 +116,8 @@ if (-not $Deploy) {
         PolicyBinary = $resolvedPolicyBinary
         PolicyId = $policyId
         ActivePolicyPath = $activePolicyPath
-        IsActive = Test-WdacPolicyActive -PolicyId $policyId
+        IsOnDisk = Test-WdacPolicyActive -PolicyId $policyId
+        EnforcementVerified = $false
         Command = "`"$ciTool`" --update-policy `"$resolvedPolicyBinary`" -json"
         RequiresAdministrator = $true
     } | ConvertTo-Json -Depth 3

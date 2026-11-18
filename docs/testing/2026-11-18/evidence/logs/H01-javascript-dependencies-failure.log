@@ -1,0 +1,1113 @@
+
+> bricks4agent@1.0.0 test
+> node packages/javascript/browser/page-generator/examples/test-all.js && npm run test:ui-components && npm run test:custom-components && npm run test:generation && npm --prefix packages/javascript/browser run test:vitest
+
+========================================
+PageGenerator custom-library test
+========================================
+
+--- DiaryEditor ---
+Generated DiaryEditorPage.js (347 lines, 12.40 KB)
+
+--- ContactForm ---
+Generated ContactFormPage.js (217 lines, 7.43 KB)
+
+--- Custom component library imports ---
+Generated PackagesTestPage.js (161 lines, 5.16 KB)
+
+--- New-format sample definitions ---
+OK: Employee -> EmployeePage (list, rejected by the identifier contract)
+OK: Personnel -> PersonnelPage (form, generated)
+
+--- Query ext-v1 runtime helpers ---
+OK: query definition validates directly and through PageDefinitionAdapter
+OK: query materializer preserves searchFields and columns ext-v1 metadata
+OK: query payload emits dual ROC and western dates and omits empty optional fields
+OK: query payload keeps non-empty text values verbatim
+OK: required query fields fail without writing a partial date payload
+OK: download request resolves selection payload and timestamp filename
+OK: invalid rocDate payload schema fails closed
+OK: DynamicPageRenderer defaults query to list and permission hook fails closed
+OK: ext-v2 supports multiple export actions with per-action selection keys
+OK: ext-v2 resolves code-table lookup labels and drill-down route templates
+OK: list links reject protocol-relative URLs while keeping internal routes
+OK: ext-v2 supports backend ROC strings and client-side western-to-ROC columns
+OK: ext-v2 field.options and dependsOn filter multiselect child options
+OK: ext-v2 adminList supports toolbar action, row action, modal forms, methods, and per-action toasts
+OK: download payload may explicitly use formatted display-row values
+
+--- Detail ext runtime helpers ---
+OK: detail renderer renders data and emits host descriptors for attachments, history, media, and actions
+OK: detail tabs switch visible panels without rebuilding data
+OK: detail action forwards resolved metadata through DynamicPageRenderer
+OK: flat detail treats ordinary values as text and sanitizes explicit rich text
+
+--- Component path audit ---
+OK: DatePicker -> ui_components/form/DatePicker/DatePicker.js
+OK: ColorPicker -> ui_components/common/ColorPicker/ColorPicker.js
+OK: ImageViewer -> ui_components/common/ImageViewer/ImageViewer.js
+OK: ToastPanel -> ui_components/layout/Panel/ToastPanel.js
+OK: ModalPanel -> ui_components/layout/Panel/ModalPanel.js
+OK: GeolocationService -> ui_components/utils/GeolocationService.js
+OK: WeatherService -> ui_components/utils/WeatherService.js
+OK: WebTextEditor -> ui_components/editor/WebTextEditor/WebTextEditor.js
+OK: DrawingBoard -> ui_components/viz/DrawingBoard/DrawingBoard.js
+OK: WebPainter -> ui_components/viz/WebPainter/WebPainter.js
+OK: BasicButton -> ui_components/common/BasicButton/BasicButton.js
+OK: EditorButton -> ui_components/common/EditorButton/EditorButton.js
+OK: ButtonGroup -> ui_components/common/ButtonGroup/ButtonGroup.js
+OK: DateTimeInput -> ui_components/input/DateTimeInput/DateTimeInput.js
+OK: AddressInput -> ui_components/input/AddressInput/AddressInput.js
+OK: AddressListInput -> ui_components/input/AddressListInput/AddressListInput.js
+OK: ChainedInput -> ui_components/input/ChainedInput/ChainedInput.js
+OK: ListInput -> ui_components/input/ListInput/ListInput.js
+OK: PersonInfoList -> ui_components/input/PersonInfoList/PersonInfoList.js
+OK: PhoneListInput -> ui_components/input/PhoneListInput/PhoneListInput.js
+OK: SocialMediaList -> ui_components/input/SocialMediaList/SocialMediaList.js
+OK: OrganizationInput -> ui_components/input/OrganizationInput/OrganizationInput.js
+OK: StudentInput -> ui_components/input/StudentInput/StudentInput.js
+
+========================================
+Summary
+========================================
+OK  DiaryEditor: 347 lines, 12.40 KB
+OK  ContactForm: 217 lines, 7.43 KB
+OK  PackagesTest: 161 lines, 5.16 KB
+OK  EmployeeDefinition: 8 lines, fields
+OK  PersonnelDefinition: 15 lines, fields
+OK  QueryExtV1: 15 lines, tests
+OK  DetailExt: 4 lines, tests
+Paths: OK
+Overall: PASS
+
+> bricks4agent@1.0.0 test:ui-components
+> node --test "packages/javascript/browser/ui_components/**/*.test.mjs" "packages/javascript/browser/page-generator/**/*.test.mjs" "tools/scripts/lib/*.test.mjs"
+
+✔ deferred hydration does not start before mount (30.242ms)
+✔ destroy cancels queued hydration and aborts its signal (15.0327ms)
+✔ mounted convenience schedules work and reports optional errors (0.8939ms)
+✔ DynamicListRenderer owns mount and destroy hydration lifecycle (31.2277ms)
+✔ 值沒變時不呼叫 setter (4.7244ms)
+✔ 負向對照：值真的改變時必須呼叫 setter (0.7448ms)
+✔ 物件值以內容比較，不是以參考比較 (1.3364ms)
+✔ 沒有 setter 的綁定：同值不再銷毀重建元件 (0.3597ms)
+✔ 負向對照：沒有 setter 的綁定，值改變時仍必須重建 (0.518ms)
+✔ 套用時仍會同步 instance.options (0.2612ms)
+✔ 綁定路徑不存在時仍然拋錯（相等性檢查不得吞掉） (0.6594ms)
+✔ 預先建立的實例：init 與 mount 之間的 setState 必須反映在畫面上 (0.3694ms)
+✔ 預先建立且沒有 setter 的元件：mount 前的變更同樣要生效 (0.297ms)
+✔ 負向對照：mount 前沒有變更時，不得平白套用或重建 (0.4016ms)
+✔ createLazyModuleLoader deduplicates concurrent imports and caches the export (0.9935ms)
+✔ createLazyModuleLoader retries after a rejected import (0.5481ms)
+✔ createLazyModuleLoader rejects missing exports with a useful label (1.1816ms)
+✔ resolveLazyModuleValue only invokes branded lazy loaders (0.3499ms)
+✔ payloadDefaults survive an empty dynamic search binding (2.1107ms)
+✔ a non-empty dynamic binding overrides payloadDefaults (0.2869ms)
+✔ an explicit null in the payload template is kept when no default exists for that key (0.2569ms)
+✔ action list uses native buttons, tracks activeId, and preserves callback payload (2.6371ms)
+✔ setItems replaces children and removes listeners from discarded actions (0.5848ms)
+✔ display-only List keeps the legacy non-button structure (0.4058ms)
+✔ parent row selects while its toggle independently expands and collapses (4.5922ms)
+✔ setActive expands ancestors and setData remains usable after parent selection (0.6886ms)
+✔ legacyRegionMapImageUrl honors an explicit published asset base (2.0618ms)
+✔ TgosMap requires an injected allowlisted script URL and contains no credential (1.352ms)
+== 最近色吸附(164 色階) ==
+  ok  #ff0000 → 紅色系
+  ok  rgb(33,150,243) → 恰為 blue-500
+  ok  #010101 → rt-color-black
+  ok  #00e000 → 綠色系
+  ok  無法解析 → default
+  ok  #ff00ff → 紫/粉系
+  ok  每個色階吸附回同 hex 的 class
+  ok  吸附色數 = 163(160 色階 + 黑/白/default;transparent 無 hex 不吸附)
+== 字級/對齊/行距 ==
+  ok  11px → rt-size-xs
+  ok  72px → 最大 rt-size-5xl
+  ok  20px → 2xl/3xl
+  ok  center → rt-align-center
+  ok  JUSTIFY(大寫) → rt-align-justify
+  ok  未知對齊 → null
+  ok  lineHeight 1.5 → rt-lh-15
+  ok  lineHeight 2.9 → rt-lh-3
+== class 白名單 pattern ==
+  ok  rt-color-red-500 合法
+  ok  rt-color-blue-grey-900 合法
+  ok  rt-color-transparent 合法
+  ok  opacity-40 合法
+  ok  rt-size-2xl 合法
+  ok  web-painter-embed 合法
+  ok  rt-color-danger 非法(舊命名已淘汰)
+  ok  rt-color-red-501 非法(非合法階)
+  ok  opacity-33 非法(非合法階)
+  ok  evil-class 非法
+  ok  rt-color-<script> 非法
+
+結果: 27 passed, 0 failed
+✔ packages\javascript\browser\ui_components\editor\richtext-palette.test.mjs (152.7532ms)
+✔ public method extraction ignores child component calls (1.5414ms)
+✔ public method extraction supports multiline declarations (0.1565ms)
+✔ EditableTable binding reflects its own public API only (116.2682ms)
+✔ manifest validation rejects binding capabilities absent from the component (0.738ms)
+✔ public method extraction ignores control-flow statements at class indentation (0.1598ms)
+✔ public method extraction keeps methods whose default parameters call functions (0.1427ms)
+  ok  aggregate 全白名單
+  ok  median 奇數筆
+  ok  未知 agg fail-closed 擲錯
+  ok  groupBy 首次出現順序穩定 + null 歸(空)
+  ok  groupBy 多鍵
+  ok  summarize 一維聚合
+  ok  pivot 二維樞紐(空格=null)
+  ok  binNumeric 等寬 + 域外 -1 + 邊界含右端
+  ok  binNumeric 單一值不除零
+  ok  bucketTime 各單位 + 民國 + 壞日期 null
+  ok  bucketTime key 可排序(字串序=時間序)
+  ok  topN 保留原順序 + 其他加總
+  ok  topN 不足 N 原樣
+
+結果: 13 passed, 0 failed
+✔ packages\javascript\browser\ui_components\utils\aggregation-engine.test.mjs (167.2032ms)
+  ok  hex↔rgb 往返
+  ok  mixHex 端點與中點
+  ok  sampleRamp 端點=原色
+  ok  sequential 端點=MATERIAL 50/900、域外夾擠
+  ok  sequential 單調變深(紅通道遞減)
+  ok  diverging:min=負700、max=正700、mid≈中性灰
+  ok  diverging 非對稱 domain(mid 偏移)
+  ok  legendStops 數量與端點
+  ok  categorical 前 16 類互不重複、循環一致
+  ok  hierarchicalColor 同頂層群同色相、層級變深淺
+  ok  未知色相擲錯
+
+結果: 11 passed, 0 failed
+✔ packages\javascript\browser\ui_components\utils\color-scale.test.mjs (155.1728ms)
+  ok  quadtree:質量與質心正確
+  ok  quadtree:重複同點不炸(chain 防遞迴)
+  ok  nearestBody:找到最近者且尊重半徑
+  ok  bhAccumulate:兩點互斥方向正確 + self 排除
+  ok  rng:同種子同序列、異種子異序列
+  ok  模擬:兩節點斥力拉開距離
+  ok  模擬:彈簧邊收斂到 linkDistance 量級
+  ok  模擬:群心吸力使同群聚攏、異群分離
+  ok  模擬:alpha 退火至停止;step 回傳 false
+  ok  模擬:確定性(同種子兩次跑位置逐字相同)
+  ok  模擬:fixed 節點不動(拖曳釘住用)
+  ok  reheat 提升 alpha(增量更新用)
+
+結果: 12 passed, 0 failed
+✔ packages\javascript\browser\ui_components\utils\force-engine.test.mjs (195.7627ms)
+== isSafeId:id 字元白名單 ==
+  ok  英數/底線/連字號合法
+  ok  純字母合法
+  ok  大小寫+數字合法
+  ok  空字串非法
+  ok  含空白非法
+  ok  含引號非法
+  ok  含角括號非法
+  ok  屬性跳脫 payload 非法
+  ok  含冒號(CSS/協定)非法
+  ok  非字串非法
+== sanitizeUrl:協定相對 URL 阻擋(含反斜線繞過) ==
+  ok  // 協定相對 → 空
+  ok  /\ 反斜線變體 → 空
+  ok  \/ 反斜線變體 → 空
+  ok  \\ 雙反斜線 → 空
+  ok  單一斜線相對路徑保留
+  ok  錨點保留
+  ok  https 保留
+  ok  mailto 保留
+  ok  javascript: 協定 → 空
+== escapeAttr:屬性脈絡跳脫 ==
+  ok  雙引號被跳脫
+  ok  單引號被跳脫
+  ok  角括號被跳脫
+  ok  屬性跳脫 payload 無原始引號/角括號殘留
+
+結果: 23 passed, 0 failed
+✔ packages\javascript\browser\ui_components\utils\security.id-url.test.mjs (148.328ms)
+✔ Code 128 符號表：107 個、互不重複、模組數與條寬奇偶性正確 (1.2904ms)
+✔ Code 128 檢查碼依標準公式計算 (0.877ms)
+✔ Code 128 各種內容都能讀回 (1.8388ms)
+✔ Code 128 連續數字使用 C 字集縮短長度 (0.183ms)
+✔ Code 128 拒絕非 ASCII 與空字串 (0.4655ms)
+✔ Code 39 字元表符合標準寫法 (0.4408ms)
+✔ Code 39 加起止碼、字元間隙與 mod 43 檢查字元 (0.3531ms)
+✔ Code 39 拒絕小寫與不合法的寬窄比 (0.1903ms)
+✔ EAN 檢查碼符合已知例子 (0.2019ms)
+✔ EAN-13 補檢查碼並能讀回 (0.9104ms)
+✔ EAN-8 結構正確 (0.2179ms)
+✔ EAN 拒絕錯誤的檢查碼、長度與非數字 (0.2507ms)
+✔ 格式資訊與版本資訊符合標準表 (1.7616ms)
+✔ 產生多項式（7 個錯誤修正碼字）符合標準 (0.8276ms)
+✔ HELLO WORLD（版本 1、等級 M）的資料與錯誤修正碼字 (4.1102ms)
+✔ 對齊圖形位置與容量 (0.316ms)
+✔ 每個版本與等級的區塊結構都整除 (0.3958ms)
+✔ 各種內容與等級都能讀回原文，錯誤修正碼正確 (86.7371ms)
+✔ 八種遮罩與 ECI 都能讀回 (2.4082ms)
+✔ 高版本（含版本資訊）能讀回 (41.6752ms)
+✔ boostEcl 在同一版本放得下時提高等級 (0.9231ms)
+✔ 容量上限與錯誤選項 (23.6562ms)
+✔ 逐屬性 style 賦值必須被偵測到（先前的沉默通過案例） (4.6721ms)
+✔ 還原後回到等價，不產生偽陽性 (1.0481ms)
+✔ cssText 與逐屬性兩種來源都納入，且順序無關 (0.5468ms)
+✔ 定向更新（_patchCell）與完整重建的 DOM 等價 (1.4107ms)
+✔ 負向對照：內容真的不同時 compareDom 必須回報不等價 (0.9687ms)
+✔ snapshot inventory uses stable UTF-8 byte order for mixed-language paths (18.3937ms)
+✔ consumer snapshot requires clean matching provenance and byte-identical libraries (72.4264ms)
+✔ consumer snapshot rejects drift even when provenance text is unchanged (59.6193ms)
+✔ consumer snapshot rejects dirty or mismatched provenance (52.7088ms)
+ℹ tests 70
+ℹ suites 0
+ℹ pass 70
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 594.3531
+
+> bricks4agent@1.0.0 test:custom-components
+> node --test packages/javascript/browser/custom_components/custom-components.test.mjs packages/javascript/browser/custom_components/custom-runtime.test.mjs
+
+✔ three group layers remain composite and four become template (2.2751ms)
+✔ two custom composite references promote a group to template (1.234ms)
+✔ a template reference propagates template classification (0.2505ms)
+✔ a root custom node inherits the dependency tier (0.2176ms)
+✔ custom dependency cycles are rejected and reported (0.9129ms)
+✔ custom dependency cycles are rejected when the resolver returns fresh clones (0.2998ms)
+✔ unknown built-in and custom references are rejected (0.2541ms)
+✔ declared kind must equal the derived kind (0.2159ms)
+✔ duplicate node ids are rejected across a definition tree (0.2275ms)
+✔ additional, prototype-sensitive, and unsafe HTML keys are rejected (0.3546ms)
+✔ runtime component options recursively remove case-insensitive security keys (1.2831ms)
+✔ registry build rejects duplicate component ids (41.1172ms)
+✔ registry build is deterministic, supports check mode, and blocks path traversal (57.4667ms)
+custom runtime tests: PASS
+✔ packages\javascript\browser\custom_components\custom-runtime.test.mjs (511.9722ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 534.6976
+
+> bricks4agent@1.0.0 test:generation
+> node --test "tools/generation/*.test.mjs"
+
+✔ build writes the site and report layout and reports every file with its sha256 (1509.7988ms)
+✔ the shell index.html only loads module scripts and stylesheets by URL (0.8172ms)
+✔ two builds of the same input are byte-for-byte identical (2698.5242ms)
+✔ build runs the same validation as validate and writes nothing when it fails (3.9355ms)
+✔ build rejects a non-empty out_dir, a relative out_dir and a missing out_dir (8.0048ms)
+✔ build accepts an existing empty out_dir (752.1719ms)
+✔ build rejects an out_dir that is, or contains, a symbolic link or junction (7.9373ms)
+✔ the CLI runs from the documented repo subset alone (worker image layout) (4394.3916ms)
+✔ runtime packaging keeps runtime assets and drops data, refresource, demos, tests and docs (20.9093ms)
+✔ summary hashes match the catalog and support matrix files (12.0399ms)
+✔ summary generation is deterministic (7.6918ms)
+✔ the default sections stay inside the token budget and every response under 32KB (9.1957ms)
+✔ the example section is the golden template (5.06ms)
+✔ overview is the default section and field_types lists only open types (3.8674ms)
+✔ component lookups return one catalog entry or COMPONENT_NOT_FOUND (3.7247ms)
+✔ a pre-generated summary is used when its hashes match and gives the same answers as live generation (130.611ms)
+✔ a stale or damaged pre-generated summary is ignored (34.3573ms)
+✔ responses over the hard size limit are refused (3.0911ms)
+✔ catalog-summary.mjs requires --out (111.9034ms)
+✔ usage errors exit 64 with a JSON error on stdout (319.7003ms)
+✔ input that is not JSON exits 65 (109.4205ms)
+✔ oversized stdin exits 65 without echoing the input (103.3282ms)
+✔ validate exits 0 for both passing and failing definitions (358.1146ms)
+✔ catalog exits 0 and reports COMPONENT_NOT_FOUND as ok:false (212.3207ms)
+✔ build exits 0, writes only under out_dir and returns relative sorted paths (1356.2222ms)
+✔ a rejected build exits 0 and creates nothing (114.4537ms)
+✔ memory store supports create, list, get, update and delete on one collection (3.3464ms)
+✔ memory store returns copies and refuses unknown endpoints (0.5542ms)
+✔ presale seed starts with records and keeps the next id and endpoint boundary (0.4062ms)
+✔ memory store caps the records per collection (7.605ms)
+✔ routes parse only page ids and safe record ids (0.4494ms)
+✔ pages sharing an api base path are linked into one resource (0.5425ms)
+✔ a resource with two forms links edits to the form with api.update and creates to the form with api.create (0.3303ms)
+✔ list columns keep only text-friendly fields, capped (0.4239ms)
+✔ boolean list columns are shown through yes/no option labels (0.2718ms)
+✔ the whitelist is the computed intersection of page-gen types and the support matrix (28 types) (6.8546ms)
+✔ the intersection is computed from the inputs, not copied (0.2311ms)
+✔ page-gen exposes its field type list without running its CLI (0.1812ms)
+✔ the slice blocks the types that cannot render, round-trip or keep a value without a backend (0.7747ms)
+✔ every intersection type has a note, and every closed type has a substitute (6.2451ms)
+✔ common programming type names map to open field types (0.776ms)
+✔ field type descriptions carry the matrix default component (0.7725ms)
+✔ list and chained are closed: their rows or levels cannot be filled in, so they never store a value (1.1117ms)
+✔ repeatable list types offer maxItems only and no required, because empty rows count as values (0.6508ms)
+✔ every open type states its default form, and the catalog lists default and required per type (0.9874ms)
+✔ the student type is described as an is-student flag, not a student id or name (0.1394ms)
+✔ the golden example passes every layer (27.2936ms)
+✔ validation_digest ignores key order but follows content and page selection (5.4165ms)
+✔ layer 1 rejects oversized templates (2.4602ms)
+✔ layer 1 rejects __proto__ anywhere, as produced by JSON.parse (0.3975ms)
+✔ layer 1 caps nesting depth and page count (0.9457ms)
+✔ layer 2 rejects unknown keys at every level (1.3808ms)
+✔ layer 2 answers common foreign field keys with their own code and a hint that says what to write instead (4.0409ms)
+✔ a foreign field key on every field is reported once with its count (15.8653ms)
+✔ layer 2 rejects page.entity style definitions so file names never come from them (1.4015ms)
+✔ layer 2 rejects markup, wrong types and missing keys (1.5843ms)
+✔ layer 2 rejects non-empty apps (1.958ms)
+✔ layer 3 rejects an unsupported template version (1.4233ms)
+✔ generic messages from the reused validators are not reported twice (1.0296ms)
+✔ layer 5 rejects field names that are not JavaScript identifiers (a-b) and accepts CJK names (1.2088ms)
+✔ layer 5 still reports identifier errors when another layer also fails on the same page (0.9281ms)
+✔ layer 6 rejects field types outside the whitelist (slider, tel) and runtime-blocked types (6.7891ms)
+✔ layer 6 rejects tool and dashboard pages and the components field (3.3436ms)
+✔ layer 6 checks explicit components against the catalog (2.4671ms)
+✔ layer 6 requires options exactly for choice fields and checks validation keys per type (1.9454ms)
+✔ layer 7 enforces base api paths, required endpoints and reserved names (5.4818ms)
+✔ layer 7 warns about mismatched api paths and create-only forms (0.9801ms)
+✔ the request envelope is strict about keys, page_ids and title (4.8221ms)
+✔ datetime, file, list and chained are closed in this slice and point to open substitutes (3.16ms)
+✔ programming type names are rejected with the matching field type in the hint (1.8265ms)
+✔ a systematic error is reported once with its count, inside the response budget (15.8301ms)
+✔ many distinct errors are capped and flagged as truncated, keeping every error code (440.507ms)
+✔ a merged error lists the paths where it occurs (0.9095ms)
+✔ fieldName/fieldType style fields are reported without a bogus identifier error (0.8599ms)
+✔ identifier errors on many fields merge into one entry with their paths (0.7269ms)
+✔ unknown validation keys are reported once as UNKNOWN_KEY, not again per key (1.0067ms)
+✔ a passing result carries no truncation fields (0.6948ms)
+✔ layer 1 rejects an overlong key at once, however many other errors it carries (2.4808ms)
+✔ layer 1 accepts keys up to the limit and reports the path of an overlong nested key (1.0618ms)
+✔ layer 1 stops collecting at its issue limit and marks the result as truncated (0.9794ms)
+✔ defaults must have the form each field type handles at runtime (18.5352ms)
+✔ required is rejected where the form cannot tell an empty value, and minItems is not offered (6.0495ms)
+✔ the golden example has no cross-page warnings (0.7398ms)
+✔ with page_ids the cross-page checks look only at the selected pages, but every page is still validated (2.5519ms)
+✔ layer 7 warns once when a resource has several forms and names the forms the links open (3.7424ms)
+✔ layer 7 warns when pages of one resource do not line up (2.3737ms)
+ℹ tests 86
+ℹ suites 0
+ℹ pass 86
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12603.2149
+
+> browser@1.0.0 test:vitest
+> vitest run --maxWorkers=1
+
+
+ RUN  v3.2.4 D:/Bricks4Agent/packages/javascript/browser
+
+ ❯ __tests__/components/TimeGrid.test.js (60 tests | 14 failed) 1521ms
+   ✓ TimeGrid — structure and defaults > exports the class from index.js and exposes the variant list 3ms
+   ✓ TimeGrid — structure and defaults > renders an ARIA grid with row/column headers, counts and a polite live region 40ms
+   ✓ TimeGrid — structure and defaults > uses theme tokens for colors and applies slotHeight, height and ariaLabel options 19ms
+   ✓ TimeGrid — slots > generates slots from the default time range (08:00–18:00, 30 minutes) 17ms
+   ✓ TimeGrid — slots > ends with a shorter slot when the range is not a multiple of the step 5ms
+   ✓ TimeGrid — slots > accepts explicit slots with irregular lengths, gaps and labels, ordered by start time 20ms
+   ✓ TimeGrid — slots > reports invalid slot definitions once and skips them 5ms
+   ✓ TimeGrid — slots > falls back to the default range when timeRange is invalid 13ms
+   ✓ TimeGrid — item placement > places an item as one block in its start cell spanning consecutive slots 14ms
+   ✓ TimeGrid — item placement > treats end as exclusive and defaults to a single slot when end is omitted 14ms
+   ✓ TimeGrid — item placement > treats a zero-length item as one slot and skips items that fall entirely into a gap 6ms
+   ✓ TimeGrid — item placement > mounts by selector and warns when the target does not exist 26ms
+   ✓ TimeGrid — item placement > clips items that start before the visible range but keeps their real times in the label 11ms
+   ✓ TimeGrid — item placement > lays out overlapping items side by side in lanes computed per overlap cluster 20ms
+   ✓ TimeGrid — item placement > renders ghost items as a translucent dashed preview that does not squeeze solid items 17ms
+   ✓ TimeGrid — item placement > warns once about unknown columns and slots, skips those items but keeps them in getItems() 20ms
+   × TimeGrid — pointer selection > selects a slot range by dragging across empty cells in one column 21ms
+     → PointerEvent is not defined
+   × TimeGrid — pointer selection > keeps a drag selection in its column and stops at occupied cells 13ms
+     → PointerEvent is not defined
+   × TimeGrid — pointer selection > ignores ghost items when checking occupancy 12ms
+     → PointerEvent is not defined
+   × TimeGrid — pointer selection > a click selects one slot and reports the cell through onCellClick 14ms
+     → PointerEvent is not defined
+   × TimeGrid — pointer selection > a selection payload can be passed straight to addItem 12ms
+     → PointerEvent is not defined
+   × TimeGrid — pointer selection > does not start a selection on an occupied cell, and Escape cancels a drag selection 12ms
+     → PointerEvent is not defined
+   × TimeGrid — pointer selection > attaches document listeners only while a pointer interaction is active 16ms
+     → PointerEvent is not defined
+   ✓ TimeGrid — keyboard navigation and selection > uses a roving tabindex and moves with arrows, Home/End, PageUp/PageDown and Ctrl+Home/End 24ms
+   ✓ TimeGrid — keyboard navigation and selection > draws a visible focus ring inside the focused cell 12ms
+   ✓ TimeGrid — keyboard navigation and selection > Enter on an empty cell fires onCellClick; Shift+arrows extend and Enter confirms the selection 21ms
+   ✓ TimeGrid — keyboard navigation and selection > Shift+arrows start a selection from the focused cell and stop at occupied cells 14ms
+   ✓ TimeGrid — keyboard navigation and selection > Escape cancels a pending keyboard selection and plain navigation abandons it 15ms
+   ✓ TimeGrid — keyboard navigation and selection > Enter on a covered cell focuses its items; arrows switch lanes; Enter clicks; Escape returns to the cell 20ms
+   ✓ TimeGrid — keyboard navigation and selection > fires onItemClick on pointer click without selecting 20ms
+   ✓ TimeGrid — keyboard moving > Space picks an item up, arrows move the drop target and Enter drops it (accepted) 20ms
+   ✓ TimeGrid — keyboard moving > keeps the original times format and shifts unaligned times when possible 22ms
+   ✓ TimeGrid — keyboard moving > snaps back when onItemMove returns false 13ms
+   ✓ TimeGrid — keyboard moving > waits for an async onItemMove and applies the move only after it resolves true 16ms
+   ✓ TimeGrid — keyboard moving > snaps back when an async onItemMove resolves false or rejects 23ms
+   ✓ TimeGrid — keyboard moving > keeps the grid navigable while a move is pending and does not steal focus back 26ms
+   ✓ TimeGrid — keyboard moving > does not apply an accepted move when the caller already replaced the data meanwhile 19ms
+   ✓ TimeGrid — keyboard moving > Escape cancels a keyboard move without calling onItemMove 14ms
+   ✓ TimeGrid — keyboard moving > clamps the drop target to the grid and treats dropping in place as a cancel 12ms
+   ✓ TimeGrid — keyboard moving > does not pick up items when editing is off or the item is not draggable 23ms
+   ✓ TimeGrid — keyboard moving details > keeps native Space activation on items that cannot move and blocks it on movable ones 14ms
+   ✓ TimeGrid — keyboard moving details > throttles announcements and reports the real new times after an accepted move 17ms
+   × TimeGrid — keyboard moving details > cancels a keyboard move on Tab, when focus leaves the grid, or on a pointer press 15ms
+     → PointerEvent is not defined
+   ✓ TimeGrid — keyboard moving details > scrolls the keyboard drop target and the focused cell into view 20ms
+   × TimeGrid — pointer drag and drop > drags an item to another column and slot keeping the grab offset (accepted) 12ms
+     → PointerEvent is not defined
+   × TimeGrid — pointer drag and drop > snaps back when a pointer drop is rejected 10ms
+     → PointerEvent is not defined
+   × TimeGrid — pointer drag and drop > treats a press without movement as a click and Escape cancels an active drag 11ms
+     → PointerEvent is not defined
+   × TimeGrid — pointer drag and drop > pointercancel aborts a drag 10ms
+     → PointerEvent is not defined
+   × TimeGrid — readonly > disables selection and moving but still reports clicks 10ms
+     → PointerEvent is not defined
+   ✓ TimeGrid — now indicator > draws the current-time line in today's column and moves it every minute 12ms
+   ✓ TimeGrid — now indicator > starts no timer when disabled, unmounted or when no column carries a date 27ms
+   ✓ TimeGrid — dynamic updates > setItems / addItem / updateItem / removeItem / getItems keep the DOM in sync 15ms
+   ✓ TimeGrid — dynamic updates > setColumns, setSlots and setTimeRange rebuild the grid and keep focus on the same keys 24ms
+   ✓ TimeGrid — dynamic updates > keeps a keyboard-focused item focused when unrelated items change 13ms
+   ✓ TimeGrid — dynamic updates > scrollToSlot scrolls the container and focusCell focuses the cell 11ms
+   × TimeGrid — destroy > removes the DOM, every document/window listener and all timers; later calls are safe 9ms
+     → PointerEvent is not defined
+   ✓ TimeGrid — destroy > ignores an async onItemMove that settles after destroy 17ms
+   ✓ TimeGrid — i18n > re-renders its strings when the locale changes 34ms
+   ✓ TimeGrid — i18n > uses the locale for untitled items and announcements 13ms
+   ✓ TimeGrid — performance > renders 1,000 items across 7×30 cells in one pass without reading layout  561ms
+ ✓ __tests__/components/DataGrid.test.js (60 tests) 1127ms
+ ✓ __tests__/components/DataTableAdvanced.test.js (31 tests) 580ms
+ ✓ __tests__/components/TreeListAdvanced.test.js (36 tests) 595ms
+stderr | __tests__/components/ChartAccessibleTable.test.js > 各圖表的資料表內容 > FlameChart:路徑 / 數值(節點原值)
+[CanvasChart] draw 失敗: TypeError: ctx.arcTo is not a function
+    at FlameChart.draw (D:\Bricks4Agent\packages\javascript\browser\ui_components\viz\FlameChart.js:151:21)
+    at FlameChart._commit (D:\Bricks4Agent\packages\javascript\browser\ui_components\viz\CanvasChart.js:276:18)
+    at D:\Bricks4Agent\packages\javascript\browser\ui_components\viz\CanvasChart.js:55:21
+    at invokeTheCallbackFunction (D:\Bricks4Agent\packages\javascript\browser\node_modules\jsdom\lib\jsdom\living\generated\Function.js:19:26)
+    at runAnimationFrameCallbacks (D:\Bricks4Agent\packages\javascript\browser\node_modules\jsdom\lib\jsdom\browser\Window.js:662:13)
+    at Timeout.<anonymous> (D:\Bricks4Agent\packages\javascript\browser\node_modules\jsdom\lib\jsdom\browser\Window.js:640:11)
+    at listOnTimeout (node:internal/timers:605:17)
+    at processTimers (node:internal/timers:541:7)
+
+stderr | __tests__/components/ChartAccessibleTable.test.js > 各圖表的資料表內容 > OrgChart / HierarchyChart:路徑(title)/ 說明(label),收合子樹不影響資料表
+[CanvasChart] draw 失敗: TypeError: ctx.arcTo is not a function
+    at OrgChart._roundRectPath (D:\Bricks4Agent\packages\javascript\browser\ui_components\viz\OrgChart.js:279:13)
+    at D:\Bricks4Agent\packages\javascript\browser\ui_components\viz\OrgChart.js:212:18
+    at Array.forEach (<anonymous>)
+    at OrgChart.draw (D:\Bricks4Agent\packages\javascript\browser\ui_components\viz\OrgChart.js:198:20)
+    at OrgChart._commit (D:\Bricks4Agent\packages\javascript\browser\ui_components\viz\CanvasChart.js:276:18)
+    at D:\Bricks4Agent\packages\javascript\browser\ui_components\viz\CanvasChart.js:55:21
+    at invokeTheCallbackFunction (D:\Bricks4Agent\packages\javascript\browser\node_modules\jsdom\lib\jsdom\living\generated\Function.js:19:26)
+    at runAnimationFrameCallbacks (D:\Bricks4Agent\packages\javascript\browser\node_modules\jsdom\lib\jsdom\browser\Window.js:662:13)
+    at Timeout.<anonymous> (D:\Bricks4Agent\packages\javascript\browser\node_modules\jsdom\lib\jsdom\browser\Window.js:640:11)
+    at listOnTimeout (node:internal/timers:605:17)
+[CanvasChart] draw 失敗: TypeError: ctx.arcTo is not a function
+    at HierarchyChart._roundRectPath (D:\Bricks4Agent\packages\javascript\browser\ui_components\viz\OrgChart.js:279:13)
+    at D:\Bricks4Agent\packages\javascript\browser\ui_components\viz\OrgChart.js:212:18
+    at Array.forEach (<anonymous>)
+    at HierarchyChart.draw (D:\Bricks4Agent\packages\javascript\browser\ui_components\viz\OrgChart.js:198:20)
+    at HierarchyChart._commit (D:\Bricks4Agent\packages\javascript\browser\ui_components\viz\CanvasChart.js:276:18)
+    at D:\Bricks4Agent\packages\javascript\browser\ui_components\viz\CanvasChart.js:55:21
+    at invokeTheCallbackFunction (D:\Bricks4Agent\packages\javascript\browser\node_modules\jsdom\lib\jsdom\living\generated\Function.js:19:26)
+    at runAnimationFrameCallbacks (D:\Bricks4Agent\packages\javascript\browser\node_modules\jsdom\lib\jsdom\browser\Window.js:662:13)
+    at Timeout.<anonymous> (D:\Bricks4Agent\packages\javascript\browser\node_modules\jsdom\lib\jsdom\browser\Window.js:640:11)
+    at listOnTimeout (node:internal/timers:605:17)
+
+stderr | __tests__/components/ChartAccessibleTable.test.js > 資料變更同步:每次資料變更重建一次,不隨動畫幀/重繪 > 資料存在實例欄位的圖表(Flame/Timeline/Relation/Cluster)更新後同步
+[CanvasChart] draw 失敗: TypeError: ctx.arcTo is not a function
+    at FlameChart.draw (D:\Bricks4Agent\packages\javascript\browser\ui_components\viz\FlameChart.js:151:21)
+    at FlameChart._commit (D:\Bricks4Agent\packages\javascript\browser\ui_components\viz\CanvasChart.js:276:18)
+    at D:\Bricks4Agent\packages\javascript\browser\ui_components\viz\CanvasChart.js:55:21
+    at invokeTheCallbackFunction (D:\Bricks4Agent\packages\javascript\browser\node_modules\jsdom\lib\jsdom\living\generated\Function.js:19:26)
+    at runAnimationFrameCallbacks (D:\Bricks4Agent\packages\javascript\browser\node_modules\jsdom\lib\jsdom\browser\Window.js:662:13)
+    at Timeout._onTimeout (D:\Bricks4Agent\packages\javascript\browser\node_modules\jsdom\lib\jsdom\browser\Window.js:640:11)
+    at listOnTimeout (node:internal/timers:605:17)
+    at processTimers (node:internal/timers:541:7)
+
+ ✓ __tests__/components/ChartAccessibleTable.test.js (57 tests) 795ms
+ ✓ __tests__/components/ConditionBuilder.test.js (27 tests) 887ms
+ ✓ __tests__/components/DateRangePicker.test.js (36 tests) 3793ms
+ ✓ __tests__/components/ImportWizard.test.js (28 tests) 2419ms
+ ✓ __tests__/components/RemoteSelect.test.js (20 tests) 437ms
+ ✓ __tests__/components/PermissionGate.test.js (33 tests) 146ms
+ ✓ __tests__/components/NotificationCenter.test.js (46 tests) 558ms
+ ✓ __tests__/components/Transfer.test.js (29 tests) 1490ms
+   ✓ Transfer — large lists > renders incrementally and stays responsive with 2,000 items  1076ms
+ ✓ __tests__/components/DirtyGuard.test.js (29 tests) 614ms
+ ✓ __tests__/components/TimeRangePicker.test.js (26 tests) 1502ms
+ ✓ __tests__/components/IssueList.test.js (42 tests) 391ms
+ ✓ __tests__/components/DateTimeRangePicker.test.js (23 tests) 2940ms
+ ✓ __tests__/components/Popover.test.js (20 tests) 243ms
+ ❯ __tests__/components/ProgressSegments.test.js (27 tests | 4 failed) 1917ms
+   ✓ Progress — 單一數值模式不變（對照修改前 golden） > bar / circle 各組態的 DOM 與修改前逐字相同 97ms
+   ✓ Progress — 單一數值模式不變（對照修改前 golden） > setValue / setVariant 後的 DOM 與修改前相同 61ms
+   × Progress — 單一數值模式不變（對照修改前 golden） > circle 的繪圖指令序列與修改前相同 63ms
+     → expected [ …(8) ] to deeply equal [ …(8) ]
+   ✓ Progress — 單一數值模式不變（對照修改前 golden） > 明確傳入 segments: null，或只開 showLegend 而沒有分段時，與舊版相同 62ms
+   ✓ Progress — 單一數值模式不變（對照修改前 golden） > 非陣列的 segments 視為未提供 47ms
+   ✓ Progress — bar 分段 > 依序堆疊各段（寬度為 max 的比例），軌道改為 role="img" 並以 aria-label 摘要 62ms
+   ✓ Progress — bar 分段 > 累計超過 max 的部分被截掉；負值、非數字與非物件項目視為 0 46ms
+   ✓ Progress — bar 分段 > 未指定色彩時依序輪替；color 只接受單一 var(--*) token，其餘值忽略 62ms
+   ✓ Progress — bar 分段 > showText 顯示總百分比；單一模式本來沒有文字時由分段模式建立、回到單一模式時移除 45ms
+   ✓ Progress — bar 分段 > showLegend：每段一列（裝飾色塊＋標籤＋「數值（百分比）」），缺標籤時用 Locale 預設名 63ms
+   ✓ Progress — bar 分段 > 標籤以 textContent 呈現，不解析 HTML 47ms
+   ✓ Progress — bar 分段 > 空陣列：仍為分段模式，軌道沒有區段、aria-label 為「無資料」 62ms
+   ✓ Progress — setSegments > 單一模式 → 分段 → 更新 → 回到單一模式：區段元素重用，最後 DOM 與修改前逐字相同 47ms
+   ✓ Progress — setSegments > 分段模式中 setValue 只記住數值，回到單一模式才反映在寬度、ARIA 與文字 63ms
+   ✓ Progress — setSegments > bar indeterminate：進入分段時取消 WAAPI 動畫，離開後重新啟動 48ms
+   ✓ Progress — setSegments > 建構時給 segments 等同建構後呼叫 setSegments 63ms
+   ✓ Progress — circle 分段 > canvas 帶 role="img" 與摘要 aria-label；wrapper 移除 progressbar 語意 61ms
+   × Progress — circle 分段 > 從 12 點鐘方向依序畫多段弧：顏色由 theme token 解析、端點為 butt、0% 區段略過 63ms
+     → expected [ …(8) ] to deeply equal [ …(8) ]
+   × Progress — circle 分段 > 掛載後重繪一次，使 canvas 顏色取自實際文件的 token 47ms
+     → expected [ '#888888', '#888888' ] to deeply equal [ 'rgb(3, 3, 3)', 'rgb(1, 1, 1)' ]
+   × Progress — circle 分段 > 主題變更時以新的 token 值重繪分段 109ms
+     → expected [ '#888888', '#888888' ] to include 'rgb(9, 9, 9)'
+   ✓ Progress — circle 分段 > showLegend：canvas 與中央文字包進 ring、圖例在下方；回到單一模式後 DOM 與修改前逐字相同 61ms
+   ✓ Progress — circle 分段 > indeterminate circle：進入分段時停止 rAF 迴圈，離開後恢復且 DOM 還原 296ms
+   ✓ Progress — Locale 與可及性 > aria-label、預設標籤與圖例數值隨語系切換（下一次 setSegments 生效） 61ms
+   ✓ Progress — Locale 與可及性 > 圖例數值依語系格式化（最多兩位小數） 61ms
+   ✓ Progress — Locale 與可及性 > 分段模式沒有可聚焦元素（純顯示元件，不在 Tab 順序中） 46ms
+   ✓ Progress — mount / destroy > mount 為 render 的別名並回傳 this 47ms
+   ✓ Progress — mount / destroy > destroy 移除 DOM（含圖例）、解除主題訂閱、停止 rAF，可重複呼叫；之後呼叫方法不拋錯 124ms
+ ✓ __tests__/components/ConflictNotice.test.js (18 tests) 428ms
+ ❯ __tests__/components/WorkflowPanelStages.test.js (28 tests | 8 failed) 267ms
+   × WorkflowPanel — 預設輸出不變（對照修改前 golden） > 各代表組態的 DOM 與修改前逐字相同 35ms
+     → expected '<div class="workflow-panel" style="fo…' to be '<div class="workflow-panel" style="fo…' // Object.is equality
+   × WorkflowPanel — 預設輸出不變（對照修改前 golden） > 明確傳入 stages: null、replaceStages: false、fieldMap: null 與省略時相同 10ms
+     → expected '<div class="workflow-panel" style="fo…' to be '<div class="workflow-panel" style="fo…' // Object.is equality
+   × WorkflowPanel — 預設輸出不變（對照修改前 golden） > fieldMap 等於預設欄位名、stages 為空物件時輸出仍與舊版相同 7ms
+     → expected '<div class="workflow-panel" style="fo…' to be '<div class="workflow-panel" style="fo…' // Object.is equality
+   ✓ WorkflowPanel — 預設輸出不變（對照修改前 golden） > itemsPerRow 的 3–7 夾限不變 14ms
+   × WorkflowPanel — 預設輸出不變（對照修改前 golden） > 英文語系下唯一差異是原本寫死的「(待處理)」改走 Locale 9ms
+     → expected '<div class="workflow-panel" style="fo…' to be '<div class="workflow-panel" style="fo…' // Object.is equality
+   ✓ WorkflowPanel — 預設輸出不變（對照修改前 golden） > onNodeClick 收到原始資料物件與 WorkflowPanel.STAGES 內的同一個階段物件 14ms
+   ✓ WorkflowPanel — 預設輸出不變（對照修改前 golden） > 元件模組可在 ESM 測試環境直接載入（CommonJS 相容段不再拋錯） 1ms
+   ✓ WorkflowPanel — stages / replaceStages > 逐階段合併：只覆寫給定欄位，其餘沿用內建值；未覆寫的階段不受影響 6ms
+   ✓ WorkflowPanel — stages / replaceStages > 新增的自訂階段：缺 icon/color 用回退外觀，缺 name 顯示階段鍵，未列出的未知階段維持回退 9ms
+   ✓ WorkflowPanel — stages / replaceStages > replaceStages: true 只使用 stages，內建階段改走回退外觀 6ms
+   × WorkflowPanel — stages / replaceStages > replaceStages: true 且未給 stages 時全部走回退外觀；非 true 的值不啟用取代 11ms
+     → expected '<div class="workflow-panel" style="fo…' to be '<div class="workflow-panel" style="fo…' // Object.is equality
+   × WorkflowPanel — stages / replaceStages > 從不修改 WorkflowPanel.STAGES，且實例之間互不影響 18ms
+     → expected '<div class="workflow-panel" style="fo…' to be '<div class="workflow-panel" style="fo…' // Object.is equality
+   ✓ WorkflowPanel — stages / replaceStages > 階段名稱與圖示以 textContent 呈現，不解析 HTML 2ms
+   ✓ WorkflowPanel — stages / replaceStages > 可能跳出宣告的色彩字串被忽略並警告；一般 CSS 色彩照用 9ms
+   ✓ WorkflowPanel — stages / replaceStages > onNodeClick 收到原始資料與合併後的階段物件（同一實例內重繪時為同一物件） 3ms
+   × WorkflowPanel — stages / replaceStages > 非物件的階段定義被略過；stages 為陣列時視為未提供；原型鍵不會被當成階段 5ms
+     → expected '<div class="workflow-panel" style="fo…' to be '<div class="workflow-panel" style="fo…' // Object.is equality
+   × WorkflowPanel — fieldMap > 依 fieldMap 讀取欄位，DOM 與使用舊欄位名的相同資料一致 5ms
+     → expected '<div class="workflow-panel" style="fo…' to be '<div class="workflow-panel" style="fo…' // Object.is equality
+   ✓ WorkflowPanel — fieldMap > 依對應後的時間欄位排序，並顯示單位／人員 2ms
+   ✓ WorkflowPanel — fieldMap > 只給部分鍵時其餘沿用預設；空字串或非字串值被忽略；stageName 同時套用於 nextStage 2ms
+   ✓ WorkflowPanel — fieldMap > nextStage 缺下一單位時仍顯示 Locale 的 pending 文字 1ms
+   ✓ WorkflowPanel — fieldMap > onNodeClick 回傳呼叫端原始物件 1ms
+   ✓ WorkflowPanel — fieldMap > DEFAULT_FIELD_MAP 凍結且等於舊版欄位名 0ms
+   ✓ WorkflowPanel — Locale > 切換語系後重繪即套用 currentBadge / pending / nextStageHint 10ms
+   ✓ WorkflowPanel — Locale > 自訂階段名稱為呼叫端文字，不受語系影響 2ms
+   ✓ WorkflowPanel — RWD、可及性與 destroy > 容器變窄時改為垂直單欄，自訂階段與欄位對應仍生效 36ms
+   ✓ WorkflowPanel — RWD、可及性與 destroy > 新選項不增加任何可聚焦元素（節點維持舊版的滑鼠點擊行為） 4ms
+   ✓ WorkflowPanel — RWD、可及性與 destroy > destroy 移除 DOM、斷開 ResizeObserver、取消待執行的重排，且可重複呼叫 35ms
+   ✓ WorkflowPanel — RWD、可及性與 destroy > 不註冊任何 document / window 監聽器；destroy 後呼叫方法不拋錯 10ms
+ ✓ __tests__/components/PrintLayout.test.js (30 tests) 194ms
+ ✓ __tests__/page-generator/DynamicToolRenderer.test.js (11 tests) 42ms
+ ✓ __tests__/spa-router/RouterMountLifecycle.test.js (26 tests) 62ms
+ ✓ __tests__/components/Countdown.test.js (13 tests) 71ms
+ ✓ __tests__/components/ApprovalTimeline.test.js (24 tests) 162ms
+ ✓ __tests__/components/FieldErrorContract.test.js (71 tests) 679ms
+ ✓ __tests__/page-generator/ToolPageDefinition.test.js (10 tests) 8ms
+ ✓ __tests__/security/SanitizeHtml.test.js (36 tests) 92ms
+ ✓ __tests__/page-generator/TriggerEngine.test.js (16 tests) 5ms
+ ✓ __tests__/components/WritebackContracts.test.js (5 tests) 79ms
+ ✓ __tests__/metadata/ComponentMetadata.test.js (4 tests) 242ms
+stderr | __tests__/components/VizEditorSmoke.test.js > WebTextEditor > instanceId 為決定性(無 random),且可注入
+[Icon] Unknown icon name "custom", fallback to "help".
+[Icon] Unknown icon name "custom", fallback to "help".
+[Icon] Unknown icon name "custom", fallback to "help".
+[Icon] Unknown icon name "custom", fallback to "help".
+[Icon] Unknown icon name "custom", fallback to "help".
+[Icon] Unknown icon name "custom", fallback to "help".
+
+ ✓ __tests__/components/VizEditorSmoke.test.js (6 tests) 229ms
+ ✓ __tests__/components/TextInput.test.js (16 tests) 39ms
+ ✓ __tests__/page-generator/FieldResolver.test.js (21 tests) 19ms
+ ✓ __tests__/components/ModalPanelA11y.test.js (14 tests) 178ms
+ ✓ __tests__/definition-json/DefinitionValidation.test.js (5 tests) 13ms
+ ✓ __tests__/definition-json/FrontendDefinitionMaterializer.test.js (6 tests) 4ms
+ ✓ __tests__/components/FloatingPopups.test.js (8 tests) 284ms
+ ✓ __tests__/page-generator/GenerationFieldRuntime.test.js (32 tests) 501ms
+ ✓ __tests__/components/DataTableQuickSearch.test.js (6 tests) 118ms
+ ✓ __tests__/components/ChainedInput.test.js (3 tests) 196ms
+ ✓ __tests__/components/Composites2.test.js (21 tests) 142ms
+ ✓ __tests__/components/MultiSelectDropdown.test.js (4 tests) 133ms
+ ✓ __tests__/components/Determinism.test.js (4 tests) 109ms
+ ✓ __tests__/components/Checkbox.test.js (16 tests) 90ms
+ ✓ __tests__/components/BasicButton.test.js (14 tests) 87ms
+ ✓ __tests__/components/Composites.test.js (5 tests) 73ms
+ ✓ __tests__/components/Dropdown.test.js (3 tests) 83ms
+stderr | __tests__/components/FoundationAtoms2.test.js > MediaPlayer > 不安全協定 = fail-closed:不設 src
+[MediaPlayer] unsafe src dropped (fail-closed): javascript:alert(1)
+
+ ✓ __tests__/components/FoundationAtoms2.test.js (9 tests) 66ms
+stderr | __tests__/components/FoundationAtoms.test.js > Icon > 未知 name = fail-closed:渲染空,不現捏
+[Icon] Unknown icon name "totally-made-up", fallback to "help".
+
+ ✓ __tests__/components/FoundationAtoms.test.js (15 tests) 71ms
+ ✓ __tests__/page-generator/WritebackGenerator.test.js (5 tests) 53ms
+ ✓ __tests__/page-generator/ToolPageGenerator.test.js (5 tests) 5ms
+ ✓ __tests__/page-generator/PageDefinitionAdapter.test.js (4 tests) 5ms
+ ✓ __tests__/components/TextAreaSizing.test.js (5 tests) 72ms
+ ✓ __tests__/components/NumberInputCommit.test.js (4 tests) 29ms
+ ✓ __tests__/page-generator/DynamicPageRendererTool.test.js (1 test) 6ms
+ ✓ __tests__/components/ButtonAndInputColorFixes.test.js (3 tests) 77ms
+ ✓ __tests__/components/NumberInput.test.js (2 tests) 20ms
+ ✓ __tests__/spa-commerce-proof/category-options.test.js (1 test) 6ms
+ ✓ __tests__/i18n/Locale.test.js (6 tests) 6ms
+ ✓ __tests__/theme/ThemeSwitching.test.js (6 tests) 4ms
+ ✓ __tests__/spa-commerce-proof/routes.test.js (2 tests) 3ms
+ ✓ __tests__/smoke.test.js (2 tests) 2ms
+ ✓ __tests__/templates/TemplateCatalog.test.js (1 test) 3ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 26 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  __tests__/components/ProgressSegments.test.js > Progress — 單一數值模式不變（對照修改前 golden） > circle 的繪圖指令序列與修改前相同
+AssertionError: expected [ …(8) ] to deeply equal [ …(8) ]
+
+- Expected
++ Received
+
+@@ -30,11 +30,11 @@
+      6.2832,
+      "",
+    ],
+    [
+      "stroke",
+-     "rgb(40, 50, 60)|6|butt",
++     "#888888|6|butt",
+    ],
+    [
+      "beginPath",
+      "",
+    ],
+@@ -47,8 +47,8 @@
+      0.9425,
+      "",
+    ],
+    [
+      "stroke",
+-     "rgb(10, 20, 30)|6|round",
++     "#888888|6|round",
+    ],
+  ]
+
+ ❯ __tests__/components/ProgressSegments.test.js:120:21
+    118|         }
+    119|         progress.setValue(40);
+    120|         expect(log).toEqual(legacyDom.circleDrawLog);
+       |                     ^
+    121|     });
+    122| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/26]⎯
+
+ FAIL  __tests__/components/ProgressSegments.test.js > Progress — circle 分段 > 從 12 點鐘方向依序畫多段弧：顏色由 theme token 解析、端點為 butt、0% 區段略過
+AssertionError: expected [ …(8) ] to deeply equal [ …(8) ]
+
+- Expected
++ Received
+
+@@ -7,11 +7,11 @@
+      0,
+      6.2832,
+    ],
+    [
+      "stroke",
+-     "rgb(3, 3, 3)",
++     "#888888",
+      6,
+      "butt",
+    ],
+    [
+      "arc",
+@@ -21,11 +21,11 @@
+      -1.5708,
+      0,
+    ],
+    [
+      "stroke",
+-     "rgb(1, 1, 1)",
++     "#888888",
+      6,
+      "butt",
+    ],
+    [
+      "arc",
+@@ -35,11 +35,11 @@
+      0,
+      3.1416,
+    ],
+    [
+      "stroke",
+-     "rgb(4, 4, 4)",
++     "#888888",
+      6,
+      "butt",
+    ],
+    [
+      "arc",
+
+ ❯ __tests__/components/ProgressSegments.test.js:350:21
+    348| 
+    349|         const q = Math.PI / 2;
+    350|         expect(log).toEqual([
+       |                     ^
+    351|             ['arc', 40, 40, 37, 0, +(Math.PI * 2).toFixed(4)],
+    352|             ['stroke', 'rgb(3, 3, 3)', 6, 'butt'],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/26]⎯
+
+ FAIL  __tests__/components/ProgressSegments.test.js > Progress — circle 分段 > 掛載後重繪一次，使 canvas 顏色取自實際文件的 token
+AssertionError: expected [ '#888888', '#888888' ] to deeply equal [ 'rgb(3, 3, 3)', 'rgb(1, 1, 1)' ]
+
+- Expected
++ Received
+
+  [
+-   "rgb(3, 3, 3)",
+-   "rgb(1, 1, 1)",
++   "#888888",
++   "#888888",
+  ]
+
+ ❯ __tests__/components/ProgressSegments.test.js:368:87
+    366|         const log = recordCanvas(progress);
+    367|         progress.mount(document.body);
+    368|         expect(log.filter((entry) => entry[0] === 'stroke').map((entry…
+       |                                                                                       ^
+    369|     });
+    370| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/26]⎯
+
+ FAIL  __tests__/components/ProgressSegments.test.js > Progress — circle 分段 > 主題變更時以新的 token 值重繪分段
+AssertionError: expected [ '#888888', '#888888' ] to include 'rgb(9, 9, 9)'
+ ❯ __tests__/components/ProgressSegments.test.js:382:25
+    380| 
+    381|         const strokes = log.filter((entry) => entry[0] === 'stroke').m…
+    382|         expect(strokes).toContain('rgb(9, 9, 9)');
+       |                         ^
+    383|     });
+    384| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/26]⎯
+
+ FAIL  __tests__/components/TimeGrid.test.js > TimeGrid — pointer selection > selects a slot range by dragging across empty cells in one column
+ReferenceError: PointerEvent is not defined
+ ❯ pointer __tests__/components/TimeGrid.test.js:46:30
+     44| 
+     45| function pointer(target, type, { x = 0, y = 0, id = 1, button = 0 } = …
+     46|     target.dispatchEvent(new PointerEvent(type, { bubbles: true, cance…
+       |                              ^
+     47| }
+     48| 
+ ❯ __tests__/components/TimeGrid.test.js:344:9
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/26]⎯
+
+ FAIL  __tests__/components/TimeGrid.test.js > TimeGrid — pointer selection > keeps a drag selection in its column and stops at occupied cells
+ReferenceError: PointerEvent is not defined
+ ❯ pointer __tests__/components/TimeGrid.test.js:46:30
+     44| 
+     45| function pointer(target, type, { x = 0, y = 0, id = 1, button = 0 } = …
+     46|     target.dispatchEvent(new PointerEvent(type, { bubbles: true, cance…
+       |                              ^
+     47| }
+     48| 
+ ❯ __tests__/components/TimeGrid.test.js:379:9
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/26]⎯
+
+ FAIL  __tests__/components/TimeGrid.test.js > TimeGrid — pointer selection > ignores ghost items when checking occupancy
+ReferenceError: PointerEvent is not defined
+ ❯ pointer __tests__/components/TimeGrid.test.js:46:30
+     44| 
+     45| function pointer(target, type, { x = 0, y = 0, id = 1, button = 0 } = …
+     46|     target.dispatchEvent(new PointerEvent(type, { bubbles: true, cance…
+       |                              ^
+     47| }
+     48| 
+ ❯ __tests__/components/TimeGrid.test.js:393:9
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/26]⎯
+
+ FAIL  __tests__/components/TimeGrid.test.js > TimeGrid — pointer selection > a click selects one slot and reports the cell through onCellClick
+ReferenceError: PointerEvent is not defined
+ ❯ pointer __tests__/components/TimeGrid.test.js:46:30
+     44| 
+     45| function pointer(target, type, { x = 0, y = 0, id = 1, button = 0 } = …
+     46|     target.dispatchEvent(new PointerEvent(type, { bubbles: true, cance…
+       |                              ^
+     47| }
+     48| 
+ ❯ __tests__/components/TimeGrid.test.js:405:9
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/26]⎯
+
+ FAIL  __tests__/components/TimeGrid.test.js > TimeGrid — pointer selection > a selection payload can be passed straight to addItem
+ReferenceError: PointerEvent is not defined
+ ❯ pointer __tests__/components/TimeGrid.test.js:46:30
+     44| 
+     45| function pointer(target, type, { x = 0, y = 0, id = 1, button = 0 } = …
+     46|     target.dispatchEvent(new PointerEvent(type, { bubbles: true, cance…
+       |                              ^
+     47| }
+     48| 
+ ❯ __tests__/components/TimeGrid.test.js:419:9
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/26]⎯
+
+ FAIL  __tests__/components/TimeGrid.test.js > TimeGrid — pointer selection > does not start a selection on an occupied cell, and Escape cancels a drag selection
+ReferenceError: PointerEvent is not defined
+ ❯ pointer __tests__/components/TimeGrid.test.js:46:30
+     44| 
+     45| function pointer(target, type, { x = 0, y = 0, id = 1, button = 0 } = …
+     46|     target.dispatchEvent(new PointerEvent(type, { bubbles: true, cance…
+       |                              ^
+     47| }
+     48| 
+ ❯ __tests__/components/TimeGrid.test.js:434:9
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/26]⎯
+
+ FAIL  __tests__/components/TimeGrid.test.js > TimeGrid — pointer selection > attaches document listeners only while a pointer interaction is active
+ReferenceError: PointerEvent is not defined
+ ❯ pointer __tests__/components/TimeGrid.test.js:46:30
+     44| 
+     45| function pointer(target, type, { x = 0, y = 0, id = 1, button = 0 } = …
+     46|     target.dispatchEvent(new PointerEvent(type, { bubbles: true, cance…
+       |                              ^
+     47| }
+     48| 
+ ❯ __tests__/components/TimeGrid.test.js:452:9
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/26]⎯
+
+ FAIL  __tests__/components/TimeGrid.test.js > TimeGrid — keyboard moving details > cancels a keyboard move on Tab, when focus leaves the grid, or on a pointer press
+ReferenceError: PointerEvent is not defined
+ ❯ pointer __tests__/components/TimeGrid.test.js:46:30
+     44| 
+     45| function pointer(target, type, { x = 0, y = 0, id = 1, button = 0 } = …
+     46|     target.dispatchEvent(new PointerEvent(type, { bubbles: true, cance…
+       |                              ^
+     47| }
+     48| 
+ ❯ __tests__/components/TimeGrid.test.js:861:9
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/26]⎯
+
+ FAIL  __tests__/components/TimeGrid.test.js > TimeGrid — pointer drag and drop > drags an item to another column and slot keeping the grab offset (accepted)
+ReferenceError: PointerEvent is not defined
+ ❯ pointer __tests__/components/TimeGrid.test.js:46:30
+     44| 
+     45| function pointer(target, type, { x = 0, y = 0, id = 1, button = 0 } = …
+     46|     target.dispatchEvent(new PointerEvent(type, { bubbles: true, cance…
+       |                              ^
+     47| }
+     48| 
+ ❯ __tests__/components/TimeGrid.test.js:906:9
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/26]⎯
+
+ FAIL  __tests__/components/TimeGrid.test.js > TimeGrid — pointer drag and drop > snaps back when a pointer drop is rejected
+ReferenceError: PointerEvent is not defined
+ ❯ pointer __tests__/components/TimeGrid.test.js:46:30
+     44| 
+     45| function pointer(target, type, { x = 0, y = 0, id = 1, button = 0 } = …
+     46|     target.dispatchEvent(new PointerEvent(type, { bubbles: true, cance…
+       |                              ^
+     47| }
+     48| 
+ ❯ __tests__/components/TimeGrid.test.js:932:9
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/26]⎯
+
+ FAIL  __tests__/components/TimeGrid.test.js > TimeGrid — pointer drag and drop > treats a press without movement as a click and Escape cancels an active drag
+ReferenceError: PointerEvent is not defined
+ ❯ pointer __tests__/components/TimeGrid.test.js:46:30
+     44| 
+     45| function pointer(target, type, { x = 0, y = 0, id = 1, button = 0 } = …
+     46|     target.dispatchEvent(new PointerEvent(type, { bubbles: true, cance…
+       |                              ^
+     47| }
+     48| 
+ ❯ __tests__/components/TimeGrid.test.js:948:9
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/26]⎯
+
+ FAIL  __tests__/components/TimeGrid.test.js > TimeGrid — pointer drag and drop > pointercancel aborts a drag
+ReferenceError: PointerEvent is not defined
+ ❯ pointer __tests__/components/TimeGrid.test.js:46:30
+     44| 
+     45| function pointer(target, type, { x = 0, y = 0, id = 1, button = 0 } = …
+     46|     target.dispatchEvent(new PointerEvent(type, { bubbles: true, cance…
+       |                              ^
+     47| }
+     48| 
+ ❯ __tests__/components/TimeGrid.test.js:967:9
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/26]⎯
+
+ FAIL  __tests__/components/TimeGrid.test.js > TimeGrid — readonly > disables selection and moving but still reports clicks
+ReferenceError: PointerEvent is not defined
+ ❯ pointer __tests__/components/TimeGrid.test.js:46:30
+     44| 
+     45| function pointer(target, type, { x = 0, y = 0, id = 1, button = 0 } = …
+     46|     target.dispatchEvent(new PointerEvent(type, { bubbles: true, cance…
+       |                              ^
+     47| }
+     48| 
+ ❯ __tests__/components/TimeGrid.test.js:997:9
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/26]⎯
+
+ FAIL  __tests__/components/TimeGrid.test.js > TimeGrid — destroy > removes the DOM, every document/window listener and all timers; later calls are safe
+ReferenceError: PointerEvent is not defined
+ ❯ pointer __tests__/components/TimeGrid.test.js:46:30
+     44| 
+     45| function pointer(target, type, { x = 0, y = 0, id = 1, button = 0 } = …
+     46|     target.dispatchEvent(new PointerEvent(type, { bubbles: true, cance…
+       |                              ^
+     47| }
+     48| 
+ ❯ __tests__/components/TimeGrid.test.js:1180:9
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/26]⎯
+
+ FAIL  __tests__/components/WorkflowPanelStages.test.js > WorkflowPanel — 預設輸出不變（對照修改前 golden） > 各代表組態的 DOM 與修改前逐字相同
+AssertionError: expected '<div class="workflow-panel" style="fo…' to be '<div class="workflow-panel" style="fo…' // Object.is equality
+
+Expected: "<div class="workflow-panel" style="font-family: var(--cl-font-family-cjk); padding: 20px; background: var(--cl-bg); border-radius: var(--cl-radius-lg); border: 1px solid var(--cl-border-light);"><div class="workflow-row" style="display: flex; align-items: flex-start; justify-content: flex-start; margin-bottom: 0px; position: relative; width: 100%; max-width: 804px;"><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-success); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">📝</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">立案</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/01 09:00</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Team A / Amy">Team A / Amy</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-left: 8px solid var(--cl-success); border-top: 5px solid transparent; border-bottom: 5px solid transparent;"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-primary); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">✏️</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">編輯</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/01 10:30</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Team A / Amy">Team A / Amy</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-left: 8px solid var(--cl-success); border-top: 5px solid transparent; border-bottom: 5px solid transparent;"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-warning); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">📤</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">陳報</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/01 13:20</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Team A / Amy">Team A / Amy</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-left: 8px solid var(--cl-success); border-top: 5px solid transparent; border-bottom: 5px solid transparent;"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 1; position: relative;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-purple); border: 3px solid var(--cl-purple); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: 0 0 0 4px var(--cl-purple)40; transition: all var(--cl-transition-slow);">🔄</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 600; color: var(--cl-purple);">審轉</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/01 15:10</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Desk B / Chris">Desk B / Chris</div><div style="position: absolute; top: -8px; background: var(--cl-purple); color: var(--cl-text-inverse); font-size: var(--cl-font-size-2xs); padding: 2px 6px; border-radius: var(--cl-radius-pill);">目前</div></div></div></div>"
+Received: "<div class="workflow-panel" style="font-family: var(--cl-font-family-cjk); padding: 20px; background: var(--cl-bg); border-radius: var(--cl-radius-lg); border: 1px solid var(--cl-border-light);"><div class="workflow-row" style="display: flex; align-items: flex-start; justify-content: flex-start; margin-bottom: 0px; position: relative; width: 100%; max-width: 804px;"><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-success); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">📝</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">立案</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/01 09:00</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Team A / Amy">Team A / Amy</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: -50px 8px 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 8px solid var(--cl-success);"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-primary); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">✏️</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">編輯</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/01 10:30</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Team A / Amy">Team A / Amy</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: -50px 8px 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 8px solid var(--cl-success);"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-warning); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">📤</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">陳報</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/01 13:20</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Team A / Amy">Team A / Amy</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: -50px 8px 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 8px solid var(--cl-success);"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 1; position: relative;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-purple); border: 3px solid var(--cl-purple); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: 0 0 0 4px var(--cl-purple)40; transition: all var(--cl-transition-slow);">🔄</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 600; color: var(--cl-purple);">審轉</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/01 15:10</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Desk B / Chris">Desk B / Chris</div><div style="position: absolute; top: -8px; background: var(--cl-purple); color: var(--cl-text-inverse); font-size: var(--cl-font-size-2xs); padding: 2px 6px; border-radius: var(--cl-radius-pill);">目前</div></div></div></div>"
+
+ ❯ __tests__/components/WorkflowPanelStages.test.js:57:41
+     55| describe('WorkflowPanel — 預設輸出不變（對照修改前 golden）', () => {
+     56|     it('各代表組態的 DOM 與修改前逐字相同', () => {
+     57|         expect(htmlOf({ data: flowA })).toBe(legacyDom.basic);
+       |                                         ^
+     58|         expect(htmlOf({ data: flowB, nextStage: nextApproved, onNodeCl…
+     59|         expect(htmlOf({ data: flowLong, itemsPerRow: 3, nextStage: { S…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[19/26]⎯
+
+ FAIL  __tests__/components/WorkflowPanelStages.test.js > WorkflowPanel — 預設輸出不變（對照修改前 golden） > 明確傳入 stages: null、replaceStages: false、fieldMap: null 與省略時相同
+AssertionError: expected '<div class="workflow-panel" style="fo…' to be '<div class="workflow-panel" style="fo…' // Object.is equality
+
+Expected: "<div class="workflow-panel" style="font-family: var(--cl-font-family-cjk); padding: 20px; background: var(--cl-bg); border-radius: var(--cl-radius-lg); border: 1px solid var(--cl-border-light);"><div class="workflow-row" style="display: flex; align-items: flex-start; justify-content: flex-start; margin-bottom: 0px; position: relative; width: 100%; max-width: 804px;"><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: pointer; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-success); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">📝</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">立案</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/02 08:50</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Office">Office</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-left: 8px solid var(--cl-success); border-top: 5px solid transparent; border-bottom: 5px solid transparent;"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: pointer; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-grey); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">📋</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">Custom</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/02 09:40</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Lena">Lena</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-left: 8px solid var(--cl-success); border-top: 5px solid transparent; border-bottom: 5px solid transparent;"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: pointer; opacity: 1; position: relative;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-danger); border: 3px solid var(--cl-danger); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: 0 0 0 4px var(--cl-danger)40; transition: all var(--cl-transition-slow);">↩️</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 600; color: var(--cl-danger);">退回</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/02 11:10</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Desk / Mark">Desk / Mark</div><div style="position: absolute; top: -8px; background: var(--cl-danger); color: var(--cl-text-inverse); font-size: var(--cl-font-size-2xs); padding: 2px 6px; border-radius: var(--cl-radius-pill);">目前</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-left: 8px solid var(--cl-success); border-top: 5px solid transparent; border-bottom: 5px solid transparent;"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 0.5; filter: grayscale(50%);"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-border-light); border: 3px solid var(--cl-cyan); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">✅</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">審核</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder); font-style: italic;">(待處理)</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Ops Desk">Ops Desk</div></div></div></div>"
+Received: "<div class="workflow-panel" style="font-family: var(--cl-font-family-cjk); padding: 20px; background: var(--cl-bg); border-radius: var(--cl-radius-lg); border: 1px solid var(--cl-border-light);"><div class="workflow-row" style="display: flex; align-items: flex-start; justify-content: flex-start; margin-bottom: 0px; position: relative; width: 100%; max-width: 804px;"><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: pointer; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-success); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">📝</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">立案</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/02 08:50</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Office">Office</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: -50px 8px 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 8px solid var(--cl-success);"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: pointer; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-grey); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">📋</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">Custom</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/02 09:40</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Lena">Lena</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: -50px 8px 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 8px solid var(--cl-success);"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: pointer; opacity: 1; position: relative;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-danger); border: 3px solid var(--cl-danger); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: 0 0 0 4px var(--cl-danger)40; transition: all var(--cl-transition-slow);">↩️</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 600; color: var(--cl-danger);">退回</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/02 11:10</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Desk / Mark">Desk / Mark</div><div style="position: absolute; top: -8px; background: var(--cl-danger); color: var(--cl-text-inverse); font-size: var(--cl-font-size-2xs); padding: 2px 6px; border-radius: var(--cl-radius-pill);">目前</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: -50px 8px 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 8px solid var(--cl-success);"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 0.5; filter: grayscale(50%);"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-border-light); border: 3px solid var(--cl-cyan); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">✅</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">審核</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder); font-style: italic;">(待處理)</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Ops Desk">Ops Desk</div></div></div></div>"
+
+ ❯ __tests__/components/WorkflowPanelStages.test.js:73:89
+     71|     it('明確傳入 stages: null、replaceStages: false、fieldMap: null 與省略時相同',…
+     72|         const opts = { data: flowB, nextStage: nextApproved, onNodeCli…
+     73|         expect(htmlOf({ ...opts, stages: null, replaceStages: false, f…
+       |                                                                                         ^
+     74|     });
+     75| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[20/26]⎯
+
+ FAIL  __tests__/components/WorkflowPanelStages.test.js > WorkflowPanel — 預設輸出不變（對照修改前 golden） > fieldMap 等於預設欄位名、stages 為空物件時輸出仍與舊版相同
+AssertionError: expected '<div class="workflow-panel" style="fo…' to be '<div class="workflow-panel" style="fo…' // Object.is equality
+
+Expected: "<div class="workflow-panel" style="font-family: var(--cl-font-family-cjk); padding: 20px; background: var(--cl-bg); border-radius: var(--cl-radius-lg); border: 1px solid var(--cl-border-light);"><div class="workflow-row" style="display: flex; align-items: flex-start; justify-content: flex-start; margin-bottom: 0px; position: relative; width: 100%; max-width: 804px;"><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-success); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">📝</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">立案</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/01 09:00</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Team A / Amy">Team A / Amy</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-left: 8px solid var(--cl-success); border-top: 5px solid transparent; border-bottom: 5px solid transparent;"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-primary); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">✏️</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">編輯</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/01 10:30</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Team A / Amy">Team A / Amy</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-left: 8px solid var(--cl-success); border-top: 5px solid transparent; border-bottom: 5px solid transparent;"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-warning); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">📤</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">陳報</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/01 13:20</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Team A / Amy">Team A / Amy</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-left: 8px solid var(--cl-success); border-top: 5px solid transparent; border-bottom: 5px solid transparent;"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 1; position: relative;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-purple); border: 3px solid var(--cl-purple); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: 0 0 0 4px var(--cl-purple)40; transition: all var(--cl-transition-slow);">🔄</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 600; color: var(--cl-purple);">審轉</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/01 15:10</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Desk B / Chris">Desk B / Chris</div><div style="position: absolute; top: -8px; background: var(--cl-purple); color: var(--cl-text-inverse); font-size: var(--cl-font-size-2xs); padding: 2px 6px; border-radius: var(--cl-radius-pill);">目前</div></div></div></div>"
+Received: "<div class="workflow-panel" style="font-family: var(--cl-font-family-cjk); padding: 20px; background: var(--cl-bg); border-radius: var(--cl-radius-lg); border: 1px solid var(--cl-border-light);"><div class="workflow-row" style="display: flex; align-items: flex-start; justify-content: flex-start; margin-bottom: 0px; position: relative; width: 100%; max-width: 804px;"><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-success); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">📝</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">立案</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/01 09:00</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Team A / Amy">Team A / Amy</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: -50px 8px 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 8px solid var(--cl-success);"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-primary); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">✏️</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">編輯</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/01 10:30</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Team A / Amy">Team A / Amy</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: -50px 8px 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 8px solid var(--cl-success);"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-warning); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">📤</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">陳報</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/01 13:20</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Team A / Amy">Team A / Amy</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: -50px 8px 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 8px solid var(--cl-success);"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 1; position: relative;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-purple); border: 3px solid var(--cl-purple); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: 0 0 0 4px var(--cl-purple)40; transition: all var(--cl-transition-slow);">🔄</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 600; color: var(--cl-purple);">審轉</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/01 15:10</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Desk B / Chris">Desk B / Chris</div><div style="position: absolute; top: -8px; background: var(--cl-purple); color: var(--cl-text-inverse); font-size: var(--cl-font-size-2xs); padding: 2px 6px; border-radius: var(--cl-radius-pill);">目前</div></div></div></div>"
+
+ ❯ __tests__/components/WorkflowPanelStages.test.js:77:91
+     75| 
+     76|     it('fieldMap 等於預設欄位名、stages 為空物件時輸出仍與舊版相同', () => {
+     77|         expect(htmlOf({ data: flowA, fieldMap: { ...WorkflowPanel.DEFA…
+       |                                                                                           ^
+     78|         expect(htmlOf({ data: flowB, nextStage: nextApproved, onNodeCl…
+     79|             .toBe(legacyDom.nextClickUnknown);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[21/26]⎯
+
+ FAIL  __tests__/components/WorkflowPanelStages.test.js > WorkflowPanel — 預設輸出不變（對照修改前 golden） > 英文語系下唯一差異是原本寫死的「(待處理)」改走 Locale
+AssertionError: expected '<div class="workflow-panel" style="fo…' to be '<div class="workflow-panel" style="fo…' // Object.is equality
+
+Expected: "<div class="workflow-panel" style="font-family: var(--cl-font-family-cjk); padding: 20px; background: var(--cl-bg); border-radius: var(--cl-radius-lg); border: 1px solid var(--cl-border-light);"><div class="workflow-row" style="display: flex; align-items: flex-start; justify-content: flex-start; margin-bottom: 0px; position: relative; width: 100%; max-width: 804px;"><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: pointer; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-success); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">📝</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">立案</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/02 08:50</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Office">Office</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-left: 8px solid var(--cl-success); border-top: 5px solid transparent; border-bottom: 5px solid transparent;"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: pointer; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-grey); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">📋</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">Custom</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/02 09:40</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Lena">Lena</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-left: 8px solid var(--cl-success); border-top: 5px solid transparent; border-bottom: 5px solid transparent;"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: pointer; opacity: 1; position: relative;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-danger); border: 3px solid var(--cl-danger); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: 0 0 0 4px var(--cl-danger)40; transition: all var(--cl-transition-slow);">↩️</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 600; color: var(--cl-danger);">退回</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/02 11:10</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Desk / Mark">Desk / Mark</div><div style="position: absolute; top: -8px; background: var(--cl-danger); color: var(--cl-text-inverse); font-size: var(--cl-font-size-2xs); padding: 2px 6px; border-radius: var(--cl-radius-pill);">Current</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-left: 8px solid var(--cl-success); border-top: 5px solid transparent; border-bottom: 5px solid transparent;"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 0.5; filter: grayscale(50%);"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-border-light); border: 3px solid var(--cl-cyan); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">✅</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">審核</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder); font-style: italic;">(To do)</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Pending">Pending</div></div></div></div>"
+Received: "<div class="workflow-panel" style="font-family: var(--cl-font-family-cjk); padding: 20px; background: var(--cl-bg); border-radius: var(--cl-radius-lg); border: 1px solid var(--cl-border-light);"><div class="workflow-row" style="display: flex; align-items: flex-start; justify-content: flex-start; margin-bottom: 0px; position: relative; width: 100%; max-width: 804px;"><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: pointer; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-success); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">📝</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">立案</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/02 08:50</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Office">Office</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: -50px 8px 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 8px solid var(--cl-success);"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: pointer; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-grey); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">📋</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">Custom</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/02 09:40</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Lena">Lena</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: -50px 8px 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 8px solid var(--cl-success);"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: pointer; opacity: 1; position: relative;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-danger); border: 3px solid var(--cl-danger); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: 0 0 0 4px var(--cl-danger)40; transition: all var(--cl-transition-slow);">↩️</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 600; color: var(--cl-danger);">退回</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/02 11:10</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Desk / Mark">Desk / Mark</div><div style="position: absolute; top: -8px; background: var(--cl-danger); color: var(--cl-text-inverse); font-size: var(--cl-font-size-2xs); padding: 2px 6px; border-radius: var(--cl-radius-pill);">Current</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: -50px 8px 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 8px solid var(--cl-success);"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 0.5; filter: grayscale(50%);"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-border-light); border: 3px solid var(--cl-cyan); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">✅</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">審核</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder); font-style: italic;">(To do)</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Pending">Pending</div></div></div></div>"
+
+ ❯ __tests__/components/WorkflowPanelStages.test.js:92:22
+     90|         Locale.setLang('en');
+     91|         const html = htmlOf({ data: flowB, nextStage: { StageName: 'Ap…
+     92|         expect(html).toBe(legacyDom.en_nextClickUnknown.replace('(待處理)…
+       |                      ^
+     93|     });
+     94| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[22/26]⎯
+
+ FAIL  __tests__/components/WorkflowPanelStages.test.js > WorkflowPanel — stages / replaceStages > replaceStages: true 且未給 stages 時全部走回退外觀；非 true 的值不啟用取代
+AssertionError: expected '<div class="workflow-panel" style="fo…' to be '<div class="workflow-panel" style="fo…' // Object.is equality
+
+Expected: "<div class="workflow-panel" style="font-family: var(--cl-font-family-cjk); padding: 20px; background: var(--cl-bg); border-radius: var(--cl-radius-lg); border: 1px solid var(--cl-border-light);"><div class="workflow-row" style="display: flex; align-items: flex-start; justify-content: flex-start; margin-bottom: 0px; position: relative; width: 100%; max-width: 804px;"><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-success); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">📝</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">立案</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/01 09:00</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Team A / Amy">Team A / Amy</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-left: 8px solid var(--cl-success); border-top: 5px solid transparent; border-bottom: 5px solid transparent;"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-primary); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">✏️</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">編輯</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/01 10:30</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Team A / Amy">Team A / Amy</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-left: 8px solid var(--cl-success); border-top: 5px solid transparent; border-bottom: 5px solid transparent;"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-warning); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">📤</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">陳報</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/01 13:20</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Team A / Amy">Team A / Amy</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-left: 8px solid var(--cl-success); border-top: 5px solid transparent; border-bottom: 5px solid transparent;"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 1; position: relative;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-purple); border: 3px solid var(--cl-purple); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: 0 0 0 4px var(--cl-purple)40; transition: all var(--cl-transition-slow);">🔄</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 600; color: var(--cl-purple);">審轉</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/01 15:10</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Desk B / Chris">Desk B / Chris</div><div style="position: absolute; top: -8px; background: var(--cl-purple); color: var(--cl-text-inverse); font-size: var(--cl-font-size-2xs); padding: 2px 6px; border-radius: var(--cl-radius-pill);">目前</div></div></div></div>"
+Received: "<div class="workflow-panel" style="font-family: var(--cl-font-family-cjk); padding: 20px; background: var(--cl-bg); border-radius: var(--cl-radius-lg); border: 1px solid var(--cl-border-light);"><div class="workflow-row" style="display: flex; align-items: flex-start; justify-content: flex-start; margin-bottom: 0px; position: relative; width: 100%; max-width: 804px;"><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-success); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">📝</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">立案</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/01 09:00</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Team A / Amy">Team A / Amy</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: -50px 8px 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 8px solid var(--cl-success);"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-primary); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">✏️</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">編輯</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/01 10:30</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Team A / Amy">Team A / Amy</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: -50px 8px 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 8px solid var(--cl-success);"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-warning); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">📤</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">陳報</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/01 13:20</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Team A / Amy">Team A / Amy</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: -50px 8px 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 8px solid var(--cl-success);"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 1; position: relative;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-purple); border: 3px solid var(--cl-purple); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: 0 0 0 4px var(--cl-purple)40; transition: all var(--cl-transition-slow);">🔄</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 600; color: var(--cl-purple);">審轉</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/01 15:10</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Desk B / Chris">Desk B / Chris</div><div style="position: absolute; top: -8px; background: var(--cl-purple); color: var(--cl-text-inverse); font-size: var(--cl-font-size-2xs); padding: 2px 6px; border-radius: var(--cl-radius-pill);">目前</div></div></div></div>"
+
+ ❯ __tests__/components/WorkflowPanelStages.test.js:184:63
+    182|         panel.destroy();
+    183| 
+    184|         expect(htmlOf({ data: flowA, replaceStages: 'yes' })).toBe(leg…
+       |                                                               ^
+    185|     });
+    186| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[23/26]⎯
+
+ FAIL  __tests__/components/WorkflowPanelStages.test.js > WorkflowPanel — stages / replaceStages > 從不修改 WorkflowPanel.STAGES，且實例之間互不影響
+AssertionError: expected '<div class="workflow-panel" style="fo…' to be '<div class="workflow-panel" style="fo…' // Object.is equality
+
+Expected: "<div class="workflow-panel" style="font-family: var(--cl-font-family-cjk); padding: 20px; background: var(--cl-bg); border-radius: var(--cl-radius-lg); border: 1px solid var(--cl-border-light);"><div class="workflow-row" style="display: flex; align-items: flex-start; justify-content: flex-start; margin-bottom: 0px; position: relative; width: 100%; max-width: 804px;"><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-success); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">📝</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">立案</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/01 09:00</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Team A / Amy">Team A / Amy</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-left: 8px solid var(--cl-success); border-top: 5px solid transparent; border-bottom: 5px solid transparent;"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-primary); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">✏️</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">編輯</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/01 10:30</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Team A / Amy">Team A / Amy</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-left: 8px solid var(--cl-success); border-top: 5px solid transparent; border-bottom: 5px solid transparent;"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-warning); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">📤</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">陳報</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/01 13:20</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Team A / Amy">Team A / Amy</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-left: 8px solid var(--cl-success); border-top: 5px solid transparent; border-bottom: 5px solid transparent;"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 1; position: relative;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-purple); border: 3px solid var(--cl-purple); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: 0 0 0 4px var(--cl-purple)40; transition: all var(--cl-transition-slow);">🔄</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 600; color: var(--cl-purple);">審轉</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/01 15:10</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Desk B / Chris">Desk B / Chris</div><div style="position: absolute; top: -8px; background: var(--cl-purple); color: var(--cl-text-inverse); font-size: var(--cl-font-size-2xs); padding: 2px 6px; border-radius: var(--cl-radius-pill);">目前</div></div></div></div>"
+Received: "<div class="workflow-panel" style="font-family: var(--cl-font-family-cjk); padding: 20px; background: var(--cl-bg); border-radius: var(--cl-radius-lg); border: 1px solid var(--cl-border-light);"><div class="workflow-row" style="display: flex; align-items: flex-start; justify-content: flex-start; margin-bottom: 0px; position: relative; width: 100%; max-width: 804px;"><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-success); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">📝</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">立案</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/01 09:00</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Team A / Amy">Team A / Amy</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: -50px 8px 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 8px solid var(--cl-success);"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-primary); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">✏️</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">編輯</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/01 10:30</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Team A / Amy">Team A / Amy</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: -50px 8px 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 8px solid var(--cl-success);"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-warning); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">📤</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">陳報</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/01 13:20</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Team A / Amy">Team A / Amy</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: -50px 8px 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 8px solid var(--cl-success);"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 1; position: relative;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-purple); border: 3px solid var(--cl-purple); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: 0 0 0 4px var(--cl-purple)40; transition: all var(--cl-transition-slow);">🔄</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 600; color: var(--cl-purple);">審轉</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/01 15:10</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Desk B / Chris">Desk B / Chris</div><div style="position: absolute; top: -8px; background: var(--cl-purple); color: var(--cl-text-inverse); font-size: var(--cl-font-size-2xs); padding: 2px 6px; border-radius: var(--cl-radius-pill);">目前</div></div></div></div>"
+
+ ❯ __tests__/components/WorkflowPanelStages.test.js:202:41
+    200| 
+    201|         // 其他實例仍輸出舊版 DOM
+    202|         expect(htmlOf({ data: flowA })).toBe(legacyDom.basic);
+       |                                         ^
+    203|         expect(nodeByLabel(custom, 'Draft')).toBeTruthy();
+    204|         expect(nodeByLabel(replaced, 'Only')).toBeTruthy();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[24/26]⎯
+
+ FAIL  __tests__/components/WorkflowPanelStages.test.js > WorkflowPanel — stages / replaceStages > 非物件的階段定義被略過；stages 為陣列時視為未提供；原型鍵不會被當成階段
+AssertionError: expected '<div class="workflow-panel" style="fo…' to be '<div class="workflow-panel" style="fo…' // Object.is equality
+
+Expected: "<div class="workflow-panel" style="font-family: var(--cl-font-family-cjk); padding: 20px; background: var(--cl-bg); border-radius: var(--cl-radius-lg); border: 1px solid var(--cl-border-light);"><div class="workflow-row" style="display: flex; align-items: flex-start; justify-content: flex-start; margin-bottom: 0px; position: relative; width: 100%; max-width: 804px;"><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-success); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">📝</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">立案</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/01 09:00</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Team A / Amy">Team A / Amy</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-left: 8px solid var(--cl-success); border-top: 5px solid transparent; border-bottom: 5px solid transparent;"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-primary); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">✏️</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">編輯</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/01 10:30</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Team A / Amy">Team A / Amy</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-left: 8px solid var(--cl-success); border-top: 5px solid transparent; border-bottom: 5px solid transparent;"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-warning); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">📤</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">陳報</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/01 13:20</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Team A / Amy">Team A / Amy</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-left: 8px solid var(--cl-success); border-top: 5px solid transparent; border-bottom: 5px solid transparent;"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 1; position: relative;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-purple); border: 3px solid var(--cl-purple); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: 0 0 0 4px var(--cl-purple)40; transition: all var(--cl-transition-slow);">🔄</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 600; color: var(--cl-purple);">審轉</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/01 15:10</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Desk B / Chris">Desk B / Chris</div><div style="position: absolute; top: -8px; background: var(--cl-purple); color: var(--cl-text-inverse); font-size: var(--cl-font-size-2xs); padding: 2px 6px; border-radius: var(--cl-radius-pill);">目前</div></div></div></div>"
+Received: "<div class="workflow-panel" style="font-family: var(--cl-font-family-cjk); padding: 20px; background: var(--cl-bg); border-radius: var(--cl-radius-lg); border: 1px solid var(--cl-border-light);"><div class="workflow-row" style="display: flex; align-items: flex-start; justify-content: flex-start; margin-bottom: 0px; position: relative; width: 100%; max-width: 804px;"><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-success); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">📝</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">立案</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/01 09:00</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Team A / Amy">Team A / Amy</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: -50px 8px 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 8px solid var(--cl-success);"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-primary); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">✏️</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">編輯</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/01 10:30</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Team A / Amy">Team A / Amy</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: -50px 8px 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 8px solid var(--cl-success);"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-warning); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">📤</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">陳報</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/01 13:20</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Team A / Amy">Team A / Amy</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: -50px 8px 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 8px solid var(--cl-success);"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 1; position: relative;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-purple); border: 3px solid var(--cl-purple); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: 0 0 0 4px var(--cl-purple)40; transition: all var(--cl-transition-slow);">🔄</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 600; color: var(--cl-purple);">審轉</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/01 15:10</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Desk B / Chris">Desk B / Chris</div><div style="position: absolute; top: -8px; background: var(--cl-purple); color: var(--cl-text-inverse); font-size: var(--cl-font-size-2xs); padding: 2px 6px; border-radius: var(--cl-radius-pill);">目前</div></div></div></div>"
+
+ ❯ __tests__/components/WorkflowPanelStages.test.js:277:82
+    275| 
+    276|     it('非物件的階段定義被略過；stages 為陣列時視為未提供；原型鍵不會被當成階段', () => {
+    277|         expect(htmlOf({ data: flowA, stages: { Create: 'Draft', Edit: …
+       |                                                                                  ^
+    278|         expect(htmlOf({ data: flowA, stages: [{ name: 'x' }] })).toBe(…
+    279| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[25/26]⎯
+
+ FAIL  __tests__/components/WorkflowPanelStages.test.js > WorkflowPanel — fieldMap > 依 fieldMap 讀取欄位，DOM 與使用舊欄位名的相同資料一致
+AssertionError: expected '<div class="workflow-panel" style="fo…' to be '<div class="workflow-panel" style="fo…' // Object.is equality
+
+Expected: "<div class="workflow-panel" style="font-family: var(--cl-font-family-cjk); padding: 20px; background: var(--cl-bg); border-radius: var(--cl-radius-lg); border: 1px solid var(--cl-border-light);"><div class="workflow-row" style="display: flex; align-items: flex-start; justify-content: flex-start; margin-bottom: 0px; position: relative; width: 100%; max-width: 804px;"><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: pointer; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-success); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">📝</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">立案</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/02 08:50</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Office">Office</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-left: 8px solid var(--cl-success); border-top: 5px solid transparent; border-bottom: 5px solid transparent;"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: pointer; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-grey); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">📋</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">Custom</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/02 09:40</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Lena">Lena</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-left: 8px solid var(--cl-success); border-top: 5px solid transparent; border-bottom: 5px solid transparent;"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: pointer; opacity: 1; position: relative;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-danger); border: 3px solid var(--cl-danger); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: 0 0 0 4px var(--cl-danger)40; transition: all var(--cl-transition-slow);">↩️</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 600; color: var(--cl-danger);">退回</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/02 11:10</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Desk / Mark">Desk / Mark</div><div style="position: absolute; top: -8px; background: var(--cl-danger); color: var(--cl-text-inverse); font-size: var(--cl-font-size-2xs); padding: 2px 6px; border-radius: var(--cl-radius-pill);">目前</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-left: 8px solid var(--cl-success); border-top: 5px solid transparent; border-bottom: 5px solid transparent;"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 0.5; filter: grayscale(50%);"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-border-light); border: 3px solid var(--cl-cyan); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">✅</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">審核</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder); font-style: italic;">(待處理)</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Ops Desk">Ops Desk</div></div></div></div>"
+Received: "<div class="workflow-panel" style="font-family: var(--cl-font-family-cjk); padding: 20px; background: var(--cl-bg); border-radius: var(--cl-radius-lg); border: 1px solid var(--cl-border-light);"><div class="workflow-row" style="display: flex; align-items: flex-start; justify-content: flex-start; margin-bottom: 0px; position: relative; width: 100%; max-width: 804px;"><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: pointer; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-success); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">📝</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">立案</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/02 08:50</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Office">Office</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: -50px 8px 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 8px solid var(--cl-success);"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: pointer; opacity: 1;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-bg); border: 3px solid var(--cl-grey); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">📋</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">Custom</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/02 09:40</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Lena">Lena</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: -50px 8px 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 8px solid var(--cl-success);"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: pointer; opacity: 1; position: relative;"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-danger); border: 3px solid var(--cl-danger); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: 0 0 0 4px var(--cl-danger)40; transition: all var(--cl-transition-slow);">↩️</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 600; color: var(--cl-danger);">退回</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder);">2026/03/02 11:10</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Desk / Mark">Desk / Mark</div><div style="position: absolute; top: -8px; background: var(--cl-danger); color: var(--cl-text-inverse); font-size: var(--cl-font-size-2xs); padding: 2px 6px; border-radius: var(--cl-radius-pill);">目前</div></div><div class="workflow-connector" style="flex: 0 1 auto; width: 60px; min-width: 24px; height: 3px; background: linear-gradient(90deg, var(--cl-primary), var(--cl-success)); margin: -50px 8px 0px 8px; border-radius: var(--cl-radius-xs); position: relative; align-self: center;"><div style="position: absolute; right: -6px; top: -4px; width: 0px; height: 0px; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 8px solid var(--cl-success);"></div></div><div class="workflow-node" style="display: flex; flex-direction: column; align-items: center; flex: 1 1 72px; min-width: 72px; max-width: 100px; cursor: default; opacity: 0.5; filter: grayscale(50%);"><div style="width: 48px; height: 48px; border-radius: var(--cl-radius-round); background: var(--cl-border-light); border: 3px solid var(--cl-cyan); display: flex; align-items: center; justify-content: center; font-size: var(--cl-font-size-2xl); box-shadow: none; transition: all var(--cl-transition-slow);">✅</div><div style="margin-top: 8px; font-size: var(--cl-font-size-md); font-weight: 400; color: var(--cl-text);">審核</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-placeholder); font-style: italic;">(待處理)</div><div style="margin-top: 4px; font-size: var(--cl-font-size-xs); color: var(--cl-text-secondary); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="Ops Desk">Ops Desk</div></div></div></div>"
+
+ ❯ __tests__/components/WorkflowPanelStages.test.js:296:22
+    294|             fieldMap: MAPPED_FIELDS,
+    295|         });
+    296|         expect(html).toBe(legacyDom.nextClickUnknown);
+       |                      ^
+    297|         expect(htmlOf({ data: toMapped(flowLong), itemsPerRow: 3, next…
+    298|             .toBe(legacyDom.multirow);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[26/26]⎯
+
+
+ Test Files  3 failed | 61 passed (64)
+      Tests  26 failed | 1151 passed (1177)
+   Start at  16:31:38
+   Duration  122.20s (transform 2.02s, setup 219ms, collect 6.80s, tests 27.01s, environment 66.70s, prepare 8.59s)
+

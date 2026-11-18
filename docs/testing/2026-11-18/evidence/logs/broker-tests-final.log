@@ -1,0 +1,494 @@
+=== Broker.Tests: Artifact Delivery UX ===
+
+  [PASS] Test1-title
+  [PASS] Test1-filename
+  [PASS] Test1-download-label
+  [PASS] Test1-download-link
+  [PASS] Test1-preview-label
+  [PASS] Test1-preview-link
+  [PASS] Test1-no-local-path
+  [PASS] Test1-no-raw-path
+  Test 1 body output:
+  ---
+  | 檔案已完成並上傳到 Google Drive。
+  | 
+  | 檔名：report.md
+  | 
+  | 下載連結：
+  | https://drive.google.com/uc?export=download&id=ABC123
+  | 
+  | 預覽連結：
+  | https://drive.google.com/file/d/ABC123/view
+  ---
+
+  [PASS] Test2-title
+  [PASS] Test2-filename
+  [PASS] Test2-fallback
+  [PASS] Test2-admin-help
+  [PASS] Test2-no-local-path
+  [PASS] Test2-no-drive-link
+  Test 2 body output:
+  ---
+  | 檔案已完成。
+  | 
+  | 檔名：data.csv
+  | 
+  | Artifact created, but a downloadable link is not available yet.
+  | The broker kept the artifact internally without exposing internal paths.
+  ---
+
+  [PASS] Test3-title
+  [PASS] Test3-preview
+  [PASS] Test3-no-download-section
+  Test 3 body output:
+  ---
+  | 檔案已完成並上傳到 Google Drive。
+  | 
+  | 檔名：notes.txt
+  | 
+  | 預覽連結：
+  | https://drive.google.com/file/d/XYZ/view
+  ---
+
+  [PASS] Test4-title
+  [PASS] Test4-fallback
+  [PASS] Test4-no-drive-link
+  [PASS] Test4-no-local-path
+  Test 4 body output:
+  ---
+  | 檔案已完成。
+  | 
+  | 檔名：big.json
+  | 
+  | Artifact created, but a downloadable link is not available yet.
+  | The broker kept the artifact internally without exposing internal paths.
+  ---
+
+  [PASS] Test4b-download-label
+  [PASS] Test4b-download-link
+  [PASS] Test4b-no-local-path
+  Test 4b body output:
+  ---
+  | 檔案已完成。
+  | 
+  | 檔名：local.zip
+  | 
+  | 下載連結：
+  | https://example-sidecar.ngrok-free.dev/api/v1/artifacts/download/artifact_test?exp=111&sig=abc
+  ---
+
+  [PASS] Test4c-signed-url-created
+  [PASS] Test4c-signed-url-base
+  [PASS] Test4c-valid-resolves
+  [PASS] Test4c-safe-file-name
+  [PASS] Test4c-invalid-rejected
+  [PASS] Test4c-expired-rejected
+--- BuildArtifactReply Tests ---
+  [PASS] Test5-user-friendly
+  [PASS] Test5-mentions-download
+  [PASS] Test5-no-artifact-path
+  [PASS] Test5-no-artifact-file
+  [PASS] Test5-no-raw-path
+  Reply: 文件「report.md」已生成並上傳至雲端，稍後將透過此對話發送下載連結。
+
+  [PASS] Test6-mentions-file
+  [PASS] Test6-mentions-upload-issue
+  [PASS] Test6-no-technical-ids
+  Reply: 文件「data.csv」已生成，但雲端上傳未完成。管理員將協助提供下載連結。
+
+  [PASS] Test7-failure-message
+  [PASS] Test7-reason
+  [PASS] Test7-no-artifact-path
+  Reply: 文件生成失敗：llm_timeout
+
+  [PASS] Test8-success-no-delivery
+  Reply: 文件已生成，稍後將透過此對話發送下載連結。
+
+  [PASS] Test9-method-found
+  [PASS] Test9-title
+  [PASS] Test9-board
+  [PASS] Test9-winning-lines
+  [PASS] Test9-reset
+  [PASS] Test9-custom-component-theme
+  [PASS] Test9-custom-component-import
+  [PASS] Test9-custom-component-basic-button
+  [PASS] Test9-no-generic-shell
+
+  [PASS] Test10-detect-method-found
+  [PASS] Test10-website-replica-detected
+  [PASS] Test10-url-method-found
+  [PASS] Test10-url-extracted
+  [PASS] Test10-options-method-found
+  [PASS] Test10-depth
+  [PASS] Test10-pages
+  [PASS] Test10-domain
+
+=== Artifact Delivery Unit Results: 59 passed, 0 failed ===
+
+=== Query Quality Tests ===
+
+--- IsReasonableAdministrativeTerm ---
+  [PASS] term-taipei
+  [PASS] term-xinyi
+  [PASS] term-taichung-city
+  [PASS] term-6char-with-suffix
+  [PASS] term-7char-with-suffix
+  [PASS] term-english
+  [PASS] term-english-district
+  [PASS] term-too-long-no-suffix
+  [PASS] term-with-de
+  [PASS] term-with-comma
+  [PASS] term-empty
+  [PASS] term-null
+
+--- BuildTransportReply (empty results) ---
+  [PASS] transport-empty-no-results
+  [PASS] transport-empty-has-example
+  [PASS] transport-empty-has-format
+  Reply preview: 交通查詢：rail / 台北 台中
+
+沒有找到任何可用結果。
+你可以改用更完整的查詢條件，例如：
+?rail 台北 台中 今天 18:00...
+
+--- BuildTdxTimetableReply (empty buses) ---
+  [PASS] tdx-empty-bus-source
+  [PASS] tdx-empty-bus-no-results
+  [PASS] tdx-empty-bus-query
+  Reply preview: 公車查詢：臺北市 → 307（2026-04-08）
+共 0 筆，來源：TDX 公車預估到站 API
+查詢時間：2026-04-08T10:00:00+08:00
+
+目前沒有取得可用結果。...
+
+--- BuildSearchReply (empty results) ---
+  [PASS] search-empty-no-results
+  [PASS] search-empty-tip-keywords
+  [PASS] search-empty-tip-english
+  Reply preview: 搜尋來源：duckduckgo / test query
+
+沒有找到任何可用結果。
+1. 調整關鍵詞
+2. 補充更具體的地點、時間或名詞
+3. 試試英文搜尋...
+
+
+=== Query Test Results: 21 passed, 0 failed ===
+
+=== Browser & Deployment Tests ===
+
+--- HTML Extractor: Title ---
+  [PASS] title-basic
+  [PASS] title-decoded
+  [PASS] title-empty
+
+--- HTML Extractor: Description ---
+  [PASS] desc-standard
+  [PASS] desc-reversed
+  [PASS] desc-missing
+
+--- HTML Extractor: Text strips nav/header/footer ---
+  [PASS] text-has-main
+  [PASS] text-no-nav
+  [PASS] text-no-footer
+
+--- Health Check: AttemptCount field exists ---
+  [PASS] health-skipped-attempt-0
+  [PASS] health-skipped-not-attempted
+  [PASS] health-attempt-count
+
+
+=== Browser & Deploy Results: 12 passed, 0 failed ===
+
+=== Agent Container Tests ===
+
+--- Agent create/list/stop identity ---
+  [PASS] agent-create-success
+  [PASS] agent-id-normalized
+  [PASS] agent-principal-id
+  [PASS] agent-task-id
+  [PASS] agent-rag-capability
+  [PASS] agent-runtime-high-level-model
+  [PASS] agent-runtime-tool-calling
+  [PASS] agent-list-finds-created
+  [PASS] agent-list-principal
+  [PASS] agent-list-state-active
+  [PASS] agent-stop-accepts-raw-id
+  [PASS] agent-list-state-completed
+--- Spawn registration credential and deactivation ---
+  [PASS] credential-agent-created
+  [PASS] spawn-returns-container-id
+  [PASS] spawn-hands-secret-to-container
+  [PASS] spawn-credential-verifies
+  [PASS] spawn-result-hides-secret
+  [PASS] failed-spawn-throws
+  [PASS] failed-spawn-revokes-its-own-credential
+  [PASS] failed-spawn-keeps-the-running-container-credential
+  [PASS] respawn-previous-valid-until-started
+  [PASS] respawn-revokes-previous
+  [PASS] respawn-credential-verifies
+  [PASS] respawn-new-credential-id
+  [PASS] respawn-leaves-one-spawn-credential
+  [PASS] deactivate-succeeds
+  [PASS] deactivate-revokes-admin-issued
+  [PASS] deactivate-leaves-no-active-credential
+  [PASS] deactivate-revokes-sessions
+--- Agent id normalization ---
+  [PASS] agent-id-symbol-fallback-prefix
+  [PASS] agent-id-symbol-fallback-not-bare
+  [PASS] agent-id-long-truncated
+  [PASS] agent-id-long-has-prefix
+--- Container run argument construction ---
+  [PASS] container-network-override
+  [PASS] container-does-not-use-worker-network
+  [PASS] container-memory
+  [PASS] container-user
+  [PASS] container-env-static-atomic
+  [PASS] container-env-run-atomic
+  [PASS] container-env-key-atomic
+  [PASS] container-no-volume-for-agent
+  [PASS] container-image-last
+  [PASS] container-volume-atomic
+  [PASS] container-worker-network-default
+--- Container hardening flags ---
+  [PASS] agent-image-last
+  [PASS] agent-read-only
+  [PASS] agent-tmpfs
+  [PASS] agent-cap-drop
+  [PASS] agent-no-new-privileges
+  [PASS] agent-pids-limit
+  [PASS] agent-memory
+  [PASS] agent-restart
+  [PASS] agent-not-privileged
+  [PASS] worker-image-last
+  [PASS] worker-read-only
+  [PASS] worker-tmpfs
+  [PASS] worker-cap-drop
+  [PASS] worker-no-new-privileges
+  [PASS] worker-pids-limit
+  [PASS] worker-memory
+  [PASS] worker-restart
+  [PASS] worker-not-privileged
+  [PASS] default-memory-applied
+  [PASS] default-pids-applied
+  [PASS] per-image-pids
+  [PASS] rm-removes-anonymous-volumes
+--- Secret environment ---
+  [PASS] secret-passed-by-name
+  [PASS] secret-name-before-image
+  [PASS] secret-value-not-in-args
+  [PASS] secret-name-has-no-value
+  [PASS] trusted-env-still-plain
+  [PASS] secret-in-cli-environment
+  [PASS] cli-environment-only-secrets
+  [PASS] secret-name-collides-with-trusted
+  [PASS] secret-name-invalid
+  [PASS] trusted-name-with-equals
+--- Container configuration that is refused ---
+  [PASS] user-0-refused
+  [PASS] user-root-refused
+  [PASS] user-ROOT-refused
+  [PASS] user-10001:0-refused
+  [PASS] user-0:10001-refused
+  [PASS] user-00-refused
+  [PASS] user-+0-refused
+  [PASS] user--0-refused
+  [PASS] user-000-refused
+  [PASS] user- 0 -refused
+  [PASS] user-10001:00-refused
+  [PASS] user-+0:10001-refused
+  [PASS] user-10001:root-refused
+  [PASS] user-10001-accepted
+  [PASS] user-10001:10001-accepted
+  [PASS] user-010001-accepted
+  [PASS] user-app-accepted
+  [PASS] user-app:app-accepted
+  [PASS] worker-network-host-refused
+  [PASS] agent-network-host-refused
+  [PASS] worker-network-HOST-refused
+  [PASS] agent-network-HOST-refused
+  [PASS] worker-network-container:other-refused
+  [PASS] agent-network-container:other-refused
+  [PASS] worker-network-ns:/proc/1/ns/net-refused
+  [PASS] agent-network-ns:/proc/1/ns/net-refused
+  [PASS] agent-without-network-refused
+  [PASS] agent-default-network-opt-in
+  [PASS] agent-never-uses-worker-network
+  [PASS] agent-volume-refused
+  [PASS] agent-host-path-refused-even-if-allowed
+  [PASS] agent-port-refused
+  [PASS] volume-refused:/var/run/docker.sock:/var/run/docker.sock
+  [PASS] volume-refused:/run/podman/podman.sock:/run/podman/podman.sock
+  [PASS] volume-refused:/srv/b4a/runtime.sock:/x.sock
+  [PASS] volume-refused:\\.\pipe\docker_engine:/pipe
+  [PASS] volume-refused:/etc:/host-etc:ro
+  [PASS] volume-refused:/proc:/host-proc
+  [PASS] volume-refused:/:/host
+  [PASS] volume-refused:/srv/b4a/../../etc:/x
+  [PASS] volume-refused:./data:/data
+  [PASS] volume-refused:/opt/elsewhere:/data
+  [PASS] volume-refused:C:\:/c
+  [PASS] volume-refused:C:\Windows\System32:/w
+  [PASS] volume-refused:/srv/b4a/data:relative-target
+  [PASS] volume-allowed:/srv/b4a/data:/workspace:ro
+  [PASS] volume-allowed:/srv/b4a:/workspace
+  [PASS] volume-allowed:worker-cache:/cache
+  [PASS] host-path-refused-without-allowlist
+  [PASS] worker-public-port-refused
+  [PASS] worker-loopback-port-allowed
+  [PASS] zero-pids-refused
+--- Spawn endpoint input ---
+  [PASS] workers-spawn-missing-type-400
+  [PASS] workers-spawn-empty-type-400
+  [PASS] workers-spawn-agent-refused
+  [PASS] workers-spawn-agent-case-refused
+  [PASS] workers-spawn-environment-refused
+  [PASS] workers-spawn-bad-id-refused
+  [PASS] workers-spawn-long-id-refused
+  [PASS] workers-spawn-type
+  [PASS] workers-spawn-id
+  [PASS] workers-spawn-no-env
+  [PASS] workers-spawn-generated-id
+  [PASS] workers-spawn-generated-id-unique-prefix
+  [PASS] agent-broker-url-default
+  [PASS] agent-broker-url-same-value
+  [PASS] agent-broker-url-other-host-refused
+  [PASS] agent-broker-url-other-port-refused
+  [PASS] agent-broker-url-non-string-refused
+  [PASS] agent-max-iterations-capped
+  [PASS] agent-max-iterations-floor
+  [PASS] agent-max-iterations-kept
+
+=== Agent Container Test Results: 148 passed, 0 failed ===
+
+=== Execution Adapter Tests (§18.1) ===
+
+--- Catalog seeds adapter capabilities ---
+  [PASS] repo-cap-exists
+  [PASS] repo-cap-route
+  [PASS] repo-cap-risk
+  [PASS] repo-cap-action
+  [PASS] build-cap-exists
+  [PASS] build-cap-route
+  [PASS] build-cap-action
+--- Repo applies valid patch in scope ---
+  [PASS] apply-success
+  [PASS] apply-no-error
+  [PASS] apply-file-content
+  [PASS] apply-summary-lists-file
+  [PASS] apply-evidence-written
+--- Repo rejects base_commit mismatch ---
+  [PASS] base-mismatch-rejected
+  [PASS] base-mismatch-reason
+  [PASS] base-mismatch-no-write
+--- Repo rejects path outside allowed scope ---
+  [PASS] scope-violation-rejected
+  [PASS] scope-violation-reason
+  [PASS] scope-violation-no-write
+--- Repo rejects free-form shell (non-patch) ---
+  [PASS] shell-rejected
+  [PASS] shell-reason
+--- Repo only modifies files in the patch ---
+  [PASS] isolated-apply-success
+  [PASS] isolated-fileA-changed
+  [PASS] isolated-fileB-untouched
+--- Repo idempotency: replay returns cached, no double-apply ---
+  [PASS] idem-first-success
+  [PASS] idem-second-success
+  [PASS] idem-result-cached-equal
+  [PASS] idem-not-double-applied
+--- Build runs whitelisted command ---
+  [PASS] build-handler-success
+  [PASS] build-no-error
+  [PASS] build-exit-zero
+  [PASS] build-success-flag
+  [PASS] build-evidence-written
+--- Build rejects non-whitelisted command ---
+  [PASS] build-nonwhitelisted-rejected
+  [PASS] build-nonwhitelisted-reason
+--- Build captures exit code; runner truncates output ---
+  [PASS] exit-handler-reports
+  [PASS] exit-nonzero
+  [PASS] exit-success-false
+  [PASS] runner-truncates
+
+=== Execution Adapter Test Results: 38 passed, 0 failed ===
+
+=== Approval Lifecycle Tests (§18.2-B) ===
+
+--- Approve dispatches the held request ---
+  [PASS] pending-listed-before
+  [PASS] approve-returns-request
+  [PASS] approve-state-succeeded
+  [PASS] approval-status-approved
+  [PASS] approval-approver-recorded
+  [PASS] pending-empty-after
+--- Reject denies the held request ---
+  [PASS] reject-returns-request
+  [PASS] reject-state-denied
+  [PASS] approval-status-rejected
+  [PASS] pending-empty-after-reject
+--- Approve/Reject of unknown approval returns null ---
+  [PASS] approve-unknown-null
+  [PASS] reject-unknown-null
+--- User approves their own User-tier request ---
+  [PASS] user-approve-own-succeeds
+  [PASS] user-approve-own-state
+--- User cannot approve an Admin-tier request ---
+  [PASS] user-approve-admin-tier-null
+  [PASS] admin-tier-still-pending
+--- User cannot approve another user's User-tier request ---
+  [PASS] user-approve-others-null
+--- ListPendingApprovalsForApprover filters by tier+owner ---
+  [PASS] user-sees-own-user-tier
+  [PASS] admin-sees-all
+--- Approval detail renders a patch (content view) ---
+  [PASS] detail-not-null
+  [PASS] detail-kind-patch
+  [PASS] detail-patch-content
+  [PASS] detail-tier
+  [PASS] detail-kind-command
+  [PASS] detail-command
+--- Dual approval waits for second distinct admin ---
+  [PASS] dual-first-returns-request
+  [PASS] dual-first-keeps-approval-pending
+  [PASS] dual-first-keeps-request-pending
+  [PASS] dual-pending-after-first
+  [PASS] dual-first-admin-actionable-empty
+  [PASS] dual-second-admin-actionable-one
+  [PASS] dual-second-returns-request
+  [PASS] dual-second-dispatches
+  [PASS] dual-final-status-approved
+  [PASS] dual-pending-empty-after-second
+--- Dual approval rejects duplicate approver ---
+  [PASS] dual-duplicate-first-returns-request
+  [PASS] dual-duplicate-returns-null
+  [PASS] dual-duplicate-still-pending
+  [PASS] dual-duplicate-pending-count
+  [PASS] dual-duplicate-second-succeeds
+  [PASS] dual-duplicate-second-dispatches
+
+=== Approval Lifecycle Results: 41 passed, 0 failed ===
+
+=== Approval Link Token Tests (§18.2-C2) ===
+
+  [PASS] token-created
+  [PASS] token-roundtrip
+  [PASS] tampered-sig-null
+  [PASS] garbage-null
+  [PASS] empty-null
+  [PASS] expired-null
+  [PASS] wrong-secret-null
+  [PASS] empty-secret-no-token
+  [PASS] notifier-link-not-null
+  [PASS] notifier-link-has-page
+  [PASS] notifier-link-has-base
+  [PASS] notifier-token-resolves-owner
+  [PASS] notifier-no-url-null
+
+=== Approval Link Results: 13 passed, 0 failed ===
+
+=== Unit Test Results: 332 passed, 0 failed ===
+UNIT TESTS ALL PASSED.
+
+Tip: Run with --integration [broker-url] for end-to-end tests.

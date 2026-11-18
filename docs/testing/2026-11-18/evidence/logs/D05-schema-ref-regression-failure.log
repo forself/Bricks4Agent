@@ -1,0 +1,21 @@
+D:\Bricks4Agent\packages\csharp\tests\unit\bin\Release\net10.0\Unit.Tests.dll 的測試回合 (.NETCoreApp,Version=v10.0)
+總共有 1 個測試檔案與指定的模式相符。
+[xUnit.net 00:00:01.91]     Unit.Tests.Broker.GenerationToolSpecTests.ArtifactSchema_ValidatesArgumentsInsteadOfTheRouteEnvelope(toolId: "artifact.code.generate") [FAIL]
+  失敗 Unit.Tests.Broker.GenerationToolSpecTests.ArtifactSchema_ValidatesArgumentsInsteadOfTheRouteEnvelope(toolId: "artifact.code.generate") [631 ms]
+  錯誤訊息:
+   Expected validator.Validate("""{"draft":{}}""", spec.InputSchema.GetRawText()).IsValid to be False, but found True.
+  堆疊追蹤:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Primitives.BooleanAssertions`1.BeFalse(String because, Object[] becauseArgs)
+   at Unit.Tests.Broker.GenerationToolSpecTests.ArtifactSchema_ValidatesArgumentsInsteadOfTheRouteEnvelope(String toolId) in D:\Bricks4Agent\packages\csharp\tests\unit\Broker\GenerationToolSpecTests.cs:line 107
+   at InvokeStub_GenerationToolSpecTests.ArtifactSchema_ValidatesArgumentsInsteadOfTheRouteEnvelope(Object, Span`1)
+   at System.Reflection.MethodBaseInvoker.InvokeWithOneArg(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+結果檔案: C:\Users\u7101.MAIN3995\AppData\Local\Temp\bricks-dotnet-test-results-nD7MbN\results.trx
+
+失敗!  - 失敗:     1，通過:  1068，略過:     0，總計:  1069，持續時間: 12 s - Unit.Tests.dll (net10.0)
+dotnet test failed (1).

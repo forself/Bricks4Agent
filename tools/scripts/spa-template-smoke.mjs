@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { captureBrowserEvidence } from './lib/browser-evidence.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const mimeTypes = new Map([
@@ -70,9 +71,10 @@ function closeServer(server) {
 const chromium = await loadChromium();
 const { server, baseUrl } = await createStaticServer();
 let browser;
+let page;
 try {
     browser = await chromium.launch({ channel: 'msedge', headless: true });
-    const page = await browser.newPage();
+    page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
     const failures = [];
     page.on('pageerror', (error) => failures.push(`pageerror: ${error.message}`));
     page.on('console', (message) => {
@@ -107,12 +109,16 @@ try {
         ['Browser run has no page, console, or HTTP errors', failures.length === 0],
     ];
     for (const [name, pass] of assertions) console.log(`${pass ? 'ok  ' : 'FAIL'} ${name}`);
+    await captureBrowserEvidence(page, 'spa-template', { assertions });
     if (assertions.some(([, pass]) => !pass)) {
         if (failures.length > 0) console.error(failures.join('\n'));
         process.exitCode = 1;
     } else {
         console.log(`\nSPA template browser smoke: ${assertions.length}/${assertions.length} passed.`);
     }
+} catch (error) {
+    await captureBrowserEvidence(page, 'spa-template-failure', { error: String(error) });
+    throw error;
 } finally {
     await browser?.close();
     await closeServer(server);

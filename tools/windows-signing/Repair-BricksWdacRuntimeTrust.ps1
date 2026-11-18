@@ -1,6 +1,6 @@
 [CmdletBinding(SupportsShouldProcess = $true)]
 param(
-    [string]$BasePolicyId = "{0283AC0F-FFF1-49AE-ADA1-8A933130CAD6}",
+    [string]$BasePolicyId = "",
     [string]$RuntimeRoot = ".run\line-sidecar",
     [string]$OutputDir = ".run\wdac\line-sidecar-runtime",
     [string]$CertificateSubject = "CN=Bricks4Agent Dev Code Signing",
@@ -12,6 +12,9 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
+
+. (Join-Path $PSScriptRoot 'WdacPolicyValidation.ps1')
+Assert-BricksWdacBasePolicy -BasePolicyId $BasePolicyId
 
 function Get-RepoRoot {
     $scriptDir = Split-Path -Parent $MyInvocation.ScriptName

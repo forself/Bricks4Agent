@@ -1,0 +1,23 @@
+
+> bricks4agent@1.0.0 test:studio:browser
+> node tools/scripts/studio-integration-smoke.mjs
+
+Browser evidence: D:\Bricks4Agent\docs\testing\2026-11-18\evidence\screenshots\studio-result-1794994102543.png
+ok   Studio reaches __studioReady in fresh Edge
+ok   Outer theme/components tabs share one renderer and stay in one document
+ok   JSON help uses official components, documents all tiers, and links between both workspaces without reload
+ok   Theme sentinel is applied through the self-hosted Theme controller
+ok   Custom Studio builds atomic to composite to depth-4 template
+ok   Tab round-trip preserves Theme state, Custom definition, and DOM identity
+ok   Renderer-provenance Custom export control downloads the exact depth-4 definition
+ok   Renderer UploadButton round-trips Custom JSON without semantic drift
+ok   Renderer-provenance Theme export contains the sentinel token
+ok   Renderer UploadButton restores Theme JSON after a conflicting mutation
+ok   Theme import rejects selector/declaration injection without partial mutation
+ok   Theme CSS/JSON exporters defensively reject corrupted in-memory tweaks
+ok   All Studio chrome controls retain official renderer provenance
+ok   Integrated Studio remains iframe-free, SVG-zero, and visibly Canvas-backed
+ok   Studio definition URL and SHA-256 match the authoritative JSON bytes
+ok   Browser run has zero console, page, HTTP, request, CSP, or captured Studio errors
+
+Studio integration smoke: 16/16 passed.

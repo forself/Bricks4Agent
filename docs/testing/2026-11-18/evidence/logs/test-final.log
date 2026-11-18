@@ -1,0 +1,403 @@
+
+> bricks4agent@1.0.0 test
+> node packages/javascript/browser/page-generator/examples/test-all.js && npm run test:ui-components && npm run test:custom-components && npm run test:generation && npm --prefix packages/javascript/browser run test:vitest
+
+========================================
+PageGenerator custom-library test
+========================================
+
+--- DiaryEditor ---
+Generated DiaryEditorPage.js (347 lines, 12.40 KB)
+
+--- ContactForm ---
+Generated ContactFormPage.js (217 lines, 7.43 KB)
+
+--- Custom component library imports ---
+Generated PackagesTestPage.js (161 lines, 5.16 KB)
+
+--- New-format sample definitions ---
+OK: Employee -> EmployeePage (list, rejected by the identifier contract)
+OK: Personnel -> PersonnelPage (form, generated)
+
+--- Query ext-v1 runtime helpers ---
+OK: query definition validates directly and through PageDefinitionAdapter
+OK: query materializer preserves searchFields and columns ext-v1 metadata
+OK: query payload emits dual ROC and western dates and omits empty optional fields
+OK: query payload keeps non-empty text values verbatim
+OK: required query fields fail without writing a partial date payload
+OK: download request resolves selection payload and timestamp filename
+OK: invalid rocDate payload schema fails closed
+OK: DynamicPageRenderer defaults query to list and permission hook fails closed
+OK: ext-v2 supports multiple export actions with per-action selection keys
+OK: ext-v2 resolves code-table lookup labels and drill-down route templates
+OK: list links reject protocol-relative URLs while keeping internal routes
+OK: ext-v2 supports backend ROC strings and client-side western-to-ROC columns
+OK: ext-v2 field.options and dependsOn filter multiselect child options
+OK: ext-v2 adminList supports toolbar action, row action, modal forms, methods, and per-action toasts
+OK: download payload may explicitly use formatted display-row values
+
+--- Detail ext runtime helpers ---
+OK: detail renderer renders data and emits host descriptors for attachments, history, media, and actions
+OK: detail tabs switch visible panels without rebuilding data
+OK: detail action forwards resolved metadata through DynamicPageRenderer
+OK: flat detail treats ordinary values as text and sanitizes explicit rich text
+
+--- Component path audit ---
+OK: DatePicker -> ui_components/form/DatePicker/DatePicker.js
+OK: ColorPicker -> ui_components/common/ColorPicker/ColorPicker.js
+OK: ImageViewer -> ui_components/common/ImageViewer/ImageViewer.js
+OK: ToastPanel -> ui_components/layout/Panel/ToastPanel.js
+OK: ModalPanel -> ui_components/layout/Panel/ModalPanel.js
+OK: GeolocationService -> ui_components/utils/GeolocationService.js
+OK: WeatherService -> ui_components/utils/WeatherService.js
+OK: WebTextEditor -> ui_components/editor/WebTextEditor/WebTextEditor.js
+OK: DrawingBoard -> ui_components/viz/DrawingBoard/DrawingBoard.js
+OK: WebPainter -> ui_components/viz/WebPainter/WebPainter.js
+OK: BasicButton -> ui_components/common/BasicButton/BasicButton.js
+OK: EditorButton -> ui_components/common/EditorButton/EditorButton.js
+OK: ButtonGroup -> ui_components/common/ButtonGroup/ButtonGroup.js
+OK: DateTimeInput -> ui_components/input/DateTimeInput/DateTimeInput.js
+OK: AddressInput -> ui_components/input/AddressInput/AddressInput.js
+OK: AddressListInput -> ui_components/input/AddressListInput/AddressListInput.js
+OK: ChainedInput -> ui_components/input/ChainedInput/ChainedInput.js
+OK: ListInput -> ui_components/input/ListInput/ListInput.js
+OK: PersonInfoList -> ui_components/input/PersonInfoList/PersonInfoList.js
+OK: PhoneListInput -> ui_components/input/PhoneListInput/PhoneListInput.js
+OK: SocialMediaList -> ui_components/input/SocialMediaList/SocialMediaList.js
+OK: OrganizationInput -> ui_components/input/OrganizationInput/OrganizationInput.js
+OK: StudentInput -> ui_components/input/StudentInput/StudentInput.js
+
+========================================
+Summary
+========================================
+OK  DiaryEditor: 347 lines, 12.40 KB
+OK  ContactForm: 217 lines, 7.43 KB
+OK  PackagesTest: 161 lines, 5.16 KB
+OK  EmployeeDefinition: 8 lines, fields
+OK  PersonnelDefinition: 15 lines, fields
+OK  QueryExtV1: 15 lines, tests
+OK  DetailExt: 4 lines, tests
+Paths: OK
+Overall: PASS
+
+> bricks4agent@1.0.0 test:ui-components
+> node --test "packages/javascript/browser/ui_components/**/*.test.mjs" "packages/javascript/browser/page-generator/**/*.test.mjs" "tools/scripts/lib/*.test.mjs"
+
+✔ deferred hydration does not start before mount (36.9059ms)
+✔ destroy cancels queued hydration and aborts its signal (14.7182ms)
+✔ mounted convenience schedules work and reports optional errors (1.0515ms)
+✔ DynamicListRenderer owns mount and destroy hydration lifecycle (29.5958ms)
+✔ 值沒變時不呼叫 setter (4.0283ms)
+✔ 負向對照：值真的改變時必須呼叫 setter (0.6745ms)
+✔ 物件值以內容比較，不是以參考比較 (0.491ms)
+✔ 沒有 setter 的綁定：同值不再銷毀重建元件 (1.0709ms)
+✔ 負向對照：沒有 setter 的綁定，值改變時仍必須重建 (0.526ms)
+✔ 套用時仍會同步 instance.options (0.2547ms)
+✔ 綁定路徑不存在時仍然拋錯（相等性檢查不得吞掉） (0.6261ms)
+✔ 預先建立的實例：init 與 mount 之間的 setState 必須反映在畫面上 (0.3378ms)
+✔ 預先建立且沒有 setter 的元件：mount 前的變更同樣要生效 (0.2913ms)
+✔ 負向對照：mount 前沒有變更時，不得平白套用或重建 (0.3768ms)
+✔ createLazyModuleLoader deduplicates concurrent imports and caches the export (1.2322ms)
+✔ createLazyModuleLoader retries after a rejected import (0.6838ms)
+✔ createLazyModuleLoader rejects missing exports with a useful label (1.2534ms)
+✔ resolveLazyModuleValue only invokes branded lazy loaders (0.3313ms)
+✔ payloadDefaults survive an empty dynamic search binding (2.5389ms)
+✔ a non-empty dynamic binding overrides payloadDefaults (0.3463ms)
+✔ an explicit null in the payload template is kept when no default exists for that key (0.3184ms)
+✔ action list uses native buttons, tracks activeId, and preserves callback payload (2.3393ms)
+✔ setItems replaces children and removes listeners from discarded actions (0.5592ms)
+✔ display-only List keeps the legacy non-button structure (0.341ms)
+✔ parent row selects while its toggle independently expands and collapses (3.7182ms)
+✔ setActive expands ancestors and setData remains usable after parent selection (0.6835ms)
+✔ legacyRegionMapImageUrl honors an explicit published asset base (2.1863ms)
+✔ TgosMap requires an injected allowlisted script URL and contains no credential (1.4857ms)
+== 最近色吸附(164 色階) ==
+  ok  #ff0000 → 紅色系
+  ok  rgb(33,150,243) → 恰為 blue-500
+  ok  #010101 → rt-color-black
+  ok  #00e000 → 綠色系
+  ok  無法解析 → default
+  ok  #ff00ff → 紫/粉系
+  ok  每個色階吸附回同 hex 的 class
+  ok  吸附色數 = 163(160 色階 + 黑/白/default;transparent 無 hex 不吸附)
+== 字級/對齊/行距 ==
+  ok  11px → rt-size-xs
+  ok  72px → 最大 rt-size-5xl
+  ok  20px → 2xl/3xl
+  ok  center → rt-align-center
+  ok  JUSTIFY(大寫) → rt-align-justify
+  ok  未知對齊 → null
+  ok  lineHeight 1.5 → rt-lh-15
+  ok  lineHeight 2.9 → rt-lh-3
+== class 白名單 pattern ==
+  ok  rt-color-red-500 合法
+  ok  rt-color-blue-grey-900 合法
+  ok  rt-color-transparent 合法
+  ok  opacity-40 合法
+  ok  rt-size-2xl 合法
+  ok  web-painter-embed 合法
+  ok  rt-color-danger 非法(舊命名已淘汰)
+  ok  rt-color-red-501 非法(非合法階)
+  ok  opacity-33 非法(非合法階)
+  ok  evil-class 非法
+  ok  rt-color-<script> 非法
+
+結果: 27 passed, 0 failed
+✔ packages\javascript\browser\ui_components\editor\richtext-palette.test.mjs (111.1007ms)
+✔ public method extraction ignores child component calls (1.7853ms)
+✔ public method extraction supports multiline declarations (0.163ms)
+✔ EditableTable binding reflects its own public API only (75.477ms)
+✔ manifest validation rejects binding capabilities absent from the component (0.7127ms)
+✔ public method extraction ignores control-flow statements at class indentation (0.1964ms)
+✔ public method extraction keeps methods whose default parameters call functions (0.1576ms)
+  ok  aggregate 全白名單
+  ok  median 奇數筆
+  ok  未知 agg fail-closed 擲錯
+  ok  groupBy 首次出現順序穩定 + null 歸(空)
+  ok  groupBy 多鍵
+  ok  summarize 一維聚合
+  ok  pivot 二維樞紐(空格=null)
+  ok  binNumeric 等寬 + 域外 -1 + 邊界含右端
+  ok  binNumeric 單一值不除零
+  ok  bucketTime 各單位 + 民國 + 壞日期 null
+  ok  bucketTime key 可排序(字串序=時間序)
+  ok  topN 保留原順序 + 其他加總
+  ok  topN 不足 N 原樣
+
+結果: 13 passed, 0 failed
+✔ packages\javascript\browser\ui_components\utils\aggregation-engine.test.mjs (91.2792ms)
+  ok  hex↔rgb 往返
+  ok  mixHex 端點與中點
+  ok  sampleRamp 端點=原色
+  ok  sequential 端點=MATERIAL 50/900、域外夾擠
+  ok  sequential 單調變深(紅通道遞減)
+  ok  diverging:min=負700、max=正700、mid≈中性灰
+  ok  diverging 非對稱 domain(mid 偏移)
+  ok  legendStops 數量與端點
+  ok  categorical 前 16 類互不重複、循環一致
+  ok  hierarchicalColor 同頂層群同色相、層級變深淺
+  ok  未知色相擲錯
+
+結果: 11 passed, 0 failed
+✔ packages\javascript\browser\ui_components\utils\color-scale.test.mjs (84.4731ms)
+  ok  quadtree:質量與質心正確
+  ok  quadtree:重複同點不炸(chain 防遞迴)
+  ok  nearestBody:找到最近者且尊重半徑
+  ok  bhAccumulate:兩點互斥方向正確 + self 排除
+  ok  rng:同種子同序列、異種子異序列
+  ok  模擬:兩節點斥力拉開距離
+  ok  模擬:彈簧邊收斂到 linkDistance 量級
+  ok  模擬:群心吸力使同群聚攏、異群分離
+  ok  模擬:alpha 退火至停止;step 回傳 false
+  ok  模擬:確定性(同種子兩次跑位置逐字相同)
+  ok  模擬:fixed 節點不動(拖曳釘住用)
+  ok  reheat 提升 alpha(增量更新用)
+
+結果: 12 passed, 0 failed
+✔ packages\javascript\browser\ui_components\utils\force-engine.test.mjs (122.3891ms)
+== isSafeId:id 字元白名單 ==
+  ok  英數/底線/連字號合法
+  ok  純字母合法
+  ok  大小寫+數字合法
+  ok  空字串非法
+  ok  含空白非法
+  ok  含引號非法
+  ok  含角括號非法
+  ok  屬性跳脫 payload 非法
+  ok  含冒號(CSS/協定)非法
+  ok  非字串非法
+== sanitizeUrl:協定相對 URL 阻擋(含反斜線繞過) ==
+  ok  // 協定相對 → 空
+  ok  /\ 反斜線變體 → 空
+  ok  \/ 反斜線變體 → 空
+  ok  \\ 雙反斜線 → 空
+  ok  單一斜線相對路徑保留
+  ok  錨點保留
+  ok  https 保留
+  ok  mailto 保留
+  ok  javascript: 協定 → 空
+== escapeAttr:屬性脈絡跳脫 ==
+  ok  雙引號被跳脫
+  ok  單引號被跳脫
+  ok  角括號被跳脫
+  ok  屬性跳脫 payload 無原始引號/角括號殘留
+
+結果: 23 passed, 0 failed
+✔ packages\javascript\browser\ui_components\utils\security.id-url.test.mjs (71.7569ms)
+✔ Code 128 符號表：107 個、互不重複、模組數與條寬奇偶性正確 (1.1751ms)
+✔ Code 128 檢查碼依標準公式計算 (0.8049ms)
+✔ Code 128 各種內容都能讀回 (1.7965ms)
+✔ Code 128 連續數字使用 C 字集縮短長度 (0.1914ms)
+✔ Code 128 拒絕非 ASCII 與空字串 (0.4788ms)
+✔ Code 39 字元表符合標準寫法 (0.2832ms)
+✔ Code 39 加起止碼、字元間隙與 mod 43 檢查字元 (0.352ms)
+✔ Code 39 拒絕小寫與不合法的寬窄比 (0.1784ms)
+✔ EAN 檢查碼符合已知例子 (0.199ms)
+✔ EAN-13 補檢查碼並能讀回 (0.8224ms)
+✔ EAN-8 結構正確 (0.2048ms)
+✔ EAN 拒絕錯誤的檢查碼、長度與非數字 (0.238ms)
+✔ 格式資訊與版本資訊符合標準表 (1.8169ms)
+✔ 產生多項式（7 個錯誤修正碼字）符合標準 (0.928ms)
+✔ HELLO WORLD（版本 1、等級 M）的資料與錯誤修正碼字 (4.2015ms)
+✔ 對齊圖形位置與容量 (0.4035ms)
+✔ 每個版本與等級的區塊結構都整除 (0.4985ms)
+✔ 各種內容與等級都能讀回原文，錯誤修正碼正確 (91.6978ms)
+✔ 八種遮罩與 ECI 都能讀回 (1.6695ms)
+✔ 高版本（含版本資訊）能讀回 (45.366ms)
+✔ boostEcl 在同一版本放得下時提高等級 (1.476ms)
+✔ 容量上限與錯誤選項 (24.5842ms)
+✔ 逐屬性 style 賦值必須被偵測到（先前的沉默通過案例） (5.3085ms)
+✔ 還原後回到等價，不產生偽陽性 (1.3488ms)
+✔ cssText 與逐屬性兩種來源都納入，且順序無關 (0.6386ms)
+✔ 定向更新（_patchCell）與完整重建的 DOM 等價 (1.4765ms)
+✔ 負向對照：內容真的不同時 compareDom 必須回報不等價 (1.0412ms)
+✔ snapshot inventory uses stable UTF-8 byte order for mixed-language paths (9.7182ms)
+✔ consumer snapshot requires clean matching provenance and byte-identical libraries (45.8559ms)
+✔ consumer snapshot rejects drift even when provenance text is unchanged (37.6765ms)
+✔ consumer snapshot rejects dirty or mismatched provenance (35.6406ms)
+ℹ tests 70
+ℹ suites 0
+ℹ pass 70
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 449.511
+
+> bricks4agent@1.0.0 test:custom-components
+> node --test packages/javascript/browser/custom_components/custom-components.test.mjs packages/javascript/browser/custom_components/custom-runtime.test.mjs
+
+✔ three group layers remain composite and four become template (2.2792ms)
+✔ two custom composite references promote a group to template (1.2712ms)
+✔ a template reference propagates template classification (0.2304ms)
+✔ a root custom node inherits the dependency tier (0.2218ms)
+✔ custom dependency cycles are rejected and reported (0.9083ms)
+✔ custom dependency cycles are rejected when the resolver returns fresh clones (0.283ms)
+✔ unknown built-in and custom references are rejected (0.2561ms)
+✔ declared kind must equal the derived kind (0.2341ms)
+✔ duplicate node ids are rejected across a definition tree (0.2255ms)
+✔ additional, prototype-sensitive, and unsafe HTML keys are rejected (0.3687ms)
+✔ runtime component options recursively remove case-insensitive security keys (1.3847ms)
+✔ registry build rejects duplicate component ids (36.9137ms)
+✔ registry build is deterministic, supports check mode, and blocks path traversal (39.2628ms)
+custom runtime tests: PASS
+✔ packages\javascript\browser\custom_components\custom-runtime.test.mjs (346.5971ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 366.8928
+
+> bricks4agent@1.0.0 test:generation
+> node --test "tools/generation/*.test.mjs"
+
+✔ build writes the site and report layout and reports every file with its sha256 (794.3085ms)
+✔ the shell index.html only loads module scripts and stylesheets by URL (0.6523ms)
+✔ two builds of the same input are byte-for-byte identical (1545.0653ms)
+✔ build runs the same validation as validate and writes nothing when it fails (3.2429ms)
+✔ build rejects a non-empty out_dir, a relative out_dir and a missing out_dir (6.7146ms)
+✔ build accepts an existing empty out_dir (523.1532ms)
+✔ build rejects an out_dir that is, or contains, a symbolic link or junction (5.3694ms)
+✔ the CLI runs from the documented repo subset alone (worker image layout) (2476.3226ms)
+✔ runtime packaging keeps runtime assets and drops data, refresource, demos, tests and docs (11.531ms)
+✔ summary hashes match the catalog and support matrix files (6.8377ms)
+✔ summary generation is deterministic (5.3073ms)
+✔ the default sections stay inside the token budget and every response under 32KB (7.3644ms)
+✔ the example section is the golden template (3.9521ms)
+✔ overview is the default section and field_types lists only open types (2.5982ms)
+✔ component lookups return one catalog entry or COMPONENT_NOT_FOUND (2.8673ms)
+✔ a pre-generated summary is used when its hashes match and gives the same answers as live generation (94.7102ms)
+✔ a stale or damaged pre-generated summary is ignored (41.562ms)
+✔ responses over the hard size limit are refused (2.6179ms)
+✔ catalog-summary.mjs requires --out (81.7333ms)
+✔ usage errors exit 64 with a JSON error on stdout (251.5718ms)
+✔ input that is not JSON exits 65 (84.8358ms)
+✔ oversized stdin exits 65 without echoing the input (79.0301ms)
+✔ validate exits 0 for both passing and failing definitions (277.4315ms)
+✔ catalog exits 0 and reports COMPONENT_NOT_FOUND as ok:false (163.3286ms)
+✔ build exits 0, writes only under out_dir and returns relative sorted paths (878.3808ms)
+✔ a rejected build exits 0 and creates nothing (95.9175ms)
+✔ memory store supports create, list, get, update and delete on one collection (2.9855ms)
+✔ memory store returns copies and refuses unknown endpoints (0.5176ms)
+✔ presale seed starts with records and keeps the next id and endpoint boundary (0.4019ms)
+✔ memory store caps the records per collection (6.7361ms)
+✔ routes parse only page ids and safe record ids (0.4772ms)
+✔ pages sharing an api base path are linked into one resource (0.557ms)
+✔ a resource with two forms links edits to the form with api.update and creates to the form with api.create (0.3135ms)
+✔ list columns keep only text-friendly fields, capped (0.4073ms)
+✔ boolean list columns are shown through yes/no option labels (0.4279ms)
+✔ the whitelist is the computed intersection of page-gen types and the support matrix (28 types) (4.8141ms)
+✔ the intersection is computed from the inputs, not copied (0.2105ms)
+✔ page-gen exposes its field type list without running its CLI (0.1794ms)
+✔ the slice blocks the types that cannot render, round-trip or keep a value without a backend (0.5004ms)
+✔ every intersection type has a note, and every closed type has a substitute (3.3623ms)
+✔ common programming type names map to open field types (0.4038ms)
+✔ field type descriptions carry the matrix default component (0.535ms)
+✔ list and chained are closed: their rows or levels cannot be filled in, so they never store a value (0.4999ms)
+✔ repeatable list types offer maxItems only and no required, because empty rows count as values (0.3936ms)
+✔ every open type states its default form, and the catalog lists default and required per type (0.8654ms)
+✔ the student type is described as an is-student flag, not a student id or name (0.1218ms)
+✔ the golden example passes every layer (23.7489ms)
+✔ validation_digest ignores key order but follows content and page selection (5.6603ms)
+✔ layer 1 rejects oversized templates (2.6106ms)
+✔ layer 1 rejects __proto__ anywhere, as produced by JSON.parse (0.4489ms)
+✔ layer 1 caps nesting depth and page count (0.9385ms)
+✔ layer 2 rejects unknown keys at every level (1.3786ms)
+✔ layer 2 answers common foreign field keys with their own code and a hint that says what to write instead (4.1329ms)
+✔ a foreign field key on every field is reported once with its count (15.0734ms)
+✔ layer 2 rejects page.entity style definitions so file names never come from them (1.486ms)
+✔ layer 2 rejects markup, wrong types and missing keys (2.0955ms)
+✔ layer 2 rejects non-empty apps (1.9452ms)
+✔ layer 3 rejects an unsupported template version (1.6207ms)
+✔ generic messages from the reused validators are not reported twice (1.0291ms)
+✔ layer 5 rejects field names that are not JavaScript identifiers (a-b) and accepts CJK names (1.139ms)
+✔ layer 5 still reports identifier errors when another layer also fails on the same page (0.8581ms)
+✔ layer 6 rejects field types outside the whitelist (slider, tel) and runtime-blocked types (5.8568ms)
+✔ layer 6 rejects tool and dashboard pages and the components field (3.6196ms)
+✔ layer 6 checks explicit components against the catalog (2.8955ms)
+✔ layer 6 requires options exactly for choice fields and checks validation keys per type (2.1885ms)
+✔ layer 7 enforces base api paths, required endpoints and reserved names (5.9338ms)
+✔ layer 7 warns about mismatched api paths and create-only forms (0.8146ms)
+✔ the request envelope is strict about keys, page_ids and title (4.6985ms)
+✔ datetime, file, list and chained are closed in this slice and point to open substitutes (3.4148ms)
+✔ programming type names are rejected with the matching field type in the hint (1.8116ms)
+✔ a systematic error is reported once with its count, inside the response budget (16.7886ms)
+✔ many distinct errors are capped and flagged as truncated, keeping every error code (388.9693ms)
+✔ a merged error lists the paths where it occurs (0.8265ms)
+✔ fieldName/fieldType style fields are reported without a bogus identifier error (0.7025ms)
+✔ identifier errors on many fields merge into one entry with their paths (0.6168ms)
+✔ unknown validation keys are reported once as UNKNOWN_KEY, not again per key (0.8274ms)
+✔ a passing result carries no truncation fields (0.5696ms)
+✔ layer 1 rejects an overlong key at once, however many other errors it carries (1.9943ms)
+✔ layer 1 accepts keys up to the limit and reports the path of an overlong nested key (0.9244ms)
+✔ layer 1 stops collecting at its issue limit and marks the result as truncated (0.7958ms)
+✔ defaults must have the form each field type handles at runtime (16.0029ms)
+✔ required is rejected where the form cannot tell an empty value, and minItems is not offered (6.0563ms)
+✔ the golden example has no cross-page warnings (0.9762ms)
+✔ with page_ids the cross-page checks look only at the selected pages, but every page is still validated (2.3522ms)
+✔ layer 7 warns once when a resource has several forms and names the forms the links open (3.3004ms)
+✔ layer 7 warns when pages of one resource do not line up (2.4385ms)
+ℹ tests 86
+ℹ suites 0
+ℹ pass 86
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6932.8176
+
+> browser@1.0.0 test:vitest
+> vitest run --maxWorkers=1
+
+
+ RUN  v4.1.11 D:/Bricks4Agent/packages/javascript/browser
+
+
+ Test Files  64 passed (64)
+      Tests  1177 passed (1177)
+   Start at  17:33:04
+   Duration  121.94s (transform 3.06s, setup 453ms, import 8.90s, tests 45.44s, environment 55.87s)
+

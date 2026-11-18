@@ -1,0 +1,17 @@
+
+> bricks4agent@1.0.0 validate:ui-library:browser
+> node tools/scripts/validate-ui-library.mjs --browser --require-browser
+
+Running UI library validation...
+
+Scanned 373 UI/runtime source files.
+Found 0 style-rule hits across 0 files.
+
+Validation summary:
+- Style audit: passed
+- JS import smoke: passed (334 files)
+- Public surface check: passed (7 entrypoints)
+- Standalone ui_components packaging check: passed (2 entrypoints)
+- Component composition surface: passed (330 files checked)
+- Demo reference check: passed (69 demos, 242 references)
+- Browser smoke: passed (9 demos)

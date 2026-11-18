@@ -70,10 +70,55 @@ public sealed class GenerationToolSpecTests : IDisposable
     }
 
     [Fact]
+    public void Registry_OptionalJsonFieldsCanBeSerializedForTheApi()
+    {
+        var registry = LoadRepositoryRegistry();
+        var definitions = registry.GetDefinitions();
+        definitions.Should().NotBeEmpty();
+        var json = JsonSerializer.Serialize(definitions);
+        using var document = JsonDocument.Parse(json);
+        document.RootElement.GetArrayLength().Should().Be(definitions.Count);
+
+        var omitted = JsonSerializer.Deserialize<ToolSpecFile>("""{"tool_id":"optional-test"}""")!;
+        using var minimal = JsonDocument.Parse(JsonSerializer.Serialize(omitted));
+        minimal.RootElement.TryGetProperty("response_contract", out _).Should().BeFalse();
+        var specified = JsonSerializer.Deserialize<ToolSpecFile>("""{"tool_id":"explicit-test","response_contract":{"type":"object"}}""")!;
+        using var explicitJson = JsonDocument.Parse(JsonSerializer.Serialize(specified));
+        explicitJson.RootElement.GetProperty("response_contract").GetProperty("type").GetString().Should().Be("object");
+    }
+
+    [Fact]
     public void Seed_DoesNotDefineTheGenerationCapabilities()
     {
         foreach (var expected in Expected)
             _db.Get<Capability>(expected.CapabilityId).Should().BeNull($"{expected.CapabilityId} comes only from its tool-spec");
+    }
+
+    [Theory]
+    [InlineData("artifact.document.generate")]
+    [InlineData("artifact.code.generate")]
+    [InlineData("artifact.system_scaffold.generate")]
+    [InlineData("artifact.site_rebuild.generate")]
+    public void ArtifactSchema_ValidatesArgumentsInsteadOfTheRouteEnvelope(string toolId)
+    {
+        var spec = LoadRepositoryRegistry().GetDefinitions().Single(item => item.ToolId == toolId);
+        var validator = new SchemaValidator();
+        var taskType = toolId switch
+        {
+            "artifact.document.generate" => "doc_gen",
+            "artifact.code.generate" => "code_gen",
+            "artifact.system_scaffold.generate" => "system_scaffold",
+            _ => "site_rebuild"
+        };
+        var payload = JsonSerializer.Serialize(new
+        {
+            draft = new { channel = "line", user_id = "tester", original_message = "create test", task_type = taskType,
+                managed_paths = new { documents_root = "workspace/documents", project_root = "workspace/project" } },
+            profile = new { user_id = "tester" }
+        });
+        validator.Validate(payload, spec.InputSchema.GetRawText()).IsValid.Should().BeTrue();
+        validator.Validate("""{"draft":{}}""", spec.InputSchema.GetRawText()).IsValid.Should().BeFalse();
+        spec.CapabilityTemplate.ApprovalPolicy.Should().Be("require_approval");
     }
 
     [Fact]

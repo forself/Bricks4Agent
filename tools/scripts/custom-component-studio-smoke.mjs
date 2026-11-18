@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { captureBrowserEvidence } from './lib/browser-evidence.mjs';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, '..', '..');
@@ -84,6 +85,7 @@ if (!chromium) {
 
 const { server, baseUrl } = await createStaticServer();
 let browser;
+let evidencePage;
 const results = [];
 const failures = [];
 const check = (name, pass, detail = '') => {
@@ -95,6 +97,7 @@ try {
     browser = await chromium.launch({ channel: 'msedge', headless: true });
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, acceptDownloads: true });
     const page = await context.newPage();
+    evidencePage = page;
     const browserErrors = [];
     const failedResponses = [];
 
@@ -333,7 +336,11 @@ try {
     );
 
     check('Browser run has no page, console, or same-origin HTTP errors', browserErrors.length === 0 && failedResponses.length === 0, [...browserErrors, ...failedResponses].join(' | '));
+    await captureBrowserEvidence(page, 'custom-component-result', { results });
     await context.close();
+} catch (error) {
+    await captureBrowserEvidence(evidencePage, 'custom-component-failure', { error: String(error), results });
+    throw error;
 } finally {
     if (browser) await browser.close();
     await closeServer(server);

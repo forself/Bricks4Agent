@@ -1,0 +1,8 @@
+file:///D:/Bricks4Agent/tools/presale-studio/formal-page-browser-smoke.mjs:107
+    await captureBrowserEvidence(evidencePage, 'presale-formal-page-browser-smoke-failure', { error: String(error) });
+                                 ^
+
+ReferenceError: evidencePage is not defined
+    at file:///D:/Bricks4Agent/tools/presale-studio/formal-page-browser-smoke.mjs:107:34
+
+Node.js v24.16.0

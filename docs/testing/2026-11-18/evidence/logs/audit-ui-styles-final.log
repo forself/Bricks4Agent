@@ -1,0 +1,6 @@
+
+> bricks4agent@1.0.0 audit:ui-styles
+> node tools/scripts/audit-ui-style-rules.mjs
+
+Scanned 373 UI/runtime source files.
+Found 0 style-rule hits across 0 files.

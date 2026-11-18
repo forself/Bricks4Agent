@@ -1,0 +1,5 @@
+
+> bricks4agent@1.0.0 validate:code-signing-flow
+> node tools/scripts/validate-code-signing-flow.mjs
+
+Code signing flow validation passed.

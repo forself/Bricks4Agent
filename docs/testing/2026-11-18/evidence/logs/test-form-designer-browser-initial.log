@@ -1,0 +1,25 @@
+
+> bricks4agent@1.0.0 test:form-designer:browser
+> node tools/scripts/form-application-studio-smoke.mjs --require-browser
+
+Browser evidence: D:\Bricks4Agent\docs\testing\2026-11-18\evidence\screenshots\form-designer-initial-1794994104843.png
+Browser evidence: D:\Bricks4Agent\docs\testing\2026-11-18\evidence\screenshots\form-designer-result-1794994105850.png
+ok   JSON self-host Studio loads schema into the official FormDesigner
+ok   Blank connection string visibly selects local SQLite
+ok   Designer uses Canvas icons and keeps SVG hard-zero
+ok   The authoritative page is studio.page.json
+ok   Mouse drag moves a schema field on the design canvas
+ok   Field list renames the mapped database column without losing field identity
+ok   Clicking the Canvas icon changes input component but preserves the column mapping
+ok   Pointer resize changes field width or height within the 12-column contract
+ok   Keyboard alternatives move and resize fields
+ok   New fields use a safe deterministic identifier and remain generation-valid
+ok   Generation emits form, API, C#, SQL and provider-consistent artifacts
+ok   Generated PageDefinition renders through DynamicPageRenderer and cleans up
+ok   Connection secret is excluded unless backend-only opt-in is enabled
+ok   Downloaded design JSON keeps the provider but excludes the session connection string
+ok   JSON chrome controls retain official component provenance
+ok   Browser run has no page, console, HTTP, CSP, or SVG errors
+ok   Destroy removes the self-host tool tree and listeners
+
+Form Application Studio browser smoke: 17/17 passed.

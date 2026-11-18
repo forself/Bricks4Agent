@@ -5,12 +5,16 @@ namespace Unit.Tests.Core;
 
 public class AtomicExecutionSessionServiceTests
 {
-    [Fact]
-    public void CreateSession_CreatesContainerSessionAndWorkspaceScopedGrantsForDistinctCapabilities()
+    [Theory]
+    [InlineData(1)]
+    [InlineData(7)]
+    public void CreateSession_CreatesContainerSessionAndWorkspaceScopedGrantsForDistinctCapabilities(int epoch)
     {
         var sessions = new RecordingSessionService();
         var capabilities = new RecordingCapabilityCatalog();
-        var service = new AtomicExecutionSessionService(sessions, capabilities);
+        var revocations = Substitute.For<IRevocationService>();
+        revocations.GetCurrentEpoch().Returns(epoch);
+        var service = new AtomicExecutionSessionService(sessions, capabilities, revocations);
 
         var result = service.CreateSession(new AtomicExecutionSessionRequest
         {
@@ -28,6 +32,7 @@ public class AtomicExecutionSessionServiceTests
         result.Session.TaskId.Should().Be("task_atomic");
         result.Session.PrincipalId.Should().Be("principal_line_user");
         result.Session.RoleId.Should().Be("atomic-executor");
+        result.Session.EpochAtIssue.Should().Be(epoch);
         sessions.Registered.Should().ContainSingle();
 
         result.Grants.Select(grant => grant.CapabilityId)

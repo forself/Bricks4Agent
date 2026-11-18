@@ -1,0 +1,10 @@
+{
+  "capturedAt": "2026-11-18T09:35:56.932Z",
+  "url": "http://127.0.0.1:54047/planned-page.html",
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "expectedStatus": 403,
+  "actualStatus": 403
+}

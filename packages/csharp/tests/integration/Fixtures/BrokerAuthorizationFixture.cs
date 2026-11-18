@@ -71,6 +71,8 @@ public class BrokerAuthorizationFixture : IAsyncLifetime
             builder.UseSetting("HighLevelCoordinator:AccessRoot", accessRoot);
             builder.UseSetting("RagSeed:Enabled", "false");
             builder.UseSetting("Broker:IpRateLimit:Enabled", "false");
+            foreach (var feature in new[] { "CacheCluster", "FunctionPool", "Embedding", "LineChatGateway", "HighLevelLlm", "LlmProxy", "HighLevelExecutionModelPolicy" })
+                builder.UseSetting($"{feature}:Enabled", "false");
             foreach (var (key, value) in hostSettings ?? new Dictionary<string, string?>())
             {
                 builder.UseSetting(key, value);

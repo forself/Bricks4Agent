@@ -1,0 +1,5 @@
+# Preserve evidence byte-for-byte so manifest SHA-256 survives a fresh checkout.
+evidence/** -text whitespace=cr-at-eol
+# Console output and TRX are retained records, not source-code diffs.
+evidence/logs/** -diff
+evidence/trx/** -diff

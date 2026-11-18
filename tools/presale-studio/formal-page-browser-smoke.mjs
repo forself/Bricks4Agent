@@ -1,3 +1,5 @@
+import { captureBrowserEvidence } from '../scripts/lib/browser-evidence.mjs';
+let evidencePage;
 // Real browser + isolated SQLite, with a deterministic fake Broker verifier.
 // This validates the formal UI integration; it does not use a live Broker identity.
 import assert from 'node:assert/strict';
@@ -11,7 +13,7 @@ import { createStandaloneServer } from './standalone-server.mjs';
 
 const edge = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 if (!existsSync(edge)) throw new Error('Microsoft Edge is required');
-const playwright = await import(new URL('../../../tim-web/poc/node_modules/playwright-core/index.js', import.meta.url));
+const playwright = await import('playwright');
 const chromium = playwright.chromium ?? playwright.default?.chromium;
 const draft = starterDraft('blank');
 draft.confirmed = true;
@@ -57,7 +59,8 @@ try {
     };
     let url = await startServer();
     browser = await chromium.launch({ executablePath: edge, headless: true });
-    const page = await browser.newPage();
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    evidencePage = page;
     page.on('dialog', dialog => { void dialog.accept(dialog.type() === 'prompt' ? token : undefined); });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -90,6 +93,7 @@ try {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ [code]: 'forged' })
     })).status, { api, code: name.code });
     assert.equal(denied, 403);
+    await captureBrowserEvidence(page, 'presale-formal-readonly', { expectedStatus: 403, actualStatus: denied });
     readOnly = false;
     await page.reload();
     await page.locator('.b4a-dt__checkbox[data-action="select-row"]').check();
@@ -100,6 +104,10 @@ try {
     assert.ok(checks > 10);
     assert.deepEqual(errors, []);
     console.log('Formal page browser smoke passed: CRUD, restart persistence, read-only denial, token revocation (mock Broker).');
+    await captureBrowserEvidence(evidencePage, 'presale-formal-page-browser-smoke-result');
+} catch (error) {
+    await captureBrowserEvidence(evidencePage, 'presale-formal-page-browser-smoke-failure', { error: String(error) });
+    throw error;
 } finally {
     await browser?.close();
     if (server?.listening) { server.close(); await once(server, 'close'); }

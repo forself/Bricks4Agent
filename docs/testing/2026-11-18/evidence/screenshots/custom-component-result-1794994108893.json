@@ -1,0 +1,75 @@
+{
+  "capturedAt": "2026-11-18T09:28:28.982Z",
+  "url": "http://127.0.0.1:54451/tools/theme-studio/index.html?tab=components",
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "results": [
+    {
+      "name": "Studio loads the built-in catalog and custom folder",
+      "pass": true,
+      "detail": "{\"catalogCount\":134,\"registryCount\":4,\"kind\":\"atomic\",\"valid\":true,\"inputs\":1,\"svg\":0,\"expectedCatalogCount\":134}"
+    },
+    {
+      "name": "Default draft is a valid atomic component with a live preview",
+      "pass": true,
+      "detail": "{\"catalogCount\":134,\"registryCount\":4,\"kind\":\"atomic\",\"valid\":true,\"inputs\":1,\"svg\":0}"
+    },
+    {
+      "name": "Studio and preview keep the SVG hard-zero rule",
+      "pass": true,
+      "detail": "svg=0"
+    },
+    {
+      "name": "Adding a second atom creates a composite group",
+      "pass": true,
+      "detail": "{\"valid\":true,\"errors\":[],\"derived_kind\":\"composite\",\"max_depth\":1,\"atomic_leaf_count\":2,\"custom_reference_count\":0,\"composite_reference_count\":0,\"unresolved\":[],\"cycles\":[]}"
+    },
+    {
+      "name": "Four composition layers are automatically promoted to template",
+      "pass": true,
+      "detail": "{\"kind\":\"template\",\"analysis\":{\"valid\":true,\"errors\":[],\"derived_kind\":\"template\",\"max_depth\":4,\"atomic_leaf_count\":2,\"custom_reference_count\":0,\"composite_reference_count\":0,\"unresolved\":[],\"cycles\":[]},\"valid\":true}"
+    },
+    {
+      "name": "Export downloads validated JSON with the inferred kind",
+      "pass": true,
+      "detail": "CustomTextInput.json {\"schema_version\":1,\"component_id\":\"custom.text_input\",\"registry_name\":\"CustomTextInput\",\"display_name\":\"Custom Text Input\",\"version\":\"1.0.0\",\"description\":\"Custom TextInput component.\",\"kind\":\"template\",\"root\":{\"id\":\"node-3\",\"type\":\"group\",\"layout\":{\"mode\":\"stack\",\"gap\":\"md\",\"columns\":1,\"align\":\"stretch\"},\"children\":[{\"id\":\"node-1\",\"type\":\"component\",\"component\":\"TextInput\",\"options\":{}},{\"id\":\"node-6\",\"type\":\"group\",\"layout\":{\"mode\":\"stack\",\"gap\":\"md\",\"columns\":1,\"align\":\"stretch\"},\"children\":[{\"id\":\"node-5\",\"type\":\"group\",\"layout\":{\"mode\":\"stack\",\"gap\":\"md\",\"columns\":1,\"align\":\"stretch\"},\"children\":[{\"id\":\"node-4\",\"type\":\"group\",\"layout\":{\"mode\":\"stack\",\"gap\":\"md\",\"columns\":1,\"align\":\"stretch\"},\"children\":[{\"id\":\"node-2\",\"type\":\"component\",\"component\":\"BasicButton\",\"options\":{}}]}]}]}]}}"
+    },
+    {
+      "name": "Import rejects wrong extensions, malformed JSON, unsafe keys, and oversized files without changing the draft",
+      "pass": true,
+      "detail": "[{\"registryName\":\"CustomTextInput\",\"diagnostics\":1},{\"registryName\":\"CustomTextInput\",\"diagnostics\":1},{\"registryName\":\"CustomTextInput\",\"diagnostics\":1},{\"registryName\":\"CustomTextInput\",\"diagnostics\":1}]"
+    },
+    {
+      "name": "Studio imports and previews a two-composite template",
+      "pass": true,
+      "detail": "{\"definition\":{\"$schema\":\"../custom-component.schema.json\",\"schema_version\":1,\"component_id\":\"custom.application_toolbar\",\"registry_name\":\"CustomApplicationToolbar\",\"display_name\":\"Custom Application Toolbar\",\"version\":\"1.0.0\",\"kind\":\"template\",\"description\":\"A template that composes two custom composite definitions.\",\"root\":{\"type\":\"group\",\"id\":\"application-toolbar\",\"layout\":{\"mode\":\"grid\",\"gap\":\"lg\",\"columns\":2,\"align\":\"stretch\"},\"aria_label\":\"Application toolbar\",\"children\":[{\"type\":\"custom\",\"id\":\"toolbar-actions\",\"component\":\"CustomButtonRow\"},{\"type\":\"custom\",\"id\":\"toolbar-search\",\"component\":\"CustomSearchActions\"}]}},\"valid\":true,\"previewError\":\"\",\"svg\":0}"
+    },
+    {
+      "name": "Imported template remains SVG-free",
+      "pass": true,
+      "detail": "svg=0"
+    },
+    {
+      "name": "Folder load registers synchronous factory components with value round-trip",
+      "pass": true,
+      "detail": "{\"value\":{\"search-input\":\"round trip\"},\"canvasCount\":2,\"svgCount\":0,\"remaining\":0,\"factoryRegistrationRemoved\":true}"
+    },
+    {
+      "name": "Runtime destroy removes the whole custom tree",
+      "pass": true,
+      "detail": "{\"value\":{\"search-input\":\"round trip\"},\"canvasCount\":2,\"svgCount\":0,\"remaining\":0,\"factoryRegistrationRemoved\":true}"
+    },
+    {
+      "name": "DynamicPageRenderer waits for custom definitions and wires FieldResolver values",
+      "pass": true,
+      "detail": "{\"initialValue\":\"Ada\",\"updatedValue\":\"Grace\",\"remaining\":0}"
+    },
+    {
+      "name": "Browser run has no page, console, or same-origin HTTP errors",
+      "pass": true,
+      "detail": ""
+    }
+  ]
+}

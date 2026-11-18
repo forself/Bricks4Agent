@@ -1,0 +1,51 @@
+
+> bricks4agent@1.0.0 test:presale-studio
+> node --test "tools/presale-studio/*.test.mjs"
+
+✔ batch create validates all rows, commits atomically and is idempotent (12.374ms)
+✔ formal policy rejects missing, ambiguous and unapproved grants (1.3071ms)
+✔ formal Node service rechecks Broker and intersects per-principal scope (1578.4012ms)
+✔ component event adapter uses declared events and preserves B4A change callbacks (2.0523ms)
+✔ local library HTTP routes save, list, rebind and remove component and page JSON (1590.125ms)
+✔ a full 200-item library exported by the workbench can be imported back over HTTP (20781.4128ms)
+✔ saved component and page templates rebind to a different confirmed interview (10.0736ms)
+✔ page template rebinds standalone query and write flows without copying data (2.4629ms)
+✔ local library saves immutable JSON entries and removes only a selected entry (25.5304ms)
+✔ portable bundles validate every record before import and reject all id conflicts without partial writes (44.6537ms)
+✔ portable bundles enforce item-count and serialized-size ceilings (36.4376ms)
+✔ confirmed presets compile to valid B4A page definitions (26.6284ms)
+✔ agent projection contains codes and enums only, with no human labels or instructions (0.9407ms)
+✔ unconfirmed, unknown keys, malformed codes, and markup are rejected (0.7781ms)
+✔ sample rows must match their field types (0.5827ms)
+✔ confirmed interview yields genuine B4A composite candidates and a bounded page plan (3.8203ms)
+✔ saved workspace reopens the same interview and constrained component bindings (5.1235ms)
+✔ nested composite node wiring validates fields, triggers, targets and operations (4.1048ms)
+✔ standalone B4A page flows accept only typed filters, events and result ports (2.5733ms)
+✔ prototype write flows require mapped fields, separate buttons and a scoped query table (1.3337ms)
+✔ autosave preserves a valid interview after an entity field is removed (1.5499ms)
+✔ autosave drops only standalone flows whose confirmed field was removed (1.419ms)
+✔ autosave keeps valid writes and removes writes whose query table or field disappeared (1.7855ms)
+✔ request gate rejects ambiguous paths, malformed encoding and duplicate query keys (2.9418ms)
+✔ host, duplicate headers, origin and fetch metadata are checked centrally (0.3713ms)
+✔ native JSON reader enforces media type, size and object shape (8.9246ms)
+✔ JSON node budget is per route and reported apart from syntax errors (25.3361ms)
+✔ native request limiter bounds repeated requests without external packages (0.458ms)
+✔ route table applies exact methods, typed parameters and per-route policies (0.4551ms)
+✔ route guard composes origin, query, authentication and body checks (0.7757ms)
+✔ prototype router accepts only explicit methods and resource paths (2.1539ms)
+✔ workbench build route captures only the exact bounded id (0.2442ms)
+✔ planned and generated pages can share persistent scoped CRUD (7.3058ms)
+✔ generated functional validation reports checked cases (2.4313ms)
+✔ search, lookup, summary and CSV share the same read scope (11.4603ms)
+✔ business draft builds a seeded preview, reviewed package and downloadable ZIP (6719.1166ms)
+✔ SQLite backend reflects allowlisted columns, persists CRUD and intersects role scope with filters (37.2752ms)
+✔ multiple role scopes union within an action and update never grants read implicitly (2.9318ms)
+✔ downloaded package starts its own native Node and SQLite service (1565.0518ms)
+ℹ tests 39
+ℹ suites 0
+ℹ pass 39
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22569.2189

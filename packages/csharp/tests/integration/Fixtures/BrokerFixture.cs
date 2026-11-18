@@ -70,6 +70,10 @@ public class BrokerFixture : IAsyncLifetime
                 // 確認 draft 時不向本機模型詢問執行模型建議
                 builder.UseSetting("HighLevelExecutionModelPolicy:Enabled", "false");
                 builder.UseSetting("RagSeed:Enabled", "false");
+                // These options are bound before Build(), so late configuration
+                // callbacks cannot prevent real model/worker calls in the tests.
+                foreach (var feature in new[] { "CacheCluster", "FunctionPool", "Embedding", "LineChatGateway", "HighLevelLlm", "LlmProxy" })
+                    builder.UseSetting($"{feature}:Enabled", "false");
                 // The fixture disables the external LLM. Keep artifact workflow tests
                 // deterministic while exercising the real atomic compiler and broker.
                 builder.ConfigureServices(services =>

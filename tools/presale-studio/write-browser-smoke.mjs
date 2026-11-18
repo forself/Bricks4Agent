@@ -1,3 +1,5 @@
+import { captureBrowserEvidence } from '../scripts/lib/browser-evidence.mjs';
+let evidencePage;
 // Real-browser proof that standalone JSON write flows use only the demo SQLite resource.
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
@@ -10,7 +12,7 @@ import { createStandaloneServer } from './standalone-server.mjs';
 
 const edge = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 if (!existsSync(edge)) throw new Error('Microsoft Edge is required for this optional browser check');
-const playwright = await import(new URL('../../../tim-web/poc/node_modules/playwright-core/index.js', import.meta.url));
+const playwright = await import('playwright');
 const chromium = playwright.chromium ?? playwright.default?.chromium;
 if (!chromium) throw new Error('An existing playwright-core runtime is required');
 
@@ -49,7 +51,8 @@ try {
     server.listen(0, '127.0.0.1');
     await once(server, 'listening');
     browser = await chromium.launch({ executablePath: edge, headless: true, args: ['--no-sandbox'] });
-    const page = await browser.newPage();
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    evidencePage = page;
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(`http://127.0.0.1:${server.address().port}/planned-page.html`);
@@ -123,6 +126,10 @@ try {
         (await fetch(target.replace('planned-page.html', 'page-plan.json'))).json(), revisedHref);
     assert.deepEqual(revised.flows.map(flow => flow.operation), ['create']);
     process.stdout.write('Presale write flow browser smoke passed: workbench wiring, SQLite create/update/delete, role gate.\n');
+    await captureBrowserEvidence(evidencePage, 'presale-write-browser-smoke-result');
+} catch (error) {
+    await captureBrowserEvidence(evidencePage, 'presale-write-browser-smoke-failure', { error: String(error) });
+    throw error;
 } finally {
     if (browser) await browser.close();
     if (workbench) { workbench.close(); await once(workbench, 'close'); }

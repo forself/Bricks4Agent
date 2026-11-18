@@ -1,0 +1,8 @@
+D:\Bricks4Agent\templates\spa\backend.Tests\bin\Release\net10.0\SpaApi.Template.Tests.dll 的測試回合 (.NETCoreApp,Version=v10.0)
+總共有 1 個測試檔案與指定的模式相符。
+[xUnit.net 00:00:00.36] Skipping: SpaApi.Template.Tests (could not load dependent assembly 'SpaApi.Template.Tests'): Could not load file or assembly 'D:\Bricks4Agent\templates\spa\backend.Tests\bin\Release\net10.0\SpaApi.Template.Tests.dll'. 應用程式控制原則已封鎖此檔案。 (0x800711C7)
+D:\Bricks4Agent\templates\spa\backend.Tests\bin\Release\net10.0\SpaApi.Template.Tests.dll 中未提供任何測試。請確定已登錄了測試探索程式與執行程式，且平台與 Framework 版本設定皆正確，然後再試一次。
+結果檔案: C:\Users\u7101.MAIN3995\AppData\Local\Temp\bricks-dotnet-test-results-dS0XMq\results.trx
+
+此外，可使用 /TestAdapterPath 命令，指定要測試配接器的路徑。範例為 /TestAdapterPath:<自訂配接器的路徑>。
+No tests executed. Check test discovery and WDAC/App Control diagnostics.

@@ -1,0 +1,26 @@
+{
+  "capturedAt": "2026-11-18T09:28:19.323Z",
+  "url": "http://127.0.0.1:56227/templates/spa/frontend/index.html#/",
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "assertions": [
+    [
+      "SPA template boots through its real route graph",
+      true
+    ],
+    [
+      "Canvas template icon renders",
+      true
+    ],
+    [
+      "Runtime remains SVG and inline-markup hard-zero",
+      true
+    ],
+    [
+      "Browser run has no page, console, or HTTP errors",
+      true
+    ]
+  ]
+}

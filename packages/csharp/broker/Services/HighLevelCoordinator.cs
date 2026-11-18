@@ -2314,7 +2314,8 @@ public class HighLevelCoordinator
         HighLevelExecutionIntent executionIntent,
         CancellationToken cancellationToken)
     {
-        var atomicGate = await _atomicTaskChainGate.ExecuteAsync(draft, profile, $"{channel}:{userId}", cancellationToken);
+        var atomicGate = await _atomicTaskChainGate.ExecuteAsync(draft, profile, $"{channel}:{userId}", cancellationToken,
+            userConfirmed: true);
         if (!atomicGate.Accepted)
         {
             SaveTaskDraft(channel, userId, draft);

@@ -1,0 +1,7 @@
+D:\Bricks4Agent\packages\csharp\tests\unit\bin\Release\net10.0\Unit.Tests.dll 的測試回合 (.NETCoreApp,Version=v10.0)
+總共有 1 個測試檔案與指定的模式相符。
+結果檔案: C:\Users\u7101.MAIN3995\AppData\Local\Temp\bricks-dotnet-test-results-wdv8Uc\results.trx
+
+已通過! - 失敗:     0，通過:  1069，略過:     0，總計:  1069，持續時間: 12 s - Unit.Tests.dll (net10.0)
+Retained test evidence: D:\Bricks4Agent\docs\testing\2026-11-18\evidence\trx\Unit.Tests-bricks-dotnet-test-results-wdv8Uc.trx
+Verified 1069 passing tests in packages/csharp/tests/unit/Unit.Tests.csproj.

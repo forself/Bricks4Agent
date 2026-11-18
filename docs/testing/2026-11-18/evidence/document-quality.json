@@ -1,0 +1,13 @@
+{
+  "renderer": "Microsoft Word native PDF export + bundled pypdfium2 at 120 dpi",
+  "canonicalRendererAttempt": "LibreOffice not installed; native Word fallback used",
+  "pages": {
+    "manual": 6,
+    "report": 11
+  },
+  "visualReview": "All 17 pages inspected; blank pages, oversized image and title border corrected; final changed pages re-inspected",
+  "deliverables": {
+    "Bricks4Agent-整合測試報告.docx": "84709acd8cb9cdc091877dfd248ff25b8e0c60977b376ef95e999a3f6571626c",
+    "Bricks4Agent-整合測試手冊.docx": "d684a201586f6232714b7d3ecf1197072aed550666c3ef386fca78a4a5f47d82"
+  }
+}

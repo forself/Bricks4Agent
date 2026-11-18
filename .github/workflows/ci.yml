@@ -96,6 +96,12 @@ jobs:
       - name: Generate and compile all provider backends
         run: npm run test:form-designer:dotnet
 
+      - name: Execute unit integration and SPA tests with nonempty result gates
+        run: |
+          node tools/scripts/run-dotnet-tests.mjs packages/csharp/tests/unit/Unit.Tests.csproj --configuration Release
+          node tools/scripts/run-dotnet-tests.mjs packages/csharp/tests/integration/Integration.Tests.csproj --configuration Release
+          node tools/scripts/run-dotnet-tests.mjs templates/spa/backend.Tests/SpaApi.Template.Tests.csproj --configuration Release
+
       - name: Verify generated test artifacts were cleaned
         shell: bash
         run: |

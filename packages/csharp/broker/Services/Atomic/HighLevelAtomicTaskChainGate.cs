@@ -56,7 +56,8 @@ public sealed class HighLevelAtomicTaskChainGate
         HighLevelTaskDraft draft,
         HighLevelUserProfile profile,
         string principalId,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool userConfirmed = false)
     {
         ArgumentNullException.ThrowIfNull(draft);
         ArgumentNullException.ThrowIfNull(profile);
@@ -150,6 +151,16 @@ public sealed class HighLevelAtomicTaskChainGate
             traceId,
             cancellationToken);
 
+        // The coordinator has already presented this draft and received the owner's
+        // explicit confirmation. Record that decision through the normal approval
+        // service; never satisfy an admin, dual, or unrelated approval this way.
+        if (userConfirmed && executedPlan.State == PlanState.Paused)
+        {
+            await CompleteConfirmedUserApprovalAsync(
+                _brokerService, _planService, executedPlan, principalId, sessionId, cancellationToken);
+            executedPlan = _planService.GetPlan(planId)!;
+        }
+
         var chainState = executedPlan.State switch
         {
             PlanState.Completed => AtomicTaskChainState.Completed,
@@ -213,6 +224,42 @@ public sealed class HighLevelAtomicTaskChainGate
             Reply = reply,
             FollowUpMessages = artifactReply?.FollowUpMessages
         };
+    }
+
+    internal static async Task CompleteConfirmedUserApprovalAsync(
+        IBrokerService broker, IPlanService plans, Plan plan, string principalId,
+        string sessionId, CancellationToken cancellationToken)
+    {
+        var nodes = plans.GetNodes(plan.PlanId);
+        // Current atomic chains have exactly one capability. Multi-node workflows
+        // need a fresh confirmation for each later operation.
+        if (nodes.Count != 1 || nodes[0].State != NodeState.WaitingApproval) return;
+        var node = nodes[0];
+        var approval = broker.ListPendingApprovalsForApprover(principalId, isAdmin: false)
+            .SingleOrDefault(item => item.RequestId == node.RequestId &&
+                item.TaskId == plan.TaskId && item.SessionId == sessionId &&
+                item.CapabilityId == node.CapabilityId &&
+                item.ApproverTier == ApproverTier.User && item.RequiredApprovalCount == 1 &&
+                item.OwnerPrincipalId == principalId);
+        if (approval is null) return;
+        cancellationToken.ThrowIfCancellationRequested();
+        var result = await broker.ApproveExecutionAsync(approval.ApprovalId, principalId,
+            "Owner explicitly confirmed the reviewed high-level draft.", isAdmin: false);
+        if (result?.ExecutionState == ExecutionState.Succeeded)
+        {
+            plans.UpdateNodeState(node.NodeId, NodeState.Succeeded, result.RequestId);
+            plans.CreateCheckpoint(plan.PlanId, node.NodeId, JsonSerializer.Serialize(new
+            {
+                requestId = result.RequestId, approvalId = approval.ApprovalId,
+                nodeState = NodeState.Succeeded.ToString()
+            }));
+            plans.UpdatePlanState(plan.PlanId, PlanState.Completed);
+        }
+        else if (result?.ExecutionState is ExecutionState.Failed or ExecutionState.Denied)
+        {
+            plans.UpdateNodeState(node.NodeId, NodeState.Failed, result.RequestId);
+            plans.UpdatePlanState(plan.PlanId, PlanState.Failed);
+        }
     }
 
     private async Task<AtomicTaskChainVerificationResult> VerifyPreDispatchAsync(
@@ -286,7 +333,7 @@ public sealed class HighLevelAtomicTaskChainGate
             .ToList();
     }
 
-    private static ArtifactReply? TryBuildArtifactReply(IReadOnlyList<string> payloads)
+    internal static ArtifactReply? TryBuildArtifactReply(IReadOnlyList<string> payloads)
     {
         foreach (var payload in payloads)
         {
@@ -294,40 +341,33 @@ public sealed class HighLevelAtomicTaskChainGate
             {
                 using var document = JsonDocument.Parse(payload);
                 var root = document.RootElement;
-                if (TryGetProperty(root, "ProgressMessages", out var progressMessages))
+                // Handlers serialize CLR property names; stored/API evidence can use
+                // snake_case. Reuse the coordinator's result-aware, redacted replies.
+                var options = root.TryGetProperty("Success", out _) ? null : JsonOptions;
+                if (TryGetProperty(root, "ProgressMessages", out _))
                 {
+                    var result = root.Deserialize<HighLevelSystemScaffoldResult>(options)!;
                     return new ArtifactReply(
-                        $"已生成並封裝系統雛形：{GetString(root, "PackageFileName")}",
-                        ReadStringArray(progressMessages));
+                        HighLevelCoordinator.BuildSystemScaffoldReply(result),
+                        result.ProgressMessages);
                 }
 
                 if (TryGetProperty(root, "SourceUrl", out _))
                 {
-                    var lines = new List<string>
-                    {
-                        $"已重製網站並封裝成可下載套件：{GetString(root, "PackageFileName")}"
-                    };
-                    var download = TryGetNestedString(root, "Delivery", "GoogleDrive", "DownloadLink");
-                    if (!string.IsNullOrWhiteSpace(download))
-                    {
-                        lines.Add("Google Drive download link:");
-                        lines.Add(download);
-                    }
-                    return new ArtifactReply(string.Join('\n', lines), null);
+                    var result = root.Deserialize<HighLevelSiteRebuildResult>(options)!;
+                    return new ArtifactReply(HighLevelCoordinator.BuildSiteRebuildReply(result), null);
                 }
 
                 if (TryGetProperty(root, "EntryFileName", out _))
                 {
-                    return new ArtifactReply(
-                        $"已生成網站原型：{GetString(root, "EntryFileName")}",
-                        null);
+                    var result = root.Deserialize<HighLevelCodeArtifactResult>(options)!;
+                    return new ArtifactReply(HighLevelCoordinator.BuildCodeArtifactReply(result), null);
                 }
 
                 if (TryGetProperty(root, "Format", out _) && TryGetProperty(root, "FileName", out _))
                 {
-                    return new ArtifactReply(
-                        $"文件「{GetString(root, "FileName")}」已生成，稍後將透過此對話發送下載連結。",
-                        null);
+                    var result = root.Deserialize<HighLevelDocumentArtifactResult>(options)!;
+                    return new ArtifactReply(HighLevelCoordinator.BuildArtifactReply(result), null);
                 }
             }
             catch (JsonException)
@@ -338,7 +378,7 @@ public sealed class HighLevelAtomicTaskChainGate
         return null;
     }
 
-    private sealed record ArtifactReply(string Reply, List<string>? FollowUpMessages);
+    internal sealed record ArtifactReply(string Reply, List<string>? FollowUpMessages);
 
     private static bool TryGetProperty(JsonElement root, string name, out JsonElement value)
     {
@@ -347,35 +387,6 @@ public sealed class HighLevelAtomicTaskChainGate
 
         var snake = JsonNamingPolicy.SnakeCaseLower.ConvertName(name);
         return root.TryGetProperty(snake, out value);
-    }
-
-    private static string GetString(JsonElement root, string name) =>
-        TryGetProperty(root, name, out var value) && value.ValueKind == JsonValueKind.String
-            ? value.GetString() ?? string.Empty
-            : string.Empty;
-
-    private static string? TryGetNestedString(JsonElement root, params string[] names)
-    {
-        var current = root;
-        foreach (var name in names)
-        {
-            if (!TryGetProperty(current, name, out current))
-                return null;
-        }
-
-        return current.ValueKind == JsonValueKind.String ? current.GetString() : null;
-    }
-
-    private static List<string> ReadStringArray(JsonElement value)
-    {
-        if (value.ValueKind != JsonValueKind.Array)
-            return [];
-
-        return value.EnumerateArray()
-            .Where(item => item.ValueKind == JsonValueKind.String)
-            .Select(item => item.GetString()!)
-            .Where(item => !string.IsNullOrWhiteSpace(item))
-            .ToList();
     }
 
     private static string BuildArtifactArgs(HighLevelTaskDraft draft, HighLevelUserProfile profile) =>

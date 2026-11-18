@@ -1,0 +1,12 @@
+✔ accepts actual passing tests, including a suite with skipped cases (0.989ms)
+✔ rejects the successful-exit, zero-test report produced by WDAC discovery failures (1.1633ms)
+✔ rejects failures, aborted runs and infrastructure errors even with passing cases (0.2424ms)
+✔ rejects missing or malformed evidence (0.1702ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 85.0753

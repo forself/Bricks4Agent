@@ -1,0 +1,16 @@
+
+> bricks4agent@1.0.0 audit:csp
+> node tools/scripts/audit-csp.mjs
+
+A. <style> 元素注入: 0 檔 / 0 處
+B. setAttribute('style'): 0 檔 / 0 處
+C. HTML 字串內 style="…": 0 檔 / 0 處
+D. HTML 字串內 on*= 事件: 0 檔 / 0 處
+E. eval / new Function: 0 檔 / 0 處
+F. javascript: URL: 0 檔 / 0 處
+H. HTML literal <style>: 0 檔 / 0 處
+I. HTML literal style= attribute: 0 檔 / 0 處
+J. HTML literal inline on*= handler: 0 檔 / 0 處
+G. SVG 使用(政策:Canvas-only 硬零): 0 檔 / 0 處(快照 0 檔)
+
+掃描 444 檔;CSP 違規 0 處、SVG 硬零違規 0 處 → 合規 ✓

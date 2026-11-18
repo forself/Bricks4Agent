@@ -1,0 +1,245 @@
+=== Broker Verify ===
+  ✓ browser execution request round-trips canonical site policy
+  ✓ browser execution result round-trips canonical action level
+  ✓ parser recognizes explicit help command
+  ✓ parser recognizes help alias
+  ✓ parser recognizes production prefix
+  ✓ parser recognizes query prefix
+  ✓ parser extracts explicit search query subcommand
+  ✓ parser extracts search alias subcommand
+  ✓ parser extracts explicit rail query subcommand
+  ✓ parser extracts rail alias subcommand
+  ✓ parser extracts explicit hsr query subcommand
+  ✓ parser extracts thsr alias subcommand
+  ✓ parser extracts explicit bus query subcommand
+  ✓ parser extracts bus alias subcommand
+  ✓ parser extracts explicit flight query subcommand
+  ✓ parser extracts flight alias subcommand
+  ✓ parser extracts explicit profile query subcommand
+  ✓ parser extracts profile alias subcommand
+  ✓ parser keeps plain query text outside tool subcommands
+  ✓ parser extracts display-name production command
+  ✓ parser extracts display-name alias command
+  ✓ parser extracts alphanumeric-id production command
+  ✓ parser extracts alphanumeric-id alias command
+  ✓ parser recognizes project-name prefix
+  ✓ parser recognizes confirm token
+  ✓ parser recognizes short confirm token
+  ✓ parser recognizes cancel token
+  ✓ parser recognizes short cancel token
+  ✓ parser keeps bare text as conversation
+  ✓ parser recognizes /proj project interview command
+  ✓ parser recognizes /ok project interview command
+  ✓ project interview session starts idle
+  ✓ project interview start enters project-name collection
+  ✓ accepted project name advances to scale classification
+  ✓ project interview cancel reaches terminal cancelled state
+  ✓ restatement adds conservative escape option
+  ✓ restatement marks the conservative escape option
+  ✓ explicit confirmation promotes assertions into confirmed state
+  ✓ project interview state service round-trips persisted assertions
+  ✓ project interview state service preserves assertion statement
+  ✓ template catalog narrows families by project scale
+  ✓ template catalog includes member_portal for mini_app
+  ✓ template catalog only returns families that support the requested scale
+  ✓ compiler stamps version
+  ✓ compiler projects selected template
+  ✓ dag contains canonical json node
+  ✓ view model carries version
+  ✓ view model carries template family
+  ✓ pdf renderer stamps versioned filename
+  ✓ pdf renderer preserves metadata digest
+  ✓ user-facing review output does not expose internal windows paths
+  ✓ user-facing review output does not expose repo paths
+  ✓ user-facing review output references versioned artifact
+  ✓ trust policy allows raw user commands
+  ✓ trust policy downgrades transformed command-like content
+  ✓ trust policy denies command extraction from transformed content
+  ✓ trust policy downgrades external instruction-like content
+  ✓ workflow accepts project-name command only in awaiting-project-name state
+  ✓ workflow blocks short confirmation before project name is captured
+  ✓ workflow accepts short confirm after draft requirements are satisfied
+  ✓ workflow starts production only from explicit production command
+  ✓ promotion gate allows confirmed project metadata plus candidate user goal
+  ✓ promotion gate denies execution without required project name
+  ✓ query tool mediator executes explicit search through broker-owned tool binding
+  ✓ query tool mediator reply cites Google as the primary search engine
+  ✓ query tool mediator reply includes ranked URLs
+  ✓ relation query service recognizes administrative relation prompt
+  ✓ relation query service extracts core subject
+  ✓ relation query service handles administrative relation queries
+  ✓ relation query service returns a non-empty evidence-based answer
+  ✓ query tool mediator executes explicit rail query through broker-owned transport tool
+  ✓ rail query mediator reply includes candidate time information
+  ✓ rail query mediator reply cites TDX as the source
+  ✓ query tool mediator executes explicit hsr query through broker-owned transport tool
+  ✓ hsr query mediator reply includes candidate time information
+  ✓ hsr query mediator reply cites TDX as the source
+  ✓ query tool mediator executes explicit bus query through broker-owned transport tool
+  ✓ bus query mediator reply cites TDX as the source
+  ✓ bus query mediator reply includes ETA information
+  ✓ query tool mediator executes explicit flight query through broker-owned transport tool
+  ✓ flight query mediator reply cites TDX as the source
+  ✓ tool spec registry loads browser reference spec
+  ✓ tool spec registry preserves browser profile
+  ✓ browser profile keeps identity mode
+  ✓ browser profile keeps credential source
+  ✓ tool spec registry preserves browser session policy
+  ✓ browser session policy keeps binding mode
+  ✓ browser session policy keeps credential binding
+  ✓ tool spec registry preserves browser site policy
+  ✓ browser site policy keeps site binding mode
+  ✓ browser site policy keeps allowed site classes
+  ✓ tool spec registry preserves browser action policy
+  ✓ browser action policy keeps max action level
+  ✓ browser action policy keeps confirmation requirements
+  ✓ tool spec registry rejects incomplete browser specs
+  ✓ browser request builder builds anonymous browser request from registry metadata
+  ✓ browser request builder projects identity mode into runtime contract
+  ✓ browser request builder allows anonymous public-open reads without registered site binding
+  ✓ browser request builder denies action level above browser policy
+  ✓ browser request builder requires system binding for system-account tools
+  ✓ browser request builder accepts matching system binding record
+  ✓ browser request builder requires user grant for user-delegated tools
+  ✓ browser request builder enforces user-delegated site binding ownership
+  ✓ browser request builder accepts matching user grant record
+  ✓ browser request builder preserves selected site binding in runtime request
+  ✓ browser request builder still denies mismatched site owner before lease acceptance
+  ✓ browser request builder accepts matching active session lease
+  ✓ browser binding service creates site bindings
+  ✓ browser binding service creates user grants
+  ✓ browser binding service creates system bindings
+  ✓ browser binding service issues session leases
+  ✓ browser binding service revokes session leases
+  ✓ browser preview service fetches anonymous public content
+  ✓ browser preview service extracts page title
+  ✓ browser runtime service executes anonymous public read
+  ✓ browser runtime service emits evidence reference
+  ✓ browser runtime service persists browser evidence
+  ✓ browser runtime service lists recent browser evidence
+  ✓ browser runtime service touches active lease when used
+  ✓ in-process dispatcher executes browser.read route
+  ✓ in-process dispatcher returns browser runtime evidence payload
+  ✓ deployment target service upserts azure iis target
+  ✓ deployment target service upserts child-application target
+  ✓ deployment target service rejects duplicate child-application route on the same site
+  ✓ deployment builder resolves target and project file
+  ✓ deployment builder resolves the unique project file from directory
+  ✓ deployment preview builds dry-run deployment result
+  ✓ deployment preview renders winrm powershell script
+  ✓ deployment preview includes dotnet publish command
+  ✓ deployment preview includes computed health check url
+  ✓ deployment builder supports iis child-application targets
+  ✓ deployment builder preserves child-application mode
+  ✓ deployment builder normalizes child-application path
+  ✓ deployment preview supports iis child-application targets
+  ✓ deployment preview creates or updates IIS child application
+  ✓ deployment preview details include child-application mode
+  ✓ deployment preview includes child-application health check url
+  ✓ deployment execution service supports dry-run package preparation
+  ✓ deployment execution service marks dry-run stage
+  ✓ deployment execution service produces zip package during dry run
+  ✓ deployment execution dry-run only invokes dotnet publish
+  ✓ deployment execution service completes with resolved secret and fake runner
+  ✓ deployment execution service marks deployed stage
+  ✓ deployment execution invokes remote powershell after publish
+  ✓ deployment execution records successful health check
+  ✓ deployment execution service lists recent deployment evidence
+  ✓ deployment execution service reads deployment evidence detail
+  ✓ deployment execution evidence preserves health check url
+  ✓ google drive delivery status reports enabled when credential path and folder id are configured
+  ✓ google drive delivery status reports oauth client when configured
+  ✓ google drive delivery uploads file through service account flow :: ok
+  ✓ google drive delivery preserves uploaded file id
+  ✓ google drive delivery returns web view link
+  ✓ google drive delivery returns download link
+  ✓ google oauth status reports client file when configured
+  ✓ google oauth status preserves redirect uri
+  ✓ google oauth start includes client id
+  ✓ google oauth start requests drive.file scope
+  ✓ google oauth callback succeeds with fake token exchange :: ok
+  ✓ google oauth callback resolves google email
+  ✓ google oauth service refreshes delegated access token
+  ✓ google drive delivery uploads file through delegated oauth flow :: ok
+  ✓ google oauth callback succeeds for shared delegated owner
+  ✓ google drive delivery uploads file through shared delegated oauth flow :: ok
+  ✓ local admin status recognizes localhost requests
+  ✓ local admin status starts with initial password mode
+  ✓ local admin accepts initial password only when new password is supplied
+  ✓ local admin status recognizes authenticated session cookie
+  ✓ local admin gate accepts authenticated localhost session
+  ✓ local admin can change password after login
+  ✓ local admin gate rejects revoked session after logout
+  ✓ local admin rejects the old password after password change
+  ✓ local admin accepts the updated password on subsequent login
+  ✓ interaction recorder persists append-only records by channel and user
+  ✓ interaction recorder preserves raw input
+  ✓ interaction recorder preserves interpreted workflow action
+  ✓ memory store persists projected memory state
+  ✓ memory store keeps de-commanded current goal
+  ✓ memory store preserves reusable workflow state
+  ✓ interpretation store persists append-only interpreted records
+  ✓ interpretation store keeps candidate goal separate from raw log
+  ✓ execution intent store persists promoted executable intent
+  ✓ execution intent store preserves promotion stage
+  ✓ execution intent document id is stable for downstream references
+  ✓ legal RAG import route succeeds :: 
+  ✓ legal RAG externalizes Consumer Protection Act article state
+  ✓ legal RAG indexes Consumer Protection Act article in FTS5
+  ✓ legal RAG fulltext retrieve succeeds :: 
+  ✓ legal RAG fulltext retrieve returns the relevant law article first
+  ✓ legal RAG semantic retrieve succeeds :: 
+  ✓ legal RAG vector retrieve returns the relevant law article
+  ✓ legal RAG vector retrieve reports a positive vector score
+  ✓ legal RAG tag-filtered retrieve succeeds :: 
+  ✓ legal RAG tag filter excludes unrelated non-law entries
+  ✓ coordinator google oauth callback succeeds for shared drive owner
+  ✓ coordinator accepts explicit display-name command
+  ✓ coordinator persists preferred display name
+  ✓ coordinator accepts explicit alphanumeric user id command
+  ✓ coordinator persists preferred alphanumeric user id
+  ✓ profile query shows preferred display name
+  ✓ profile query shows preferred alphanumeric user id
+  ✓ profile query shows current permission summary
+  ✓ profile query lists transport query permissions
+  ✓ profile query does not expose the host workspace path
+  ✓ profile query shows the workspace as a relative name
+  ✓ coordinator persists per-user query permission updates
+  ✓ coordinator persists per-user transport permission updates
+  ✓ coordinator persists per-user production permission updates
+  ✓ coordinator denies explicit search when query permission is disabled
+  ✓ coordinator denies explicit transport query when transport permission is disabled
+  ✓ coordinator denies production command when production permission is disabled
+  ✓ basic tier still masks production even when raw production flag is true
+  ✓ basic tier cannot start a /proj interview
+  ✓ basic tier cannot approve a /proj design
+  ✓ registration review promotes user to member tier
+  ✓ production command still creates draft after profile customization
+  ✓ managed paths use preferred alphanumeric user id
+  ✓ project-name command updates production draft
+  ✓ a user demoted after the draft cannot confirm it
+  ✓ the draft stays when confirmation is denied
+  ✓ confirm creates broker task
+  ✓ runtime descriptor includes requested execution model
+  ✓ runtime descriptor preserves planner-requested model alias
+  ✓ runtime descriptor includes forwarded llm overrides
+  ✓ runtime descriptor forwards validated execution model
+  ✓ workflow admin service lists recent execution intents
+  ✓ workflow admin service lists recent handoffs
+  ✓ workflow admin service reads execution intent detail
+  ✓ workflow admin service reads handoff detail
+  ✓ raw production permission enabled for line-inline-project-user
+  ✓ member tier enabled for line-inline-project-user
+  ✓ inline project-name website command still resolves to code_gen draft
+  ✓ inline project-name token is captured into the draft
+  ✓ inline project-name draft exposes short confirm follow-up
+  ✓ confirm creates broker task for inline project-name code_gen draft
+  ✓ code_gen confirm reply is not empty
+  ✓ code_gen confirm reply reports generated website prototype
+  ✓ code_gen confirm reply no longer appends the full command guide
+  ✓ code_gen confirm reply does not expose host paths
+Warning: verify temp directory not deleted: C:\Users\u7101.MAIN3995\AppData\Local\Temp\broker-verify-3ef21f7b1f4f47588a39a5fa84290acc
+Unhandled exception. System.Exception: code_gen confirm reply names only the project folder
+   at Program.<<Main>$>g__AssertTrue|0_0(Boolean condition, String message) in D:\Bricks4Agent\packages\csharp\broker\verify\Program.cs:line 24
+   at Program.<Main>$(String[] args) in D:\Bricks4Agent\packages\csharp\broker\verify\Program.cs:line 1985
+   at Program.<Main>(String[] args)

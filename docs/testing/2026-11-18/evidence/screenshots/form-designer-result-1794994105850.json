@@ -1,0 +1,90 @@
+{
+  "capturedAt": "2026-11-18T09:28:25.933Z",
+  "url": "http://127.0.0.1:49617/tools/form-application-studio/index.html",
+  "viewport": {
+    "width": 1440,
+    "height": 1050
+  },
+  "results": [
+    {
+      "name": "JSON self-host Studio loads schema into the official FormDesigner",
+      "pass": true,
+      "detail": "{\"fields\":6,\"rows\":6,\"tiles\":6,\"canvas\":38,\"svg\":0,\"target\":\"有效目的地：SQLite · data/customer_requests.db（本地 fallback）\",\"sameDesigner\":true,\"definitionUrl\":\"http://127.0.0.1:49617/tools/form-application-studio/studio.page.json\"}"
+    },
+    {
+      "name": "Blank connection string visibly selects local SQLite",
+      "pass": true,
+      "detail": "有效目的地：SQLite · data/customer_requests.db（本地 fallback）"
+    },
+    {
+      "name": "Designer uses Canvas icons and keeps SVG hard-zero",
+      "pass": true,
+      "detail": "{\"fields\":6,\"rows\":6,\"tiles\":6,\"canvas\":38,\"svg\":0,\"target\":\"有效目的地：SQLite · data/customer_requests.db（本地 fallback）\",\"sameDesigner\":true,\"definitionUrl\":\"http://127.0.0.1:49617/tools/form-application-studio/studio.page.json\"}"
+    },
+    {
+      "name": "The authoritative page is studio.page.json",
+      "pass": true,
+      "detail": "http://127.0.0.1:49617/tools/form-application-studio/studio.page.json"
+    },
+    {
+      "name": "Mouse drag moves a schema field on the design canvas",
+      "pass": true,
+      "detail": "{\"row\":3,\"column\":1,\"column_span\":6,\"row_span\":1,\"width\":null,\"height\":null} -> {\"row\":4,\"column\":7,\"column_span\":6,\"row_span\":1,\"width\":null,\"height\":null}"
+    },
+    {
+      "name": "Field list renames the mapped database column without losing field identity",
+      "pass": true,
+      "detail": "{\"field_id\":\"field_name\",\"column_name\":\"FullName\",\"display_name\":\"姓名\",\"db_type\":\"text\",\"nullable\":false,\"primary_key\":false,\"identity\":false,\"default\":null,\"icon\":\"text\",\"input\":{\"field_type\":\"text\",\"component\":\"TextInput\",\"options\":{}},\"validation\":{\"required\":true,\"max_length\":100},\"layout\":{\"row\":2,\"column\":1,\"column_span\":6,\"row_span\":1,\"width\":null,\"height\":null},\"order\":2,\"max_length\":100}"
+    },
+    {
+      "name": "Clicking the Canvas icon changes input component but preserves the column mapping",
+      "pass": true,
+      "detail": "{\"field_id\":\"field_name\",\"column_name\":\"FullName\",\"display_name\":\"姓名\",\"db_type\":\"text\",\"nullable\":false,\"primary_key\":false,\"identity\":false,\"default\":null,\"icon\":\"notes\",\"input\":{\"field_type\":\"textarea\",\"component\":\"TextArea\",\"options\":{}},\"validation\":{\"required\":true,\"max_length\":100},\"layout\":{\"row\":2,\"column\":1,\"column_span\":6,\"row_span\":1,\"width\":null,\"height\":null},\"order\":2,\"max_length\":100}"
+    },
+    {
+      "name": "Pointer resize changes field width or height within the 12-column contract",
+      "pass": true,
+      "detail": "{\"row\":5,\"column\":1,\"column_span\":6,\"row_span\":1,\"width\":null,\"height\":null} -> {\"row\":5,\"column\":1,\"column_span\":8,\"row_span\":1,\"width\":null,\"height\":null}"
+    },
+    {
+      "name": "Keyboard alternatives move and resize fields",
+      "pass": true,
+      "detail": "{\"birth\":{\"row\":4,\"column\":1,\"column_span\":6,\"row_span\":1,\"width\":null,\"height\":null},\"notes\":{\"row\":5,\"column\":1,\"column_span\":8,\"row_span\":1,\"width\":null,\"height\":null}}"
+    },
+    {
+      "name": "New fields use a safe deterministic identifier and remain generation-valid",
+      "pass": true,
+      "detail": "{\"nullable\":true,\"primary_key\":false,\"identity\":false,\"default\":null,\"input\":{\"field_type\":\"text\",\"component\":\"TextInput\",\"options\":{}},\"validation\":{\"required\":false},\"field_id\":\"field_7\",\"column_name\":\"new_field_7\",\"display_name\":\"新增欄位 7\",\"db_type\":\"text\",\"layout\":{\"row\":3,\"column\":1,\"column_span\":12,\"row_span\":1},\"order\":3,\"icon\":\"title\"}"
+    },
+    {
+      "name": "Generation emits form, API, C#, SQL and provider-consistent artifacts",
+      "pass": true,
+      "detail": "{\"provider\":\"postgresql\",\"definitionProvider\":\"postgresql\",\"files\":10,\"secretLeaked\":false,\"pageFields\":7,\"inputCount\":38,\"remaining\":0}"
+    },
+    {
+      "name": "Generated PageDefinition renders through DynamicPageRenderer and cleans up",
+      "pass": true,
+      "detail": "{\"provider\":\"postgresql\",\"definitionProvider\":\"postgresql\",\"files\":10,\"secretLeaked\":false,\"pageFields\":7,\"inputCount\":38,\"remaining\":0}"
+    },
+    {
+      "name": "Connection secret is excluded unless backend-only opt-in is enabled",
+      "pass": true,
+      "detail": "{\"provider\":\"postgresql\",\"definitionProvider\":\"postgresql\",\"files\":10,\"secretLeaked\":false,\"pageFields\":7,\"inputCount\":38,\"remaining\":0}"
+    },
+    {
+      "name": "Downloaded design JSON keeps the provider but excludes the session connection string",
+      "pass": true,
+      "detail": "customer_requests.form-application.json"
+    },
+    {
+      "name": "JSON chrome controls retain official component provenance",
+      "pass": true,
+      "detail": "{\"recordCount\":115,\"formDesignerRecorded\":true,\"sameRenderer\":true}"
+    },
+    {
+      "name": "Browser run has no page, console, HTTP, CSP, or SVG errors",
+      "pass": true,
+      "detail": ""
+    }
+  ]
+}

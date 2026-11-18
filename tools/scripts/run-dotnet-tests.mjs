@@ -40,9 +40,18 @@ function main(args) {
       'test', project, '--configuration', options[1] ?? 'Debug', '--no-build', '--no-restore',
       '--logger', 'trx;LogFileName=results.trx', '--results-directory', results,
     ], { stdio: 'inherit' });
+    const report = path.join(results, 'results.trx');
+    // Retain both failed and successful runs when a test report is requested.
+    // Copy before inspecting the exit code so a failure cannot discard evidence.
+    if (process.env.B4A_DOTNET_EVIDENCE_DIR && fs.existsSync(report)) {
+      fs.mkdirSync(process.env.B4A_DOTNET_EVIDENCE_DIR, { recursive: true });
+      const retained = path.join(process.env.B4A_DOTNET_EVIDENCE_DIR,
+        `${path.basename(project, '.csproj')}-${path.basename(results)}.trx`);
+      fs.copyFileSync(report, retained);
+      console.log(`Retained test evidence: ${retained}`);
+    }
     if (run.error) throw run.error;
     if (run.status !== 0) throw new Error(`dotnet test failed (${run.status ?? run.signal}).`);
-    const report = path.join(results, 'results.trx');
     if (!fs.existsSync(report)) throw new Error('dotnet test produced no TRX report.');
     const counts = requirePassingTestRun(fs.readFileSync(report, 'utf8'));
     console.log(`Verified ${counts.passed} passing tests in ${project}.`);

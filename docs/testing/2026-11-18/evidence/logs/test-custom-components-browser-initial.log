@@ -1,0 +1,20 @@
+
+> bricks4agent@1.0.0 test:custom-components:browser
+> node tools/scripts/custom-component-studio-smoke.mjs --require-browser
+
+Browser evidence: D:\Bricks4Agent\docs\testing\2026-11-18\evidence\screenshots\custom-component-result-1794994108893.png
+ok   Studio loads the built-in catalog and custom folder
+ok   Default draft is a valid atomic component with a live preview
+ok   Studio and preview keep the SVG hard-zero rule
+ok   Adding a second atom creates a composite group
+ok   Four composition layers are automatically promoted to template
+ok   Export downloads validated JSON with the inferred kind
+ok   Import rejects wrong extensions, malformed JSON, unsafe keys, and oversized files without changing the draft
+ok   Studio imports and previews a two-composite template
+ok   Imported template remains SVG-free
+ok   Folder load registers synchronous factory components with value round-trip
+ok   Runtime destroy removes the whole custom tree
+ok   DynamicPageRenderer waits for custom definitions and wires FieldResolver values
+ok   Browser run has no page, console, or same-origin HTTP errors
+
+Custom component browser smoke: 13/13 passed.

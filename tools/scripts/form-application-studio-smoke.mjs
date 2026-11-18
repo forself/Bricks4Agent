@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { captureBrowserEvidence } from './lib/browser-evidence.mjs';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, '..', '..');
@@ -79,6 +80,7 @@ if (!chromium) {
 
 const { server, baseUrl } = await createStaticServer();
 let browser;
+let evidencePage;
 const results = [];
 const failures = [];
 const check = (name, pass, detail = '') => {
@@ -90,6 +92,7 @@ try {
     browser = await chromium.launch({ channel: 'msedge', headless: true });
     const context = await browser.newContext({ viewport: { width: 1440, height: 1050 }, acceptDownloads: true });
     const page = await context.newPage();
+    evidencePage = page;
     const browserErrors = [];
     const failedResponses = [];
     page.on('pageerror', (error) => browserErrors.push(`pageerror: ${error.message}`));
@@ -136,6 +139,7 @@ try {
     });
 
     const beforeMove = await page.evaluate(() => window.__formApplicationStudio.getDefinition().fields.find((field) => field.field_id === 'field_email')?.layout);
+    await captureBrowserEvidence(page, 'form-designer-initial');
     const dragHandle = page.locator('.form-designer__field-row[data-field-id="field_email"] .form-designer__drag-handle');
     const canvas = page.locator('.form-designer__canvas');
     await dragHandle.dragTo(canvas, { targetPosition: { x: 650, y: 350 } });
@@ -230,12 +234,16 @@ try {
     check('JSON chrome controls retain official component provenance', provenance.recordCount > 10 && provenance.formDesignerRecorded && provenance.sameRenderer, JSON.stringify(provenance));
     check('Browser run has no page, console, HTTP, CSP, or SVG errors', browserErrors.length === 0 && failedResponses.length === 0 && await page.locator('svg').count() === 0, [...browserErrors, ...failedResponses].join(' | '));
 
+    await captureBrowserEvidence(page, 'form-designer-result', { results });
     const cleanup = await page.evaluate(() => {
         window.__formApplicationStudio.destroy();
         return document.getElementById('app')?.childNodes.length ?? -1;
     });
     check('Destroy removes the self-host tool tree and listeners', cleanup === 0, `remaining=${cleanup}`);
     await context.close();
+} catch (error) {
+    await captureBrowserEvidence(evidencePage, 'form-designer-failure', { error: String(error), results });
+    throw error;
 } finally {
     if (browser) await browser.close();
     await closeServer(server);

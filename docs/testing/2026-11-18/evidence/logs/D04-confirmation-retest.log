@@ -1,0 +1,82 @@
+  正在判斷要還原的專案...
+  所有專案都在最新狀態，可進行還原。
+  BaseOrm -> D:\Bricks4Agent\packages\csharp\database\BaseOrm\net10\bin\Release\net10.0\BaseOrm.dll
+  BaseLogger -> D:\Bricks4Agent\packages\csharp\logging\BaseLogger\bin\Release\net10.0\BaseLogger.dll
+  CacheProtocol -> D:\Bricks4Agent\packages\csharp\cache-protocol\bin\Release\net10.0\CacheProtocol.dll
+  RateLimiting -> D:\Bricks4Agent\packages\csharp\security\RateLimiting\bin\Release\net10.0\RateLimiting.dll
+  CacheClient -> D:\Bricks4Agent\packages\csharp\cache-client\bin\Release\net10.0\CacheClient.dll
+  BrokerCore -> D:\Bricks4Agent\packages\csharp\broker-core\bin\Release\net10.0\BrokerCore.dll
+  WorkerSdk -> D:\Bricks4Agent\packages\csharp\worker-sdk\bin\Release\net10.0\WorkerSdk.dll
+  FunctionPool -> D:\Bricks4Agent\packages\csharp\function-pool\bin\Release\net10.0\FunctionPool.dll
+  GenerationWorker -> D:\Bricks4Agent\packages\csharp\workers\generation-worker\bin\Release\net10.0\GenerationWorker.dll
+  SiteCrawlerWorker -> D:\Bricks4Agent\packages\csharp\workers\site-crawler-worker\bin\Release\net10.0\SiteCrawlerWorker.dll
+  Broker -> D:\Bricks4Agent\packages\csharp\broker\bin\Release\net10.0\Broker.dll
+  Integration.Tests -> D:\Bricks4Agent\packages\csharp\tests\integration\bin\Release\net10.0\Integration.Tests.dll
+D:\Bricks4Agent\packages\csharp\tests\integration\bin\Release\net10.0\Integration.Tests.dll 的測試回合 (.NETCoreApp,Version=v10.0)
+總共有 1 個測試檔案與指定的模式相符。
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 10.0.8)
+[xUnit.net 00:00:00.09]   Discovering: Integration.Tests
+[xUnit.net 00:00:00.17]   Discovered:  Integration.Tests
+[xUnit.net 00:00:00.17]   Starting:    Integration.Tests
+warn: Program[0]
+      Broker:ScopedToken:Secret is empty or a placeholder; using a random key for this process only (Testing environment). Sessions and tokens issued with it do not survive a restart.
+warn: Program[0]
+      Broker:Encryption:MasterKeyBase64 is empty or a placeholder; using a random key for this process only (Testing environment). Sessions and tokens issued with it do not survive a restart.
+warn: Program[0]
+      Broker:Encryption:EcdhPrivateKeyBase64 is empty or a placeholder; using a random key for this process only (Testing environment). Sessions and tokens issued with it do not survive a restart.
+warn: Program[0]
+      Using auto-generated ECDH key pair. Set Broker:Encryption:EcdhPrivateKeyBase64 in production.
+info: Program[0]
+      Broker public key generated (length=124, prefix=MFkwEwYH...)
+info: Program[0]
+      Embedding service: enabled=False, model=bge-m3
+info: Program[0]
+      RAG Pipeline: queryRewrite=True, rerank=True, cache=True
+info: Program[0]
+      LINE Chat Gateway: enabled=False, rag=True, provider=ollama, model=qwen3.6:latest
+info: Program[0]
+      High-level coordinator: draftTtlMinutes=30, maxDraftSummaryLength=160
+info: Program[0]
+      Tool spec registry: root=./tool-specs
+info: Broker[0]
+      Broker database path: C:\Users\u7101.MAIN3995\AppData\Local\Temp\broker_integration_44f7f5b4a24b4c3fa401ee79ed4e08bd.db
+info: Broker.Services.ToolSpecRegistry[0]
+      Tool spec registry loaded 25 tool specs from D:\Bricks4Agent\packages\csharp\broker\tool-specs
+info: Broker.Services.ToolSpecCapabilitySyncService[0]
+      Tool-spec capability sync complete: inserted=22, updated=0, removed=0, skipped=0
+info: Broker.Services.GenerationDeliveryService[0]
+      System scaffold mode is Legacy and no governed generation run is open; the generation watchdog is idle.
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Testing
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\Bricks4Agent\packages\csharp\broker
+warn: Broker.Services.LineApprovalNotifier[0]
+      Approval apr_01A1EDFFA7E8_2C353828369DF4C0: no public URL or token; skipped LINE notify.
+info: Broker.Services.Atomic.HighLevelAtomicTaskChainGate[0]
+      Atomic high-level gate chain=atchain_01A1EDFFA792_1203AA1D11B9F785 task=task_01A1EDFFA7A7_7A99E8C0C9A9A1BC plan=plan_01A1EDFFA7B0_C1F54456D42CC003 state=Completed
+info: Broker.Services.HighLevelCoordinator[0]
+      High-level confirmed through atomic boundary: intent=xint_01A1EDFFA77B_4FA56E5F4496FA0F chain=atchain_01A1EDFFA792_1203AA1D11B9F785 task=task_01A1EDFFA7A7_7A99E8C0C9A9A1BC plan=plan_01A1EDFFA7B0_C1F54456D42CC003 type=system_scaffold state=Completed
+warn: Broker.Services.LineApprovalNotifier[0]
+      Approval apr_01A1EDFFA96C_C971A5FE7EAB96B7: no public URL or token; skipped LINE notify.
+info: Broker.Services.Atomic.HighLevelAtomicTaskChainGate[0]
+      Atomic high-level gate chain=atchain_01A1EDFFA94A_6D82AF5E01F97048 task=task_01A1EDFFA94F_E670F68C2F1611FE plan=plan_01A1EDFFA954_DD68C51C51CF04ED state=Completed
+info: Broker.Services.HighLevelCoordinator[0]
+      High-level confirmed through atomic boundary: intent=xint_01A1EDFFA949_89038416811CBE75 chain=atchain_01A1EDFFA94A_6D82AF5E01F97048 task=task_01A1EDFFA94F_E670F68C2F1611FE plan=plan_01A1EDFFA954_DD68C51C51CF04ED type=system_scaffold state=Completed
+warn: Broker.Services.LineApprovalNotifier[0]
+      Approval apr_01A1EDFFA9EB_87934C96EF6DE5CB: no public URL or token; skipped LINE notify.
+info: Broker.Services.Atomic.HighLevelAtomicTaskChainGate[0]
+      Atomic high-level gate chain=atchain_01A1EDFFA9D1_E50751D347C730EE task=task_01A1EDFFA9D4_0C595F67C5635B3F plan=plan_01A1EDFFA9D7_1DF5A130ED5C7EB9 state=Completed
+info: Broker.Services.HighLevelCoordinator[0]
+      High-level confirmed through atomic boundary: intent=xint_01A1EDFFA9D0_D780B87D5A96CC5D chain=atchain_01A1EDFFA9D1_E50751D347C730EE task=task_01A1EDFFA9D4_0C595F67C5635B3F plan=plan_01A1EDFFA9D7_1DF5A130ED5C7EB9 type=system_scaffold state=Completed
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+[xUnit.net 00:00:02.40]   Finished:    Integration.Tests
+  已通過 Integration.Tests.Api.ProjectInterviewGateTests.PortalReplies_DoNotExposeHostPaths [1 s]
+  已通過 Integration.Tests.Api.ProjectInterviewGateTests.HighLevelReplies_DoNotExposeHostPaths [398 ms]
+
+測試回合成功。
+測試數總計: 2
+     通過: 2
+ 時間總計: 2.9258 秒

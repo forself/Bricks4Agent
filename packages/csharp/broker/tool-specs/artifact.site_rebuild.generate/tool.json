@@ -5,7 +5,12 @@
   "kind": "generator",
   "status": "beta",
   "version": "2026-07-01",
-  "tags": ["artifact", "site-rebuild", "high-level", "line"],
+  "tags": [
+    "artifact",
+    "site-rebuild",
+    "high-level",
+    "line"
+  ],
   "capability_template": {
     "action_type": "write",
     "resource_type": "website_package",
@@ -13,7 +18,10 @@
     "approval_policy": "require_approval",
     "ttl_seconds": 3600,
     "audit_level": "full",
-    "quota": { "max_calls": 5, "per_window_seconds": 3600 }
+    "quota": {
+      "max_calls": 5,
+      "per_window_seconds": 3600
+    }
   },
   "capability_bindings": [
     {
@@ -25,19 +33,20 @@
   "input_schema": {
     "type": "object",
     "properties": {
-      "route": { "type": "string", "const": "artifact_site_rebuild_generate" },
-      "tool_name": { "type": "string", "const": "artifact_site_rebuild_generate" },
-      "args": {
-        "type": "object",
-        "properties": {
-          "related_task_id": { "type": "string" },
-          "draft": { "type": "object" },
-          "profile": { "type": "object" }
-        },
-        "required": ["draft", "profile"]
+      "related_task_id": {
+        "type": "string"
+      },
+      "draft": {
+        "type": "object"
+      },
+      "profile": {
+        "type": "object"
       }
     },
-    "required": ["args"]
+    "required": [
+      "draft",
+      "profile"
+    ]
   },
   "execution_rules": {
     "draft_task_type": "site_rebuild",

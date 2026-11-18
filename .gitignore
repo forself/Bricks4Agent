@@ -60,6 +60,7 @@ tools/*.png
 # Local tool/runtime state
 .dotnet/
 .run/
+.playwright-cli/
 .test-output/
 tools/presale-studio/.local-library/
 tools/presale-studio/manual-render/

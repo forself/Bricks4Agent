@@ -373,18 +373,22 @@ public sealed class ToolSpecFile
     public ToolCapabilityTemplateFile? CapabilityTemplate { get; set; }
 
     [JsonPropertyName("input_schema")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public JsonElement InputSchema { get; set; }
 
     [JsonPropertyName("output_schema")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public JsonElement OutputSchema { get; set; }
 
     [JsonPropertyName("source_policy")]
     public ToolSourcePolicyFile? SourcePolicy { get; set; }
 
     [JsonPropertyName("execution_rules")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public JsonElement ExecutionRules { get; set; }
 
     [JsonPropertyName("response_contract")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public JsonElement ResponseContract { get; set; }
 
     [JsonPropertyName("browser_profile")]
@@ -439,6 +443,7 @@ public sealed class ToolCapabilityTemplateFile
     public string AuditLevel { get; set; } = "summary";
 
     [JsonPropertyName("quota")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public JsonElement Quota { get; set; }
 }
 
@@ -530,9 +535,13 @@ public sealed class ToolSpecDocument
     public string Version { get; set; } = string.Empty;
     public string[] Tags { get; set; } = Array.Empty<string>();
     public string[] Sources { get; set; } = Array.Empty<string>();
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public JsonElement InputSchema { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public JsonElement OutputSchema { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public JsonElement ExecutionRules { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public JsonElement ResponseContract { get; set; }
     public BrowserToolProfileFile? BrowserProfile { get; set; }
     public BrowserSessionPolicyFile? BrowserSessionPolicy { get; set; }
@@ -555,9 +564,13 @@ public sealed class ToolSpecView
     public string Version { get; set; } = string.Empty;
     public string[] Tags { get; set; } = Array.Empty<string>();
     public string[] Sources { get; set; } = Array.Empty<string>();
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public JsonElement InputSchema { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public JsonElement OutputSchema { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public JsonElement ExecutionRules { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public JsonElement ResponseContract { get; set; }
     public BrowserToolProfileView? BrowserProfile { get; set; }
     public BrowserSessionPolicyView? BrowserSessionPolicy { get; set; }

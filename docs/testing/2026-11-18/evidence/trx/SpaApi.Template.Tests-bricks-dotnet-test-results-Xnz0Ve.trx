@@ -1,0 +1,328 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="3be94fee-73f4-43c2-b265-833f46e28c89" name="u7101@MAIN3995 2026-11-18 17:42:12" runUser="MAIN3995\u7101" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-11-18T17:42:12.9297960+08:00" queuing="2026-11-18T17:42:12.9297962+08:00" start="2026-11-18T17:42:12.0929851+08:00" finish="2026-11-18T17:42:13.6424671+08:00" />
+  <TestSettings name="default" id="45f3b869-6f40-4f7f-9783-b2772c18b5cb">
+    <Deployment runDeploymentRoot="u7101_MAIN3995_2026-11-18_17_42_12" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="d6f0ef65-06ce-4ce4-9f7b-838268013a61" testId="48bb56f7-436c-800b-27ae-6c5e79b47259" testName="SpaApi.Template.Tests.CommerceApiTests.Member_can_register_login_place_order_and_see_history" computerName="MAIN3995" duration="00:00:00.1427405" startTime="2026-11-18T17:42:13.5605645+08:00" endTime="2026-11-18T17:42:13.5605646+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d6f0ef65-06ce-4ce4-9f7b-838268013a61" />
+    <UnitTestResult executionId="c1486f16-c500-4c5f-9947-ba45f751bf65" testId="44e8c38b-ad71-aaed-4ff8-e824ee5d8274" testName="SpaApi.Template.Tests.DbInitializerTests.Seeds_products_using_category_lookup_instead_of_fixed_ids" computerName="MAIN3995" duration="00:00:00.0494664" startTime="2026-11-18T17:42:12.8122307+08:00" endTime="2026-11-18T17:42:12.8122308+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c1486f16-c500-4c5f-9947-ba45f751bf65" />
+    <UnitTestResult executionId="6ac3466f-4fd3-4893-9b1a-39d07ca4e3c2" testId="6ea823c7-24b6-a0aa-f3eb-9b8089d6bcb8" testName="SpaApi.Template.Tests.PasswordHashCompatibilityTests.Newly_created_hashes_keep_the_existing_storage_format" computerName="MAIN3995" duration="00:00:00.0289311" startTime="2026-11-18T17:42:12.7510223+08:00" endTime="2026-11-18T17:42:12.7510224+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6ac3466f-4fd3-4893-9b1a-39d07ca4e3c2" />
+    <UnitTestResult executionId="f279fdc6-da6e-45ac-b6ed-673d346ea41f" testId="c6dbd75d-be45-03a6-5da3-d79f4da324e3" testName="SpaApi.Template.Tests.DefinitionBackendMaterializerTests.Throws_for_authenticated_tier_without_required_authentication" computerName="MAIN3995" duration="00:00:00.0009982" startTime="2026-11-18T17:42:12.7582005+08:00" endTime="2026-11-18T17:42:12.7582005+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f279fdc6-da6e-45ac-b6ed-673d346ea41f" />
+    <UnitTestResult executionId="c2296fd8-b9e8-4863-ab63-be6c7d58ded6" testId="f4b8455b-4128-114a-edf5-99a17577f48b" testName="SpaApi.Template.Tests.PasswordHashCompatibilityTests.Password_verifier_accepts_hashes_created_before_the_dotnet10_migration" computerName="MAIN3995" duration="00:00:00.0306049" startTime="2026-11-18T17:42:12.7225285+08:00" endTime="2026-11-18T17:42:12.7225744+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c2296fd8-b9e8-4863-ab63-be6c7d58ded6" />
+    <UnitTestResult executionId="665fbbb3-4602-4986-b94a-035339fdef79" testId="9ea45532-3e9e-e581-72f2-60a70bd25658" testName="SpaApi.Template.Tests.JsonCrudKernelTests.Database_reflection_rejects_wrong_mapping_and_json_cannot_write_unmapped_fields" computerName="MAIN3995" duration="00:00:00.1867773" startTime="2026-11-18T17:42:12.8742367+08:00" endTime="2026-11-18T17:42:12.8742372+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="665fbbb3-4602-4986-b94a-035339fdef79" />
+    <UnitTestResult executionId="b8825bd1-36ea-479a-a40f-2c0c40107072" testId="10bc632e-b9a4-1715-674d-c41629ef6477" testName="SpaApi.Template.Tests.JsonCrudKernelTests.Reviewed_mapping_and_scope_control_every_crud_operation" computerName="MAIN3995" duration="00:00:00.0240264" startTime="2026-11-18T17:42:12.9033273+08:00" endTime="2026-11-18T17:42:12.9033274+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b8825bd1-36ea-479a-a40f-2c0c40107072" />
+    <UnitTestResult executionId="e4b306a4-921c-4f17-b2dd-65d3aea4fdf8" testId="06685a3c-b80c-a6db-9496-b7ba3c4ed521" testName="SpaApi.Template.Tests.CommerceApiTests.Admin_can_create_update_and_delete_products" computerName="MAIN3995" duration="00:00:00.5948020" startTime="2026-11-18T17:42:13.2859554+08:00" endTime="2026-11-18T17:42:13.2859556+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e4b306a4-921c-4f17-b2dd-65d3aea4fdf8" />
+    <UnitTestResult executionId="a358d9d3-b6b6-42a3-ad0a-5b1a7748ec6b" testId="a7c40703-bc27-8d96-f077-c797fd876faa" testName="SpaApi.Template.Tests.CommerceApiTests.Shop_categories_endpoint_returns_seeded_categories" computerName="MAIN3995" duration="00:00:00.1291354" startTime="2026-11-18T17:42:13.4172345+08:00" endTime="2026-11-18T17:42:13.4172349+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a358d9d3-b6b6-42a3-ad0a-5b1a7748ec6b" />
+    <UnitTestResult executionId="2310a3f2-f6f6-4395-a082-a477122c9d67" testId="cf8e4924-95ef-85d3-de48-3f829e098808" testName="SpaApi.Template.Tests.DbInitializerTests.Does_not_seed_commerce_catalog_when_sample_flags_are_disabled" computerName="MAIN3995" duration="00:00:00.0750763" startTime="2026-11-18T17:42:12.7626734+08:00" endTime="2026-11-18T17:42:12.7626735+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2310a3f2-f6f6-4395-a082-a477122c9d67" />
+    <UnitTestResult executionId="a1eb0a6b-c50c-4958-bdfc-3ed6b8e2e1b8" testId="8a77ebd8-8cbc-8092-2802-80acb4c51d33" testName="SpaApi.Template.Tests.DefinitionBackendMaterializerTests.Materializes_N2_baseline_with_security_and_authentication" computerName="MAIN3995" duration="00:00:00.0048946" startTime="2026-11-18T17:42:12.7571466+08:00" endTime="2026-11-18T17:42:12.7571466+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a1eb0a6b-c50c-4958-bdfc-3ed6b8e2e1b8" />
+    <UnitTestResult executionId="14bd95eb-285d-4a33-9bfb-bbaedc6ae981" testId="7f8fd1d0-3ccb-f8b9-be68-fd14af573c53" testName="SpaApi.Template.Tests.JsonCrudKernelTests.Only_user_filters_are_ignored_when_interview_enabled_tolerance" computerName="MAIN3995" duration="00:00:00.0029101" startTime="2026-11-18T17:42:12.9035368+08:00" endTime="2026-11-18T17:42:12.9035368+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="14bd95eb-285d-4a33-9bfb-bbaedc6ae981" />
+    <UnitTestResult executionId="321ed5a5-bee9-480a-a654-6b89d8986b7b" testId="5da540f5-1576-539f-d6c0-a7b386f7f763" testName="SpaApi.Template.Tests.DefinitionBackendMaterializerTests.Throws_for_unsupported_tier" computerName="MAIN3995" duration="00:00:00.0646723" startTime="2026-11-18T17:42:12.7521976+08:00" endTime="2026-11-18T17:42:12.7521977+08:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="321ed5a5-bee9-480a-a654-6b89d8986b7b" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="SpaApi.Template.Tests.PasswordHashCompatibilityTests.Password_verifier_accepts_hashes_created_before_the_dotnet10_migration" storage="d:\bricks4agent\templates\spa\backend.tests\bin\release\net10.0\spaapi.template.tests.dll" id="f4b8455b-4128-114a-edf5-99a17577f48b">
+      <Execution id="c2296fd8-b9e8-4863-ab63-be6c7d58ded6" />
+      <TestMethod codeBase="D:\Bricks4Agent\templates\spa\backend.Tests\bin\Release\net10.0\SpaApi.Template.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SpaApi.Template.Tests.PasswordHashCompatibilityTests" name="Password_verifier_accepts_hashes_created_before_the_dotnet10_migration" />
+    </UnitTest>
+    <UnitTest name="SpaApi.Template.Tests.DefinitionBackendMaterializerTests.Throws_for_unsupported_tier" storage="d:\bricks4agent\templates\spa\backend.tests\bin\release\net10.0\spaapi.template.tests.dll" id="5da540f5-1576-539f-d6c0-a7b386f7f763">
+      <Execution id="321ed5a5-bee9-480a-a654-6b89d8986b7b" />
+      <TestMethod codeBase="D:\Bricks4Agent\templates\spa\backend.Tests\bin\Release\net10.0\SpaApi.Template.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SpaApi.Template.Tests.DefinitionBackendMaterializerTests" name="Throws_for_unsupported_tier" />
+    </UnitTest>
+    <UnitTest name="SpaApi.Template.Tests.DefinitionBackendMaterializerTests.Throws_for_authenticated_tier_without_required_authentication" storage="d:\bricks4agent\templates\spa\backend.tests\bin\release\net10.0\spaapi.template.tests.dll" id="c6dbd75d-be45-03a6-5da3-d79f4da324e3">
+      <Execution id="f279fdc6-da6e-45ac-b6ed-673d346ea41f" />
+      <TestMethod codeBase="D:\Bricks4Agent\templates\spa\backend.Tests\bin\Release\net10.0\SpaApi.Template.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SpaApi.Template.Tests.DefinitionBackendMaterializerTests" name="Throws_for_authenticated_tier_without_required_authentication" />
+    </UnitTest>
+    <UnitTest name="SpaApi.Template.Tests.JsonCrudKernelTests.Reviewed_mapping_and_scope_control_every_crud_operation" storage="d:\bricks4agent\templates\spa\backend.tests\bin\release\net10.0\spaapi.template.tests.dll" id="10bc632e-b9a4-1715-674d-c41629ef6477">
+      <Execution id="b8825bd1-36ea-479a-a40f-2c0c40107072" />
+      <TestMethod codeBase="D:\Bricks4Agent\templates\spa\backend.Tests\bin\Release\net10.0\SpaApi.Template.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SpaApi.Template.Tests.JsonCrudKernelTests" name="Reviewed_mapping_and_scope_control_every_crud_operation" />
+    </UnitTest>
+    <UnitTest name="SpaApi.Template.Tests.CommerceApiTests.Member_can_register_login_place_order_and_see_history" storage="d:\bricks4agent\templates\spa\backend.tests\bin\release\net10.0\spaapi.template.tests.dll" id="48bb56f7-436c-800b-27ae-6c5e79b47259">
+      <Execution id="d6f0ef65-06ce-4ce4-9f7b-838268013a61" />
+      <TestMethod codeBase="D:\Bricks4Agent\templates\spa\backend.Tests\bin\Release\net10.0\SpaApi.Template.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SpaApi.Template.Tests.CommerceApiTests" name="Member_can_register_login_place_order_and_see_history" />
+    </UnitTest>
+    <UnitTest name="SpaApi.Template.Tests.DbInitializerTests.Does_not_seed_commerce_catalog_when_sample_flags_are_disabled" storage="d:\bricks4agent\templates\spa\backend.tests\bin\release\net10.0\spaapi.template.tests.dll" id="cf8e4924-95ef-85d3-de48-3f829e098808">
+      <Execution id="2310a3f2-f6f6-4395-a082-a477122c9d67" />
+      <TestMethod codeBase="D:\Bricks4Agent\templates\spa\backend.Tests\bin\Release\net10.0\SpaApi.Template.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SpaApi.Template.Tests.DbInitializerTests" name="Does_not_seed_commerce_catalog_when_sample_flags_are_disabled" />
+    </UnitTest>
+    <UnitTest name="SpaApi.Template.Tests.DbInitializerTests.Seeds_products_using_category_lookup_instead_of_fixed_ids" storage="d:\bricks4agent\templates\spa\backend.tests\bin\release\net10.0\spaapi.template.tests.dll" id="44e8c38b-ad71-aaed-4ff8-e824ee5d8274">
+      <Execution id="c1486f16-c500-4c5f-9947-ba45f751bf65" />
+      <TestMethod codeBase="D:\Bricks4Agent\templates\spa\backend.Tests\bin\Release\net10.0\SpaApi.Template.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SpaApi.Template.Tests.DbInitializerTests" name="Seeds_products_using_category_lookup_instead_of_fixed_ids" />
+    </UnitTest>
+    <UnitTest name="SpaApi.Template.Tests.CommerceApiTests.Shop_categories_endpoint_returns_seeded_categories" storage="d:\bricks4agent\templates\spa\backend.tests\bin\release\net10.0\spaapi.template.tests.dll" id="a7c40703-bc27-8d96-f077-c797fd876faa">
+      <Execution id="a358d9d3-b6b6-42a3-ad0a-5b1a7748ec6b" />
+      <TestMethod codeBase="D:\Bricks4Agent\templates\spa\backend.Tests\bin\Release\net10.0\SpaApi.Template.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SpaApi.Template.Tests.CommerceApiTests" name="Shop_categories_endpoint_returns_seeded_categories" />
+    </UnitTest>
+    <UnitTest name="SpaApi.Template.Tests.CommerceApiTests.Admin_can_create_update_and_delete_products" storage="d:\bricks4agent\templates\spa\backend.tests\bin\release\net10.0\spaapi.template.tests.dll" id="06685a3c-b80c-a6db-9496-b7ba3c4ed521">
+      <Execution id="e4b306a4-921c-4f17-b2dd-65d3aea4fdf8" />
+      <TestMethod codeBase="D:\Bricks4Agent\templates\spa\backend.Tests\bin\Release\net10.0\SpaApi.Template.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SpaApi.Template.Tests.CommerceApiTests" name="Admin_can_create_update_and_delete_products" />
+    </UnitTest>
+    <UnitTest name="SpaApi.Template.Tests.JsonCrudKernelTests.Only_user_filters_are_ignored_when_interview_enabled_tolerance" storage="d:\bricks4agent\templates\spa\backend.tests\bin\release\net10.0\spaapi.template.tests.dll" id="7f8fd1d0-3ccb-f8b9-be68-fd14af573c53">
+      <Execution id="14bd95eb-285d-4a33-9bfb-bbaedc6ae981" />
+      <TestMethod codeBase="D:\Bricks4Agent\templates\spa\backend.Tests\bin\Release\net10.0\SpaApi.Template.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SpaApi.Template.Tests.JsonCrudKernelTests" name="Only_user_filters_are_ignored_when_interview_enabled_tolerance" />
+    </UnitTest>
+    <UnitTest name="SpaApi.Template.Tests.JsonCrudKernelTests.Database_reflection_rejects_wrong_mapping_and_json_cannot_write_unmapped_fields" storage="d:\bricks4agent\templates\spa\backend.tests\bin\release\net10.0\spaapi.template.tests.dll" id="9ea45532-3e9e-e581-72f2-60a70bd25658">
+      <Execution id="665fbbb3-4602-4986-b94a-035339fdef79" />
+      <TestMethod codeBase="D:\Bricks4Agent\templates\spa\backend.Tests\bin\Release\net10.0\SpaApi.Template.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SpaApi.Template.Tests.JsonCrudKernelTests" name="Database_reflection_rejects_wrong_mapping_and_json_cannot_write_unmapped_fields" />
+    </UnitTest>
+    <UnitTest name="SpaApi.Template.Tests.DefinitionBackendMaterializerTests.Materializes_N2_baseline_with_security_and_authentication" storage="d:\bricks4agent\templates\spa\backend.tests\bin\release\net10.0\spaapi.template.tests.dll" id="8a77ebd8-8cbc-8092-2802-80acb4c51d33">
+      <Execution id="a1eb0a6b-c50c-4958-bdfc-3ed6b8e2e1b8" />
+      <TestMethod codeBase="D:\Bricks4Agent\templates\spa\backend.Tests\bin\Release\net10.0\SpaApi.Template.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SpaApi.Template.Tests.DefinitionBackendMaterializerTests" name="Materializes_N2_baseline_with_security_and_authentication" />
+    </UnitTest>
+    <UnitTest name="SpaApi.Template.Tests.PasswordHashCompatibilityTests.Newly_created_hashes_keep_the_existing_storage_format" storage="d:\bricks4agent\templates\spa\backend.tests\bin\release\net10.0\spaapi.template.tests.dll" id="6ea823c7-24b6-a0aa-f3eb-9b8089d6bcb8">
+      <Execution id="6ac3466f-4fd3-4893-9b1a-39d07ca4e3c2" />
+      <TestMethod codeBase="D:\Bricks4Agent\templates\spa\backend.Tests\bin\Release\net10.0\SpaApi.Template.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="SpaApi.Template.Tests.PasswordHashCompatibilityTests" name="Newly_created_hashes_keep_the_existing_storage_format" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="48bb56f7-436c-800b-27ae-6c5e79b47259" executionId="d6f0ef65-06ce-4ce4-9f7b-838268013a61" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="44e8c38b-ad71-aaed-4ff8-e824ee5d8274" executionId="c1486f16-c500-4c5f-9947-ba45f751bf65" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="6ea823c7-24b6-a0aa-f3eb-9b8089d6bcb8" executionId="6ac3466f-4fd3-4893-9b1a-39d07ca4e3c2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c6dbd75d-be45-03a6-5da3-d79f4da324e3" executionId="f279fdc6-da6e-45ac-b6ed-673d346ea41f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f4b8455b-4128-114a-edf5-99a17577f48b" executionId="c2296fd8-b9e8-4863-ab63-be6c7d58ded6" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9ea45532-3e9e-e581-72f2-60a70bd25658" executionId="665fbbb3-4602-4986-b94a-035339fdef79" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="10bc632e-b9a4-1715-674d-c41629ef6477" executionId="b8825bd1-36ea-479a-a40f-2c0c40107072" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="06685a3c-b80c-a6db-9496-b7ba3c4ed521" executionId="e4b306a4-921c-4f17-b2dd-65d3aea4fdf8" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a7c40703-bc27-8d96-f077-c797fd876faa" executionId="a358d9d3-b6b6-42a3-ad0a-5b1a7748ec6b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="cf8e4924-95ef-85d3-de48-3f829e098808" executionId="2310a3f2-f6f6-4395-a082-a477122c9d67" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="8a77ebd8-8cbc-8092-2802-80acb4c51d33" executionId="a1eb0a6b-c50c-4958-bdfc-3ed6b8e2e1b8" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7f8fd1d0-3ccb-f8b9-be68-fd14af573c53" executionId="14bd95eb-285d-4a33-9bfb-bbaedc6ae981" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5da540f5-1576-539f-d6c0-a7b386f7f763" executionId="321ed5a5-bee9-480a-a654-6b89d8986b7b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="不在清單中的結果" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="所有載入的結果" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="13" executed="13" passed="13" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 10.0.8)&#xD;
+[xUnit.net 00:00:00.08]   Discovering: SpaApi.Template.Tests&#xD;
+[xUnit.net 00:00:00.12]   Discovered:  SpaApi.Template.Tests&#xD;
+[xUnit.net 00:00:00.12]   Starting:    SpaApi.Template.Tests&#xD;
+warn: SpaApi[0]&#xD;
+      Jwt:Key is not configured. A transient development-only signing key was generated for this process; all issued tokens become invalid when the process restarts. Configure Jwt:Key for anything but local development.&#xD;
+dbug: Microsoft.Extensions.Hosting.Internal.Host[1]&#xD;
+      Hosting starting&#xD;
+info: Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager[63]&#xD;
+      User profile is available. Using 'C:\Users\u7101.MAIN3995\AppData\Local\ASP.NET\DataProtection-Keys' as key repository and Windows DPAPI to encrypt keys at rest.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application started. Press Ctrl+C to shut down.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Hosting environment: Development&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Content root path: D:\Bricks4Agent\templates\spa\backend&#xD;
+dbug: Microsoft.Extensions.Hosting.Internal.Host[2]&#xD;
+      Hosting started&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 POST http://localhost/api/auth/login - application/json;+charset=utf-8 56&#xD;
+warn: Microsoft.AspNetCore.HttpsPolicy.HttpsRedirectionMiddleware[3]&#xD;
+      Failed to determine the https port for redirect.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: POST /api/auth/login'&#xD;
+info: Microsoft.AspNetCore.Http.Result.OkObjectResult[1]&#xD;
+      Setting HTTP status code 200.&#xD;
+info: Microsoft.AspNetCore.Http.Result.OkObjectResult[3]&#xD;
+      Writing value of type 'LoginResult' as Json.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: POST /api/auth/login'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 POST http://localhost/api/auth/login - 200 - application/json;+charset=utf-8 113.9949ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 POST http://localhost/api/admin/products - application/json;+charset=utf-8 127&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: POST /api/admin/products'&#xD;
+info: Microsoft.AspNetCore.Http.Result.CreatedResult[1]&#xD;
+      Setting HTTP status code 201.&#xD;
+info: Microsoft.AspNetCore.Http.Result.CreatedResult[3]&#xD;
+      Writing value of type 'ProductResponse' as Json.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: POST /api/admin/products'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 POST http://localhost/api/admin/products - 201 - application/json;+charset=utf-8 46.9563ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 PUT http://localhost/api/admin/products/3 - application/json;+charset=utf-8 55&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: PUT /api/admin/products/{id:int}'&#xD;
+info: Microsoft.AspNetCore.Http.Result.OkObjectResult[1]&#xD;
+      Setting HTTP status code 200.&#xD;
+info: Microsoft.AspNetCore.Http.Result.OkObjectResult[3]&#xD;
+      Writing value of type 'ProductResponse' as Json.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: PUT /api/admin/products/{id:int}'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 PUT http://localhost/api/admin/products/3 - 200 - application/json;+charset=utf-8 8.6446ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 GET http://localhost/api/admin/products - - -&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: GET /api/admin/products'&#xD;
+info: Microsoft.AspNetCore.Http.Result.OkObjectResult[1]&#xD;
+      Setting HTTP status code 200.&#xD;
+info: Microsoft.AspNetCore.Http.Result.OkObjectResult[3]&#xD;
+      Writing value of type 'List`1' as Json.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: GET /api/admin/products'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 GET http://localhost/api/admin/products - 200 - application/json;+charset=utf-8 1.7218ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 DELETE http://localhost/api/admin/products/3 - - -&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: DELETE /api/admin/products/{id:int}'&#xD;
+info: Microsoft.AspNetCore.Http.Result.OkObjectResult[1]&#xD;
+      Setting HTTP status code 200.&#xD;
+info: Microsoft.AspNetCore.Http.Result.OkObjectResult[3]&#xD;
+      Writing value of type '&lt;&gt;f__AnonymousType9`2' as Json.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: DELETE /api/admin/products/{id:int}'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 DELETE http://localhost/api/admin/products/3 - 200 - application/json;+charset=utf-8 2.5481ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 GET http://localhost/api/admin/products/3 - - -&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: GET /api/admin/products/{id:int}'&#xD;
+info: Microsoft.AspNetCore.Http.Result.NotFoundObjectResult[1]&#xD;
+      Setting HTTP status code 404.&#xD;
+info: Microsoft.AspNetCore.Http.Result.NotFoundObjectResult[3]&#xD;
+      Writing value of type '&lt;&gt;f__AnonymousType7`1' as Json.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: GET /api/admin/products/{id:int}'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 GET http://localhost/api/admin/products/3 - 404 - application/json;+charset=utf-8 1.0880ms&#xD;
+dbug: Microsoft.Extensions.Hosting.Internal.Host[3]&#xD;
+      Hosting stopping&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application is shutting down...&#xD;
+dbug: Microsoft.Extensions.Hosting.Internal.Host[3]&#xD;
+      Hosting stopping&#xD;
+dbug: Microsoft.Extensions.Hosting.Internal.Host[4]&#xD;
+      Hosting stopped&#xD;
+dbug: Microsoft.Extensions.Hosting.Internal.Host[4]&#xD;
+      Hosting stopped&#xD;
+warn: SpaApi[0]&#xD;
+      Jwt:Key is not configured. A transient development-only signing key was generated for this process; all issued tokens become invalid when the process restarts. Configure Jwt:Key for anything but local development.&#xD;
+dbug: Microsoft.Extensions.Hosting.Internal.Host[1]&#xD;
+      Hosting starting&#xD;
+info: Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager[63]&#xD;
+      User profile is available. Using 'C:\Users\u7101.MAIN3995\AppData\Local\ASP.NET\DataProtection-Keys' as key repository and Windows DPAPI to encrypt keys at rest.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application started. Press Ctrl+C to shut down.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Hosting environment: Development&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Content root path: D:\Bricks4Agent\templates\spa\backend&#xD;
+dbug: Microsoft.Extensions.Hosting.Internal.Host[2]&#xD;
+      Hosting started&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 GET http://localhost/api/shop/categories - - -&#xD;
+warn: Microsoft.AspNetCore.HttpsPolicy.HttpsRedirectionMiddleware[3]&#xD;
+      Failed to determine the https port for redirect.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: GET /api/shop/categories'&#xD;
+info: Microsoft.AspNetCore.Http.Result.OkObjectResult[1]&#xD;
+      Setting HTTP status code 200.&#xD;
+info: Microsoft.AspNetCore.Http.Result.OkObjectResult[3]&#xD;
+      Writing value of type 'List`1' as Json.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: GET /api/shop/categories'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 GET http://localhost/api/shop/categories - 200 - application/json;+charset=utf-8 35.2414ms&#xD;
+dbug: Microsoft.Extensions.Hosting.Internal.Host[3]&#xD;
+      Hosting stopping&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application is shutting down...&#xD;
+dbug: Microsoft.Extensions.Hosting.Internal.Host[3]&#xD;
+      Hosting stopping&#xD;
+dbug: Microsoft.Extensions.Hosting.Internal.Host[4]&#xD;
+      Hosting stopped&#xD;
+dbug: Microsoft.Extensions.Hosting.Internal.Host[4]&#xD;
+      Hosting stopped&#xD;
+warn: SpaApi[0]&#xD;
+      Jwt:Key is not configured. A transient development-only signing key was generated for this process; all issued tokens become invalid when the process restarts. Configure Jwt:Key for anything but local development.&#xD;
+dbug: Microsoft.Extensions.Hosting.Internal.Host[1]&#xD;
+      Hosting starting&#xD;
+info: Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager[63]&#xD;
+      User profile is available. Using 'C:\Users\u7101.MAIN3995\AppData\Local\ASP.NET\DataProtection-Keys' as key repository and Windows DPAPI to encrypt keys at rest.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application started. Press Ctrl+C to shut down.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Hosting environment: Development&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Content root path: D:\Bricks4Agent\templates\spa\backend&#xD;
+dbug: Microsoft.Extensions.Hosting.Internal.Host[2]&#xD;
+      Hosting started&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 POST http://localhost/api/auth/register - application/json;+charset=utf-8 78&#xD;
+warn: Microsoft.AspNetCore.HttpsPolicy.HttpsRedirectionMiddleware[3]&#xD;
+      Failed to determine the https port for redirect.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: POST /api/auth/register'&#xD;
+info: Microsoft.AspNetCore.Http.Result.CreatedResult[1]&#xD;
+      Setting HTTP status code 201.&#xD;
+info: Microsoft.AspNetCore.Http.Result.CreatedResult[3]&#xD;
+      Writing value of type 'RegisterResult' as Json.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: POST /api/auth/register'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 POST http://localhost/api/auth/register - 201 - application/json;+charset=utf-8 36.4643ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 POST http://localhost/api/auth/login - application/json;+charset=utf-8 58&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: POST /api/auth/login'&#xD;
+info: Microsoft.AspNetCore.Http.Result.OkObjectResult[1]&#xD;
+      Setting HTTP status code 200.&#xD;
+info: Microsoft.AspNetCore.Http.Result.OkObjectResult[3]&#xD;
+      Writing value of type 'LoginResult' as Json.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: POST /api/auth/login'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 POST http://localhost/api/auth/login - 200 - application/json;+charset=utf-8 14.7831ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 GET http://localhost/api/shop/products - - -&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: GET /api/shop/products'&#xD;
+info: Microsoft.AspNetCore.Http.Result.OkObjectResult[1]&#xD;
+      Setting HTTP status code 200.&#xD;
+info: Microsoft.AspNetCore.Http.Result.OkObjectResult[3]&#xD;
+      Writing value of type 'List`1' as Json.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: GET /api/shop/products'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 GET http://localhost/api/shop/products - 200 - application/json;+charset=utf-8 2.5748ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 POST http://localhost/api/shop/orders - application/json;+charset=utf-8 101&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: POST /api/shop/orders'&#xD;
+info: Microsoft.AspNetCore.Http.Result.CreatedResult[1]&#xD;
+      Setting HTTP status code 201.&#xD;
+info: Microsoft.AspNetCore.Http.Result.CreatedResult[3]&#xD;
+      Writing value of type 'OrderResponse' as Json.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: POST /api/shop/orders'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 POST http://localhost/api/shop/orders - 201 - application/json;+charset=utf-8 12.9890ms&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]&#xD;
+      Request starting HTTP/1.1 GET http://localhost/api/shop/orders - - -&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]&#xD;
+      Executing endpoint 'HTTP: GET /api/shop/orders'&#xD;
+info: Microsoft.AspNetCore.Http.Result.OkObjectResult[1]&#xD;
+      Setting HTTP status code 200.&#xD;
+info: Microsoft.AspNetCore.Http.Result.OkObjectResult[3]&#xD;
+      Writing value of type 'List`1' as Json.&#xD;
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]&#xD;
+      Executed endpoint 'HTTP: GET /api/shop/orders'&#xD;
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]&#xD;
+      Request finished HTTP/1.1 GET http://localhost/api/shop/orders - 200 - application/json;+charset=utf-8 1.7692ms&#xD;
+dbug: Microsoft.Extensions.Hosting.Internal.Host[3]&#xD;
+      Hosting stopping&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application is shutting down...&#xD;
+dbug: Microsoft.Extensions.Hosting.Internal.Host[4]&#xD;
+      Hosting stopped&#xD;
+dbug: Microsoft.Extensions.Hosting.Internal.Host[3]&#xD;
+      Hosting stopping&#xD;
+dbug: Microsoft.Extensions.Hosting.Internal.Host[4]&#xD;
+      Hosting stopped&#xD;
+[xUnit.net 00:00:01.04]   Finished:    SpaApi.Template.Tests&#xD;
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>

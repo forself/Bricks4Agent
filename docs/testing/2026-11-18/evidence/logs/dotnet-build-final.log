@@ -1,0 +1,279 @@
+
+> bricks4agent@1.0.0 test:dotnet10
+> node tools/scripts/verify-dotnet10.mjs --build --configuration Release
+
+.NET 10 project policy passed: 39 net10.0 projects.
+Building packages/csharp/broker-core/BrokerCore.csproj
+
+建置成功。
+    0 個警告
+    0 個錯誤
+
+經過時間 00:00:06.92
+Building packages/csharp/broker/Broker.csproj
+
+建置成功。
+    0 個警告
+    0 個錯誤
+
+經過時間 00:00:14.92
+Building packages/csharp/broker/verify/Broker.Verify.csproj
+
+建置成功。
+    0 個警告
+    0 個錯誤
+
+經過時間 00:00:14.31
+Building packages/csharp/cache-client/CacheClient.csproj
+
+建置成功。
+    0 個警告
+    0 個錯誤
+
+經過時間 00:00:01.30
+Building packages/csharp/cache-protocol/CacheProtocol.csproj
+
+建置成功。
+    0 個警告
+    0 個錯誤
+
+經過時間 00:00:01.06
+Building packages/csharp/cache-server/CacheServer.csproj
+
+建置成功。
+    0 個警告
+    0 個錯誤
+
+經過時間 00:00:04.47
+Building packages/csharp/database/BaseCache/BaseCache.csproj
+
+建置成功。
+    0 個警告
+    0 個錯誤
+
+經過時間 00:00:01.21
+Building packages/csharp/database/BaseOrm/net10/BaseOrm.csproj
+
+建置成功。
+    0 個警告
+    0 個錯誤
+
+經過時間 00:00:01.25
+Building packages/csharp/database/BaseOrm/net10/verify/BaseOrm.Verify.csproj
+
+建置成功。
+    0 個警告
+    0 個錯誤
+
+經過時間 00:00:01.60
+Building packages/csharp/database/BaseOrm/netfx48/BaseOrm.csproj
+
+建置成功。
+    0 個警告
+    0 個錯誤
+
+經過時間 00:00:01.25
+Building packages/csharp/function-pool/FunctionPool.csproj
+
+建置成功。
+    0 個警告
+    0 個錯誤
+
+經過時間 00:00:07.52
+Building packages/csharp/logging/BaseLogger/BaseLogger.csproj
+
+建置成功。
+    0 個警告
+    0 個錯誤
+
+經過時間 00:00:01.09
+Building packages/csharp/rag-service/RagService.csproj
+
+建置成功。
+    0 個警告
+    0 個錯誤
+
+經過時間 00:00:07.45
+Building packages/csharp/reporting/ClosedXmlAdapter/ClosedXmlAdapter.csproj
+
+建置成功。
+    0 個警告
+    0 個錯誤
+
+經過時間 00:00:02.03
+Building packages/csharp/reporting/ExampleHost/ReportingExampleHost.csproj
+
+建置成功。
+    0 個警告
+    0 個錯誤
+
+經過時間 00:00:04.64
+Building packages/csharp/reporting/Reporting.Abstractions.csproj
+
+建置成功。
+    0 個警告
+    0 個錯誤
+
+經過時間 00:00:01.10
+Building packages/csharp/security/AccountLock/AccountLock.csproj
+
+建置成功。
+    0 個警告
+    0 個錯誤
+
+經過時間 00:00:01.28
+Building packages/csharp/security/AuditLog/AuditLog.csproj
+
+建置成功。
+    0 個警告
+    0 個錯誤
+
+經過時間 00:00:01.31
+Building packages/csharp/security/Mfa/Mfa.csproj
+
+建置成功。
+    0 個警告
+    0 個錯誤
+
+經過時間 00:00:01.20
+Building packages/csharp/security/RateLimiting/RateLimiting.csproj
+
+建置成功。
+    0 個警告
+    0 個錯誤
+
+經過時間 00:00:01.12
+Building packages/csharp/tests/broker-tests/Broker.Tests.csproj
+
+建置成功。
+    0 個警告
+    0 個錯誤
+
+經過時間 00:00:15.85
+Building packages/csharp/tests/e2e-bridge/E2eBridge.csproj
+
+建置成功。
+    0 個警告
+    0 個錯誤
+
+經過時間 00:00:07.39
+Building packages/csharp/tests/integration/Integration.Tests.csproj
+
+建置成功。
+    0 個警告
+    0 個錯誤
+
+經過時間 00:00:17.36
+Building packages/csharp/tests/unit/Unit.Tests.csproj
+
+建置成功。
+    0 個警告
+    0 個錯誤
+
+經過時間 00:00:14.99
+Building packages/csharp/worker-sdk/WorkerSdk.csproj
+
+建置成功。
+    0 個警告
+    0 個錯誤
+
+經過時間 00:00:08.23
+Building packages/csharp/workers/browser-worker/BrowserWorker.csproj
+
+建置成功。
+    0 個警告
+    0 個錯誤
+
+經過時間 00:00:11.58
+Building packages/csharp/workers/browser-worker/verify/BrowserWorker.Verify.csproj
+
+建置成功。
+    0 個警告
+    0 個錯誤
+
+經過時間 00:00:10.46
+Building packages/csharp/workers/execution-adapter-worker/ExecutionAdapterWorker.csproj
+
+建置成功。
+    0 個警告
+    0 個錯誤
+
+經過時間 00:00:07.31
+Building packages/csharp/workers/file-worker/FileWorker.csproj
+
+建置成功。
+    0 個警告
+    0 個錯誤
+
+經過時間 00:00:07.35
+Building packages/csharp/workers/generation-worker/GenerationWorker.csproj
+
+建置成功。
+    0 個警告
+    0 個錯誤
+
+經過時間 00:00:07.78
+Building packages/csharp/workers/line-worker/LineWorker.csproj
+
+建置成功。
+    0 個警告
+    0 個錯誤
+
+經過時間 00:00:10.14
+Building packages/csharp/workers/site-crawler-worker/SiteCrawlerWorker.csproj
+
+建置成功。
+    0 個警告
+    0 個錯誤
+
+經過時間 00:00:07.54
+Building packages/csharp/workers/transport-tdx-worker/TransportTdxWorker.csproj
+
+建置成功。
+    0 個警告
+    0 個錯誤
+
+經過時間 00:00:09.93
+Building projects/AgentTest/backend/AgentTest.csproj
+
+建置成功。
+    0 個警告
+    0 個錯誤
+
+經過時間 00:00:01.71
+Building projects/ShopBricks-Gen/backend/ShopBricks.csproj
+
+建置成功。
+    0 個警告
+    0 個錯誤
+
+經過時間 00:00:01.71
+Building templates/spa/backend.Tests/SpaApi.Template.Tests.csproj
+
+建置成功。
+    0 個警告
+    0 個錯誤
+
+經過時間 00:00:05.23
+Building templates/spa/backend/SpaApi.csproj
+
+建置成功。
+    0 個警告
+    0 個錯誤
+
+經過時間 00:00:01.73
+Building tools/spa-generator/backend/spa-generator.csproj
+
+建置成功。
+    0 個警告
+    0 個錯誤
+
+經過時間 00:00:01.98
+Building tools/static-server/StaticServer.csproj
+
+建置成功。
+    0 個警告
+    0 個錯誤
+
+經過時間 00:00:01.40
+.NET 10 build gate passed: 39/39 projects.

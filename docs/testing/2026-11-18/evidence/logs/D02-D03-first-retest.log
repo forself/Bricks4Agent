@@ -1,0 +1,155 @@
+D:\Bricks4Agent\packages\csharp\tests\integration\bin\Release\net10.0\Integration.Tests.dll 的測試回合 (.NETCoreApp,Version=v10.0)
+總共有 1 個測試檔案與指定的模式相符。
+D:\Bricks4Agent\packages\csharp\tests\integration\bin\Release\net10.0\Integration.Tests.dll
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 10.0.8)
+[xUnit.net 00:00:00.09]   Discovering: Integration.Tests
+[xUnit.net 00:00:00.17]   Discovered:  Integration.Tests
+[xUnit.net 00:00:00.17]   Starting:    Integration.Tests
+warn: Program[0]
+      Broker:ScopedToken:Secret is empty or a placeholder; using a random key for this process only (Testing environment). Sessions and tokens issued with it do not survive a restart.
+warn: Program[0]
+      Broker:Encryption:MasterKeyBase64 is empty or a placeholder; using a random key for this process only (Testing environment). Sessions and tokens issued with it do not survive a restart.
+warn: Program[0]
+      Broker:Encryption:EcdhPrivateKeyBase64 is empty or a placeholder; using a random key for this process only (Testing environment). Sessions and tokens issued with it do not survive a restart.
+warn: Program[0]
+      Using auto-generated ECDH key pair. Set Broker:Encryption:EcdhPrivateKeyBase64 in production.
+info: Program[0]
+      Broker public key generated (length=124, prefix=MFkwEwYH...)
+info: Program[0]
+      Embedding service: enabled=False, model=bge-m3
+info: Program[0]
+      RAG Pipeline: queryRewrite=True, rerank=True, cache=True
+info: Program[0]
+      LINE Chat Gateway: enabled=False, rag=True, provider=ollama, model=qwen3.6:latest
+info: Program[0]
+      High-level coordinator: draftTtlMinutes=30, maxDraftSummaryLength=160
+info: Program[0]
+      Tool spec registry: root=./tool-specs
+info: Broker[0]
+      Broker database path: C:\Users\u7101.MAIN3995\AppData\Local\Temp\b4a-authz-9a743e3ece864d89a0c9c4974915e010\broker.db
+info: Broker.Services.ToolSpecRegistry[0]
+      Tool spec registry loaded 25 tool specs from D:\Bricks4Agent\packages\csharp\broker\tool-specs
+info: Broker.Services.ToolSpecCapabilitySyncService[0]
+      Tool-spec capability sync complete: inserted=22, updated=0, removed=0, skipped=0
+info: Broker.Services.GenerationDeliveryService[0]
+      System scaffold mode is Legacy and no governed generation run is open; the generation watchdog is idle.
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Testing
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\Bricks4Agent\packages\csharp\broker
+fail: Broker.Middleware.ExceptionHandlingMiddleware[0]
+      Unhandled broker request exception: method=POST path=/api/v1/tool-specs/list trace=0HNQ5AN4597NC
+      System.InvalidOperationException: Operation is not valid due to the current state of the object.
+         at System.Text.Json.Serialization.Converters.JsonElementConverter.Write(Utf8JsonWriter writer, JsonElement value, JsonSerializerOptions options)
+         at System.Text.Json.Serialization.JsonConverter`1.TryWrite(Utf8JsonWriter writer, T& value, JsonSerializerOptions options, WriteStack& state)
+         at System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1.GetMemberAndWriteJson(Object obj, WriteStack& state, Utf8JsonWriter writer)
+         at System.Text.Json.Serialization.Converters.ObjectDefaultConverter`1.OnTryWrite(Utf8JsonWriter writer, T value, JsonSerializerOptions options, WriteStack& state)
+         at System.Text.Json.Serialization.JsonConverter`1.TryWrite(Utf8JsonWriter writer, T& value, JsonSerializerOptions options, WriteStack& state)
+         at System.Text.Json.Serialization.Converters.IEnumerableDefaultConverter`2.OnWriteResume(Utf8JsonWriter writer, TCollection value, JsonSerializerOptions options, WriteStack& state)
+         at System.Text.Json.Serialization.JsonCollectionConverter`2.OnTryWrite(Utf8JsonWriter writer, TCollection value, JsonSerializerOptions options, WriteStack& state)
+         at System.Text.Json.Serialization.JsonConverter`1.TryWrite(Utf8JsonWriter writer, T& value, JsonSerializerOptions options, WriteStack& state)
+         at System.Text.Json.Serialization.Metadata.JsonPropertyInfo`1.GetMemberAndWriteJson(Object obj, WriteStack& state, Utf8JsonWriter writer)
+         at System.Text.Json.Serialization.Converters.ObjectDefaultConverter`1.OnTryWrite(Utf8JsonWriter writer, T value, JsonSerializerOptions options, WriteStack& state)
+         at System.Text.Json.Serialization.JsonConverter`1.TryWrite(Utf8JsonWriter writer, T& value, JsonSerializerOptions options, WriteStack& state)
+         at System.Text.Json.Serialization.JsonConverter`1.WriteCore(Utf8JsonWriter writer, T& value, JsonSerializerOptions options, WriteStack& state)
+         at System.Text.Json.Serialization.Metadata.JsonTypeInfo`1.SerializeAsync(PipeWriter pipeWriter, T rootValue, Int32 flushThreshold, CancellationToken cancellationToken, Object rootValueBoxed)
+         at System.Text.Json.Serialization.Metadata.JsonTypeInfo`1.SerializeAsync(PipeWriter pipeWriter, T rootValue, Int32 flushThreshold, CancellationToken cancellationToken, Object rootValueBoxed)
+         at System.Text.Json.Serialization.Metadata.JsonTypeInfo`1.SerializeAsync(PipeWriter pipeWriter, T rootValue, Int32 flushThreshold, CancellationToken cancellationToken, Object rootValueBoxed)
+         at Microsoft.AspNetCore.Http.HttpResponseJsonExtensions.<WriteAsJsonAsync>g__WriteAsJsonAsyncSlow|5_0[TValue](HttpResponse response, TValue value, JsonTypeInfo`1 jsonTypeInfo, CancellationToken cancellationToken)
+         at Microsoft.AspNetCore.Http.RequestDelegateFactory.ExecuteResultWriteResponse(IResult result, HttpContext httpContext)
+         at Broker.Middleware.AuditMiddleware.InvokeAsync(HttpContext context) in D:\Bricks4Agent\packages\csharp\broker\Middleware\AuditMiddleware.cs:line 82
+         at Broker.Middleware.BrokerAuthMiddleware.InvokeAsync(HttpContext context) in D:\Bricks4Agent\packages\csharp\broker\Middleware\BrokerAuthMiddleware.cs:line 205
+         at Broker.Middleware.WorkerIdentityAuthMiddleware.InvokeAsync(HttpContext context) in D:\Bricks4Agent\packages\csharp\broker\Middleware\WorkerIdentityAuthMiddleware.cs:line 31
+         at Broker.Middleware.EncryptionMiddleware.InvokeAsync(HttpContext context) in D:\Bricks4Agent\packages\csharp\broker\Middleware\EncryptionMiddleware.cs:line 95
+         at Broker.Middleware.BrokerIpRateLimitMiddleware.InvokeAsync(HttpContext context) in D:\Bricks4Agent\packages\csharp\broker\Middleware\BrokerIpRateLimitMiddleware.cs:line 48
+         at Broker.Middleware.BodySizeLimitMiddleware.InvokeAsync(HttpContext context) in D:\Bricks4Agent\packages\csharp\broker\Middleware\BodySizeLimitMiddleware.cs:line 69
+         at Broker.Middleware.ExceptionHandlingMiddleware.InvokeAsync(HttpContext context) in D:\Bricks4Agent\packages\csharp\broker\Middleware\ExceptionHandlingMiddleware.cs:line 22
+warn: Broker.Middleware.BrokerAuthMiddleware[0]
+      Session revoked: ses_01A1EDF90D6B_3A5E21A0A3AC416F
+warn: Broker.Middleware.EncryptionMiddleware[0]
+      Session key not found: ses_01A1EDF90D6B_3A5E21A0A3AC416F
+[xUnit.net 00:00:01.53]     Integration.Tests.Api.SessionBindingTests.AdminRevoke_RejectsTheSessionsTokenOnItsChannelAndAsBearer [FAIL]
+[xUnit.net 00:00:01.53]       Expected before.StatusCode to be HttpStatusCode.OK {value: 200} because the response before revocation was HTTP 500: {"success":false,"message":"Internal server error.","data":null,"errorCode":500,"traceId":"00-5e9895d745ce3eee99caa2283b971ce1-7a324e4d567b5823-00"}, but found HttpStatusCode.InternalServerError {value: 500}.
+[xUnit.net 00:00:01.53]       Stack Trace:
+[xUnit.net 00:00:01.54]            at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+[xUnit.net 00:00:01.54]            at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+[xUnit.net 00:00:01.54]            at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+[xUnit.net 00:00:01.54]            at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+[xUnit.net 00:00:01.54]            at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+[xUnit.net 00:00:01.54]            at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+[xUnit.net 00:00:01.54]            at FluentAssertions.Primitives.EnumAssertions`2.Be(TEnum expected, String because, Object[] becauseArgs)
+[xUnit.net 00:00:01.54]         D:\Bricks4Agent\packages\csharp\tests\integration\Api\SessionBindingTests.cs(119,0): at Integration.Tests.Api.SessionBindingTests.AdminRevoke_RejectsTheSessionsTokenOnItsChannelAndAsBearer()
+[xUnit.net 00:00:01.54]         --- End of stack trace from previous location ---
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+warn: Program[0]
+      Broker:ScopedToken:Secret is empty or a placeholder; using a random key for this process only (Testing environment). Sessions and tokens issued with it do not survive a restart.
+warn: Program[0]
+      Broker:Encryption:MasterKeyBase64 is empty or a placeholder; using a random key for this process only (Testing environment). Sessions and tokens issued with it do not survive a restart.
+warn: Program[0]
+      Broker:Encryption:EcdhPrivateKeyBase64 is empty or a placeholder; using a random key for this process only (Testing environment). Sessions and tokens issued with it do not survive a restart.
+warn: Program[0]
+      Using auto-generated ECDH key pair. Set Broker:Encryption:EcdhPrivateKeyBase64 in production.
+info: Program[0]
+      Broker public key generated (length=124, prefix=MFkwEwYH...)
+info: Program[0]
+      Embedding service: enabled=False, model=bge-m3
+info: Program[0]
+      RAG Pipeline: queryRewrite=True, rerank=True, cache=True
+info: Program[0]
+      LINE Chat Gateway: enabled=False, rag=True, provider=ollama, model=qwen3.6:latest
+info: Program[0]
+      High-level coordinator: draftTtlMinutes=30, maxDraftSummaryLength=160
+info: Program[0]
+      Tool spec registry: root=./tool-specs
+info: Broker[0]
+      Broker database path: C:\Users\u7101.MAIN3995\AppData\Local\Temp\broker_integration_d74946d7e594455ea0be0d06f008a09f.db
+info: Broker.Services.ToolSpecRegistry[0]
+      Tool spec registry loaded 25 tool specs from D:\Bricks4Agent\packages\csharp\broker\tool-specs
+info: Broker.Services.ToolSpecCapabilitySyncService[0]
+      Tool-spec capability sync complete: inserted=22, updated=0, removed=0, skipped=0
+info: Broker.Services.GenerationDeliveryService[0]
+      System scaffold mode is Legacy and no governed generation run is open; the generation watchdog is idle.
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Testing
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\Bricks4Agent\packages\csharp\broker
+info: Broker.Services.LineChatGateway[0]
+      [LineChatGW] User=line-pro history=0 msg=hello
+info: System.Net.Http.HttpClient.high-level-llm.LogicalHandler[100]
+      Start processing HTTP request POST http://localhost:11434/api/chat
+info: System.Net.Http.HttpClient.high-level-llm.ClientHandler[100]
+      Sending HTTP request POST http://localhost:11434/api/chat
+info: System.Net.Http.HttpClient.high-level-llm.ClientHandler[101]
+      Received HTTP response headers after 448.5145ms - 200
+info: System.Net.Http.HttpClient.high-level-llm.LogicalHandler[101]
+      End processing HTTP request after 458.1651ms - 200
+info: Broker.Services.LineChatGateway[0]
+      [LineChatGW] Reply to line-pro: 你好！我是你的高階智慧助理。有什麼我可以協助你的嗎？
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+[xUnit.net 00:00:02.89]   Finished:    Integration.Tests
+  失敗 Integration.Tests.Api.SessionBindingTests.AdminRevoke_RejectsTheSessionsTokenOnItsChannelAndAsBearer [802 ms]
+  錯誤訊息:
+   Expected before.StatusCode to be HttpStatusCode.OK {value: 200} because the response before revocation was HTTP 500: {"success":false,"message":"Internal server error.","data":null,"errorCode":500,"traceId":"00-5e9895d745ce3eee99caa2283b971ce1-7a324e4d567b5823-00"}, but found HttpStatusCode.InternalServerError {value: 500}.
+  堆疊追蹤:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Primitives.EnumAssertions`2.Be(TEnum expected, String because, Object[] becauseArgs)
+   at Integration.Tests.Api.SessionBindingTests.AdminRevoke_RejectsTheSessionsTokenOnItsChannelAndAsBearer() in D:\Bricks4Agent\packages\csharp\tests\integration\Api\SessionBindingTests.cs:line 119
+--- End of stack trace from previous location ---
+  已通過 Integration.Tests.Api.ProjectInterviewReviewTests.ProjectInterview_ReviseCreatesNewVersionAndKeepsPriorGraph [1 s]
+
+測試數總計: 2
+     通過: 1
+     失敗: 1
+測試回合失敗。
+ 時間總計: 3.4110 秒

@@ -5,6 +5,7 @@ import { isDeepStrictEqual } from 'node:util';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { captureBrowserEvidence } from './lib/browser-evidence.mjs';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, '..', '..');
@@ -162,6 +163,7 @@ if (!chromium) {
 const { server, baseUrl } = await createStaticServer();
 let browser;
 let context;
+let evidencePage;
 try {
     // A new browser process and a new non-persistent context make this a fresh Edge run.
     browser = await chromium.launch({ channel: 'msedge', headless: !headed });
@@ -170,6 +172,7 @@ try {
         acceptDownloads: true,
     });
     const page = await context.newPage();
+    evidencePage = page;
     const consoleErrors = [];
     const pageErrors = [];
     const failedResponses = [];
@@ -675,7 +678,9 @@ try {
             ...provenance.studioErrors.map((value) => `studio: ${value}`),
         ].join(' | '),
     );
+    await captureBrowserEvidence(page, 'studio-result', { results });
 } catch (error) {
+    await captureBrowserEvidence(evidencePage, 'studio-failure', { error: String(error), results });
     check('Studio integration smoke completes', false, error?.stack || error?.message || String(error));
 } finally {
     if (context) await context.close();

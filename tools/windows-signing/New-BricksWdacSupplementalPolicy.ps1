@@ -18,6 +18,9 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
+. (Join-Path $PSScriptRoot 'WdacPolicyValidation.ps1')
+Assert-BricksWdacBasePolicy -BasePolicyId $BasePolicyId
+
 function Resolve-RepoPath {
     param([string]$PathValue)
 

@@ -1,3 +1,5 @@
+import { captureBrowserEvidence } from '../scripts/lib/browser-evidence.mjs';
+let evidencePage;
 // Optional real-browser check for the generated declarative node wiring.
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
@@ -11,7 +13,7 @@ import { createStandaloneServer } from './standalone-server.mjs';
 
 const edge = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 if (!existsSync(edge)) throw new Error('Microsoft Edge is required for this optional browser check');
-const playwright = await import(new URL('../../../tim-web/poc/node_modules/playwright-core/index.js', import.meta.url));
+const playwright = await import('playwright');
 const chromium = playwright.chromium ?? playwright.default?.chromium;
 if (!chromium) throw new Error('An existing playwright-core runtime is required');
 const draft = starterDraft('course');
@@ -66,7 +68,8 @@ try {
     await once(server, 'listening');
     const base = `http://127.0.0.1:${server.address().port}`;
     browser = await chromium.launch({ executablePath: edge, headless: true, args: ['--no-sandbox'] });
-    const page = await browser.newPage();
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    evidencePage = page;
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => { if (message.type() === 'error' &&
@@ -197,6 +200,10 @@ try {
     assert.doesNotMatch(await flowStudio.locator('section.plan-item').nth(2).innerText(), /EN305/);
     assert.deepEqual(flowErrors, []);
     process.stdout.write('Presale browser smoke passed: composite wiring, standalone query/summary/lookup flows, workbench binding, save, legacy plan.\n');
+    await captureBrowserEvidence(evidencePage, 'presale-browser-smoke-result');
+} catch (error) {
+    await captureBrowserEvidence(evidencePage, 'presale-browser-smoke-failure', { error: String(error) });
+    throw error;
 } finally {
     if (browser) await browser.close();
     if (workbench) { workbench.close(); await once(workbench, 'close'); }

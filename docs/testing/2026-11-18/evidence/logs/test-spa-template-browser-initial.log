@@ -1,0 +1,11 @@
+
+> bricks4agent@1.0.0 test:spa-template:browser
+> node tools/scripts/spa-template-smoke.mjs
+
+ok   SPA template boots through its real route graph
+ok   Canvas template icon renders
+ok   Runtime remains SVG and inline-markup hard-zero
+ok   Browser run has no page, console, or HTTP errors
+Browser evidence: D:\Bricks4Agent\docs\testing\2026-11-18\evidence\screenshots\spa-template-1794994099249.png
+
+SPA template browser smoke: 4/4 passed.

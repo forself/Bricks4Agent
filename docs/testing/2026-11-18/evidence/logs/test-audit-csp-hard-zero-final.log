@@ -1,0 +1,6 @@
+
+> bricks4agent@1.0.0 test:audit-csp-hard-zero
+> node tools/scripts/test-audit-csp-hard-zero.mjs
+
+audit-csp shipped SPA template CSP/SVG hard-zero regression: PASS
+audit-csp definition-site shell CSP/SVG hard-zero regression: PASS

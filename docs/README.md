@@ -15,6 +15,7 @@ line-worker -> broker high-level coordinator
 ## Latest System Manual
 
 - [115 年系統手冊](manuals/115年/Bricks4Agent-115年系統手冊.docx) — latest system manual on `main`, updated 2026-11-18. Historical verification counts in the document must be checked against current test results.
+- [2026-11-18 整合測試交付](testing/2026-11-18/README.md) — test manual, test report, initial failures, fixes, retests, browser screenshots and retained TRX evidence.
 
 ## Current Reading Order
 

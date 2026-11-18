@@ -1,3 +1,4 @@
+import { captureBrowserEvidence } from '../scripts/lib/browser-evidence.mjs';
 // Exercises save, local catalog reuse and explicit rebinding in a real browser.
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
@@ -8,17 +9,19 @@ import { createPresaleServer } from './server.mjs';
 
 const edge = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 if (!existsSync(edge)) throw new Error('Microsoft Edge is required for this browser check');
-const playwright = await import(new URL('../../../tim-web/poc/node_modules/playwright-core/index.js', import.meta.url));
+const playwright = await import('playwright');
 const chromium = playwright.chromium ?? playwright.default?.chromium;
 if (!chromium) throw new Error('An existing playwright-core runtime is required');
 
 const root = mkdtempSync(path.join(os.tmpdir(), 'b4a-library-browser-'));
 const server = createPresaleServer({ libraryRoot: path.join(root, 'library') });
 let browser;
+let evidencePage;
 try {
     server.listen(0, '127.0.0.1'); await once(server, 'listening');
     browser = await chromium.launch({ executablePath: edge, headless: true, args: ['--no-sandbox'] });
-    const page = await browser.newPage();
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+    evidencePage = page;
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     const base = `http://127.0.0.1:${server.address().port}`;
@@ -93,6 +96,10 @@ try {
     assert.equal((await (await fetch(`${base}/api/library`)).json()).items.length, 2);
     assert.deepEqual(errors, []);
     process.stdout.write('Presale local library browser smoke passed: save, palette reuse, rebind, page generation.\n');
+    await captureBrowserEvidence(evidencePage, 'presale-library-browser-smoke-result', { fullPage: false });
+} catch (error) {
+    await captureBrowserEvidence(evidencePage, 'presale-library-browser-smoke-failure', { error: String(error) });
+    throw error;
 } finally {
     if (browser) await browser.close();
     server.close(); await once(server, 'close');

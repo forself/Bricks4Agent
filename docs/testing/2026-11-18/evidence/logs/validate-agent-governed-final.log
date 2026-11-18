@@ -1,0 +1,419 @@
+
+> bricks4agent@1.0.0 validate:agent-governed
+> node tools/agent/tests/test-governed-mode.js && node tools/agent/tests/test-system-prompt-manual.js && node tools/agent/tests/test-probe-runner.js
+
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+⚠ [Governed] broker rejected the session (Broker error 401: Session expired.); registering again
+ℹ [Governed] session=sess_test_002 (registered again)
+⚠ [Governed] broker rejected the session (Broker error 401: Session expired.); registering again
+ℹ [Governed] session=sess_test_003 (registered again)
+✗ [Governed] tool request failed: Broker error 401: Session expired.
+✗ [Governed] tool request failed: Broker error 500: Internal error.
+⚠ [Governed] broker rejected the session (Broker error 401: Invalid or expired token.); registering again
+ℹ [Governed] session=sess_test_004 (registered again)
+⚠ [Governed] heartbeat rejected (Broker error 401: Session expired.); registering again
+ℹ [Governed] session=sess_test_005 (registered again)
+⚠ [Governed] heartbeat failed: Broker error 503: Unavailable.
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+✗ [Governed] broker session ended: kill switch (system epoch advanced)
+✗ [Governed] tool request failed: Broker session ended: kill switch (system epoch advanced)
+ℹ === LINE Listener Mode ===
+ℹ Poll interval: 1ms
+ℹ   Conv Log (Layer 1): ready — messages will be auto-logged
+ℹ   Smart Memory (Layer 2): ready — LLM judges what to remember
+ℹ Waiting for LINE messages...
+
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+✗ [Governed] broker session ended: kill switch (system epoch advanced)
+ℹ === LINE Listener Mode ===
+ℹ Poll interval: 1ms
+ℹ   Conv Log (Layer 1): ready — messages will be auto-logged
+ℹ   Smart Memory (Layer 2): ready — LLM judges what to remember
+ℹ Waiting for LINE messages...
+
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+✗ [Governed] broker session ended: kill switch (system epoch advanced)
+ℹ === LINE Listener Mode ===
+ℹ Poll interval: 1ms
+ℹ   Conv Log (Layer 1): ready — messages will be auto-logged
+ℹ   Smart Memory (Layer 2): ready — LLM judges what to remember
+ℹ Waiting for LINE messages...
+
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+⚠ [Governed] broker rejected the session (Broker error 401: Invalid or expired token.); registering again
+ℹ [Governed] session=sess_test_002 (registered again)
+⚠ [Governed] heartbeat rejected (Broker error 401: Invalid or expired token.); registering again
+✗ [Governed] broker session ended: kill switch (system epoch advanced)
+⚠ [Governed] registering again failed: Broker session ended: kill switch (system epoch advanced)
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+⚠ [Governed] broker rejected the session (Broker error 401: Session expired.); registering again
+✗ [Governed] tool request failed: fetch failed
+⚠ [Governed] broker rejected the session (Broker error 401: Session is not active.); registering again
+✗ [Governed] broker session ended: registering again was refused (Broker error 401: Registration rejected.)
+✗ [Governed] tool request failed: Broker session ended: registering again was refused (Broker error 401: Registration rejected.)
+ℹ === LINE Listener Mode ===
+ℹ Poll interval: 1ms
+ℹ   Conv Log (Layer 1): ready — messages will be auto-logged
+ℹ   Smart Memory (Layer 2): ready — LLM judges what to remember
+ℹ Waiting for LINE messages...
+
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: ReAct XML | Mode: governed
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+⚠ [Governed] reply is neither a native tool call nor the fixed JSON response; sending one reminder
+  [governed] validate_definition(template: {"kind":"definition-template","version":"0.1.0"})
+  [governed] generate_scaffold(template: {"kind":"definition-template","version":"0.1.0"}, title: "Contacts")
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+⚠ [Governed] reply is neither a native tool call nor the fixed JSON response; sending one reminder
+⚠ [Governed] rejected non-contract model response
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+⚠ [Governed] rejected non-contract model response
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+  [governed] generate_scaffold(template: {"kind":"definition-template","version":"0.1.0"})
+⚠ Generation task replied with success before generating; sending one reminder
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+⚠ [Governed] reply is neither a native tool call nor the fixed JSON response; sending one reminder
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+⚠ [Governed] reply is neither a native tool call nor the fixed JSON response; sending one reminder
+⚠ [Governed] rejected non-contract model response
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+⚠ [Governed] reply is neither a native tool call nor the fixed JSON response; sending one reminder
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+⚠ [Governed] reply is neither a native tool call nor the fixed JSON response; sending one reminder
+⚠ [Governed] rejected non-contract model response
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+⚠ [Governed] reply is neither a native tool call nor the fixed JSON response; sending one reminder
+⚠ [Governed] rejected non-contract model response
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+⚠ [Governed] reply is neither a native tool call nor the fixed JSON response; sending one reminder
+⚠ [Governed] rejected non-contract model response
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+⚠ [Governed] reply is neither a native tool call nor the fixed JSON response; sending one reminder
+⚠ [Governed] rejected non-contract model response
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+⚠ [Governed] reply is neither a native tool call nor the fixed JSON response; sending one reminder
+⚠ [Governed] rejected non-contract model response
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+⚠ [Governed] reply is neither a native tool call nor the fixed JSON response; sending one reminder
+⚠ [Governed] rejected non-contract model response
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: ReAct XML | Mode: governed
+⚠ [Governed] reply is neither a native tool call nor the fixed JSON response; sending one reminder
+⚠ [Governed] rejected non-contract model response
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: ReAct XML | Mode: governed
+⚠ [Governed] reply is neither a native tool call nor the fixed JSON response; sending one reminder
+⚠ [Governed] rejected non-contract model response
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: ReAct XML | Mode: governed
+⚠ [Governed] reply is neither a native tool call nor the fixed JSON response; sending one reminder
+⚠ [Governed] rejected non-contract model response
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: ReAct XML | Mode: governed
+⚠ [Governed] reply is neither a native tool call nor the fixed JSON response; sending one reminder
+⚠ [Governed] rejected non-contract model response
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: ReAct XML | Mode: governed
+⚠ [Governed] reply is neither a native tool call nor the fixed JSON response; sending one reminder
+⚠ [Governed] rejected non-contract model response
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: ReAct XML | Mode: governed
+⚠ [Governed] reply is neither a native tool call nor the fixed JSON response; sending one reminder
+⚠ [Governed] rejected non-contract model response
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+  [governed] generate_scaffold(template: {"kind":"definition-template","version":"0.1.0"})
+⚠ [Governed] reply is neither a native tool call nor the fixed JSON response; sending one reminder
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+⚠ [Governed] reply is neither a native tool call nor the fixed JSON response; sending one reminder
+⚠ [Governed] rejected non-contract model response
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+⚠ [Governed] reply is neither a native tool call nor the fixed JSON response; sending one reminder
+⚠ [Governed] rejected non-contract model response
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+  [governed] generate_scaffold(template: {"kind":"definition-template","version":"0.1.0"})
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+✗ API error: [Governed] broker returned invalid tool call arguments; response rejected
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+✗ API error: [Governed] broker returned oversized tool arguments; response rejected
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+⚠ Generation task replied with success before generating; sending one reminder
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+ℹ [Governed] session=sess_test_002
+ℹ Model: probe-explicit-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+  [governed] read_file(path: "./README.md")
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+✗ API error: [Governed] broker returned invalid tool call arguments; response rejected
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+⚠ [Governed] dropped assistant text returned alongside native tool calls
+  [governed] read_file(path: "./README.md")
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+⚠ [Governed] dropped assistant text returned alongside native tool calls
+  [governed] read_file(path: "./README.md")
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+⚠ [Governed] dropped assistant text returned alongside native tool calls
+  [governed] read_file(path: "./README.md")
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+⚠ [Governed] dropped assistant text returned alongside native tool calls
+  [governed] read_file(path: "./README.md")
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+⚠ [Governed] dropped assistant text returned alongside native tool calls
+  [governed] read_file(path: "./README.md")
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+⚠ [Governed] dropped assistant text returned alongside native tool calls
+  [governed] read_file(path: "./README.md")
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+  [governed] read_file(path: "./README.md")
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+⚠ [Governed] dropped assistant text returned alongside native tool calls
+⚠ [Governed] dropped assistant text returned alongside native tool calls
+⚠ [Governed] dropped assistant text returned alongside native tool calls
+⚠ [Governed] dropped assistant text returned alongside native tool calls
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+✗ API error: [Governed] broker returned oversized or invalid assistant content; response rejected
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+  [governed] generate_definition_template(description: "contacts")
+⚠ Generation task called only tools that are not available; sending one reminder
+  [governed] generate_definition_template(description: "contacts")
+⚠ Stopped: the model called "generate_definition_template", which is not an available tool, in two turns in a row, so the run ended before the iteration limit. Nothing was generated. Available tools: query_component_catalog, validate_definition, generate_scaffold.
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+  [governed] run_command(command: "dir")
+⚠ Generation task called only tools that are not available; sending one reminder
+  [governed] run_command(command: "dir")
+⚠ Stopped: the model called "run_command", which is not an available tool, in two turns in a row, so the run ended before the iteration limit. Nothing was generated. Available tools: query_component_catalog, validate_definition, generate_scaffold.
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+  [governed] generate_definition(template: {"kind":"definition-template","version":"0.1.0"})
+⚠ Generation task called only tools that are not available; sending one reminder
+  [governed] run_command(command: "dir")
+  [governed] validate_definition(template: {"kind":"definition-template","version":"0.1.0"})
+  [governed] generate_scaffold(template: {"kind":"definition-template","version":"0.1.0"})
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+  [governed] generate_definition_template()
+⚠ Generation task called only tools that are not available; sending one reminder
+  [governed] generate_definition_template()
+  [governed] query_component_catalog(section: "example")
+  [governed] generate_definition_template()
+  [governed] validate_definition(template: {"kind":"definition-template","version":"0.1.0"})
+  [governed] generate_definition_template()
+  [governed] generate_definition_template()
+⚠ Stopped: the model called "generate_definition_template", which is not an available tool, in two turns in a row, so the run ended before the iteration limit. Nothing was generated. Available tools: query_component_catalog, validate_definition, generate_scaffold.
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+  [governed] generate_definition_template()
+⚠ Reached max iterations (1)
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+⚠ [Governed] validate_definition: repaired a JSON string argument before sending
+⚠ [Governed] validate_definition: repaired a JSON string argument before sending
+⚠ [Governed] validate_definition: repaired a JSON string argument before sending
+⚠ [Governed] validate_definition: argument template is not usable (ARGUMENT_JSON_INVALID); not sent to the broker
+⚠ [Governed] generate_scaffold: argument template is not usable (ARGUMENT_JSON_INVALID); not sent to the broker
+⚠ [Governed] generate_scaffold: argument template is not usable (ARGUMENT_JSON_INVALID); not sent to the broker
+⚠ [Governed] validate_definition: argument template is not usable (ARGUMENT_TYPE_INVALID); not sent to the broker
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+  [governed] validate_definition(template: "{\"kind\":\"definition-template\",\"version\":\"0.1.0\",\"d...")
+⚠ [Governed] validate_definition: repaired a JSON string argument before sending
+  [governed] generate_scaffold(template: "{\"kind\":\"definition-template\",\"version\":\"0.1.0\",\"d...", title: "Contacts")
+⚠ [Governed] generate_scaffold: repaired a JSON string argument before sending
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+  [Governed] denied: Grant quota exhausted.
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+⚠ [Governed] reply is neither a native tool call nor the fixed JSON response; sending one reminder
+⚠ [Governed] rejected non-contract model response
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+✗ API error: [Governed] broker returned invalid tool call arguments; response rejected
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+⚠ [Governed] reply is neither a native tool call nor the fixed JSON response; sending one reminder
+⚠ [Governed] rejected non-contract model response
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+✗ API error: [Governed] broker returned invalid tool call arguments; response rejected
+ℹ [Governed] broker=http://broker.local:5000
+ℹ [Governed] principal=prn_test task=task_test role=role_executor
+ℹ [Governed] session=sess_test_001
+ℹ [Governed] session_expires_at=2030-01-01T00:00:00Z
+ℹ [Governed] granted_capabilities=3
+ℹ [Governed] llm_provider=ollama model=broker-model
+ℹ Tool strategy for broker-model: native tool calling
+ℹ Project manual skipped for a governed generation task
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+⚠ [Governed] reply is neither a native tool call nor the fixed JSON response; sending one reminder
+⚠ [Governed] rejected non-contract model response
+ℹ [Governed] broker=http://broker.local:5000
+ℹ [Governed] principal=prn_test task=task_test role=role_executor
+ℹ [Governed] session=sess_test_001
+ℹ [Governed] session_expires_at=2030-01-01T00:00:00Z
+ℹ [Governed] granted_capabilities=3
+ℹ [Governed] llm_provider=ollama model=broker-model
+ℹ Tool strategy for broker-model: native tool calling
+ℹ Project manual skipped for a governed generation task
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+✗ API error: [Governed] broker returned invalid tool call arguments; response rejected
+ℹ [Governed] broker=http://broker.local:5000
+ℹ [Governed] principal=prn_test task=task_test role=role_executor
+ℹ [Governed] session=sess_test_001
+ℹ [Governed] session_expires_at=2030-01-01T00:00:00Z
+ℹ [Governed] granted_capabilities=3
+ℹ [Governed] llm_provider=ollama model=broker-model
+ℹ Tool strategy for broker-model: native tool calling
+ℹ Project manual skipped for a governed generation task
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+⚠ [Governed] reply is neither a native tool call nor the fixed JSON response; sending one reminder
+⚠ [Governed] rejected non-contract model response
+ℹ [Governed] broker=http://broker.local:5000
+ℹ [Governed] principal=prn_test task=task_test role=role_executor
+ℹ [Governed] session=sess_test_001
+ℹ [Governed] session_expires_at=2030-01-01T00:00:00Z
+ℹ [Governed] granted_capabilities=3
+ℹ [Governed] llm_provider=ollama model=broker-model
+ℹ Tool strategy for broker-model: native tool calling
+ℹ Project manual skipped for a governed generation task
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+✗ API error: [Governed] broker returned invalid tool call arguments; response rejected
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+✗ Maximum call stack size exceeded
+✗ Agent close failed: close failed
+✗ Agent close failed: close failed
+✗ send failed
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+⚠ [Governed] reply is neither a native tool call nor the fixed JSON response; sending one reminder
+⚠ [Governed] rejected non-contract model response
+ℹ [Governed] session=sess_test_001
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+ℹ [Governed] broker=http://broker.local:5000
+ℹ [Governed] principal=prn_test task=task_test role=role_reader
+ℹ [Governed] session=sess_test_001
+ℹ [Governed] session_expires_at=2030-01-01T00:00:00Z
+ℹ [Governed] granted_capabilities=1
+ℹ [Governed] llm_provider=ollama model=broker-model
+ℹ Tool strategy for broker-model: native tool calling
+ℹ Loading project manual: D:\Bricks4Agent\AGENT.md
+⚠ AGENT.md truncated to 6592 characters
+ℹ Model: broker-model | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+  🔧 [read_file] {"path":"./README.md"}
+  [governed] read_file(path: "./README.md")
+  [Governed] file.read -> broker
+  [Governed] tool request succeeded
+ℹ Completed in 2 iterations, 1ms
+✗ [Governed] init failed: mock init failure
+✗ Broker session init failed: mock init failure
+Governed mode tests passed.
+System prompt manual lookup tests passed.
+ℹ [Governed] session=mock-simple-instruction-1-58fad2fb23d5
+ℹ Model: probe-mock-v1 | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+ℹ [Governed] session=mock-simple-instruction-2-37f231fc945e
+ℹ Model: probe-mock-v1 | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+ℹ [Governed] session=mock-component-catalog-1-d90514d1e5a9
+ℹ Model: probe-mock-v1 | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+  [governed] query_component_catalog(section: "overview")
+  [governed] query_component_catalog(section: "field_types")
+ℹ [Governed] session=mock-component-catalog-2-7d92a72ffe1d
+ℹ Model: probe-mock-v1 | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+  [governed] query_component_catalog(section: "overview")
+  [governed] query_component_catalog(section: "field_types")
+ℹ [Governed] session=mock-component-generation-simple-1-f506f712c5dc
+ℹ Model: probe-mock-v1 | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+  [governed] query_component_catalog(section: "overview")
+  [governed] validate_definition(template: {"kind":"definition-template","version":"0.1.0","name":"Probe","pages":[{"id":"directory","path":"/"}]})
+  [governed] generate_scaffold(template: {"kind":"definition-template","version":"0.1.0","name":"Probe","pages":[{"id":"directory","path":"/"}]}, title: "Probe")
+ℹ [Governed] session=mock-component-generation-simple-2-46b9076e1ffb
+ℹ Model: probe-mock-v1 | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+  [governed] query_component_catalog(section: "overview")
+  [governed] validate_definition(template: {"kind":"definition-template","version":"0.1.0","name":"Probe","pages":[{"id":"directory","path":"/"}]})
+  [governed] generate_scaffold(template: {"kind":"definition-template","version":"0.1.0","name":"Probe","pages":[{"id":"directory","path":"/"}]}, title: "Probe")
+ℹ [Governed] session=mock-component-generation-complex-1-bd46723469d6
+ℹ Model: probe-mock-v1 | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+  [governed] query_component_catalog(section: "overview")
+  [governed] validate_definition(template: {"kind":"definition-template","version":"0.1.0","name":"Probe","pages":[{"id":"directory","path":"/"}]})
+  [governed] generate_scaffold(template: {"kind":"definition-template","version":"0.1.0","name":"Probe","pages":[{"id":"directory","path":"/"}]}, title: "Probe")
+ℹ [Governed] session=mock-component-generation-complex-2-6e9734606dbf
+ℹ Model: probe-mock-v1 | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+  [governed] query_component_catalog(section: "overview")
+  [governed] validate_definition(template: {"kind":"definition-template","version":"0.1.0","name":"Probe","pages":[{"id":"directory","path":"/"}]})
+  [governed] generate_scaffold(template: {"kind":"definition-template","version":"0.1.0","name":"Probe","pages":[{"id":"directory","path":"/"}]}, title: "Probe")
+ℹ [Governed] session=mock-multi-page-generation-1-759c16a2fb19
+ℹ Model: probe-mock-v1 | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+  [governed] query_component_catalog(section: "overview")
+  [governed] validate_definition(template: {"kind":"definition-template","version":"0.1.0","name":"Probe","pages":[{"id":"home","path":"/"},{"id":"about","path":"/about"}]})
+  [governed] generate_scaffold(template: {"kind":"definition-template","version":"0.1.0","name":"Probe","pages":[{"id":"home","path":"/"},{"id":"about","path":"/about"}]}, title: "Probe")
+ℹ [Governed] session=mock-multi-page-generation-2-0d58195e3ac9
+ℹ Model: probe-mock-v1 | Provider: broker-governed | Strategy: Native Tool Calling | Mode: governed
+  [governed] query_component_catalog(section: "overview")
+  [governed] validate_definition(template: {"kind":"definition-template","version":"0.1.0","name":"Probe","pages":[{"id":"home","path":"/"},{"id":"about","path":"/about"}]})
+  [governed] generate_scaffold(template: {"kind":"definition-template","version":"0.1.0","name":"Probe","pages":[{"id":"home","path":"/"},{"id":"about","path":"/about"}]}, title: "Probe")
+Probe runner tests passed.

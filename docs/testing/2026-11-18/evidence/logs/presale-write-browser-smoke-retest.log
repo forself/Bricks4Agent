@@ -1,0 +1,8 @@
+file:///D:/Bricks4Agent/tools/presale-studio/write-browser-smoke.mjs:130
+    await captureBrowserEvidence(evidencePage, 'presale-write-browser-smoke-failure', { error: String(error) });
+                                 ^
+
+ReferenceError: evidencePage is not defined
+    at file:///D:/Bricks4Agent/tools/presale-studio/write-browser-smoke.mjs:130:34
+
+Node.js v24.16.0

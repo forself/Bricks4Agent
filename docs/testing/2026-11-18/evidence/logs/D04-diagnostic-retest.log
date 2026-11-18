@@ -1,0 +1,313 @@
+  正在判斷要還原的專案...
+  所有專案都在最新狀態，可進行還原。
+  CacheProtocol -> D:\Bricks4Agent\packages\csharp\cache-protocol\bin\Release\net10.0\CacheProtocol.dll
+  BaseLogger -> D:\Bricks4Agent\packages\csharp\logging\BaseLogger\bin\Release\net10.0\BaseLogger.dll
+  BaseOrm -> D:\Bricks4Agent\packages\csharp\database\BaseOrm\net10\bin\Release\net10.0\BaseOrm.dll
+  RateLimiting -> D:\Bricks4Agent\packages\csharp\security\RateLimiting\bin\Release\net10.0\RateLimiting.dll
+  CacheClient -> D:\Bricks4Agent\packages\csharp\cache-client\bin\Release\net10.0\CacheClient.dll
+  BrokerCore -> D:\Bricks4Agent\packages\csharp\broker-core\bin\Release\net10.0\BrokerCore.dll
+  WorkerSdk -> D:\Bricks4Agent\packages\csharp\worker-sdk\bin\Release\net10.0\WorkerSdk.dll
+  FunctionPool -> D:\Bricks4Agent\packages\csharp\function-pool\bin\Release\net10.0\FunctionPool.dll
+  GenerationWorker -> D:\Bricks4Agent\packages\csharp\workers\generation-worker\bin\Release\net10.0\GenerationWorker.dll
+  SiteCrawlerWorker -> D:\Bricks4Agent\packages\csharp\workers\site-crawler-worker\bin\Release\net10.0\SiteCrawlerWorker.dll
+  Broker -> D:\Bricks4Agent\packages\csharp\broker\bin\Release\net10.0\Broker.dll
+  Integration.Tests -> D:\Bricks4Agent\packages\csharp\tests\integration\bin\Release\net10.0\Integration.Tests.dll
+D:\Bricks4Agent\packages\csharp\tests\integration\bin\Release\net10.0\Integration.Tests.dll 的測試回合 (.NETCoreApp,Version=v10.0)
+總共有 1 個測試檔案與指定的模式相符。
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 10.0.8)
+[xUnit.net 00:00:00.09]   Discovering: Integration.Tests
+[xUnit.net 00:00:00.17]   Discovered:  Integration.Tests
+[xUnit.net 00:00:00.17]   Starting:    Integration.Tests
+warn: Program[0]
+      Broker:ScopedToken:Secret is empty or a placeholder; using a random key for this process only (Testing environment). Sessions and tokens issued with it do not survive a restart.
+warn: Program[0]
+      Broker:Encryption:MasterKeyBase64 is empty or a placeholder; using a random key for this process only (Testing environment). Sessions and tokens issued with it do not survive a restart.
+warn: Program[0]
+      Broker:Encryption:EcdhPrivateKeyBase64 is empty or a placeholder; using a random key for this process only (Testing environment). Sessions and tokens issued with it do not survive a restart.
+warn: Program[0]
+      Using auto-generated ECDH key pair. Set Broker:Encryption:EcdhPrivateKeyBase64 in production.
+info: Program[0]
+      Broker public key generated (length=124, prefix=MFkwEwYH...)
+info: Program[0]
+      Embedding service: enabled=False, model=bge-m3
+info: Program[0]
+      RAG Pipeline: queryRewrite=True, rerank=True, cache=True
+info: Program[0]
+      LINE Chat Gateway: enabled=False, rag=True, provider=ollama, model=qwen3.6:latest
+info: Program[0]
+      High-level coordinator: draftTtlMinutes=30, maxDraftSummaryLength=160
+info: Program[0]
+      Tool spec registry: root=./tool-specs
+info: Broker[0]
+      Broker database path: C:\Users\u7101.MAIN3995\AppData\Local\Temp\broker_integration_47bea28c6e8e4d0eb59188c7c1fe8470.db
+info: Broker.Services.ToolSpecRegistry[0]
+      Tool spec registry loaded 25 tool specs from D:\Bricks4Agent\packages\csharp\broker\tool-specs
+info: Broker.Services.ToolSpecCapabilitySyncService[0]
+      Tool-spec capability sync complete: inserted=22, updated=0, removed=0, skipped=0
+info: Broker.Services.GenerationDeliveryService[0]
+      System scaffold mode is Legacy and no governed generation run is open; the generation watchdog is idle.
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Testing
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\Bricks4Agent\packages\csharp\broker
+info: Broker.Services.Atomic.HighLevelAtomicTaskChainGate[0]
+      Atomic high-level gate chain=atchain_01A1EDFD493E_79BF3A9C9CEE4538 task=task_01A1EDFD4951_B071D04C38877ACE plan=plan_01A1EDFD4958_10F966239DEEF5AC state=Failed
+info: Broker.Services.HighLevelCoordinator[0]
+      High-level confirmed through atomic boundary: intent=xint_01A1EDFD4929_3215853557BD5FA8 chain=atchain_01A1EDFD493E_79BF3A9C9CEE4538 task=task_01A1EDFD4951_B071D04C38877ACE plan=plan_01A1EDFD4958_10F966239DEEF5AC type=system_scaffold state=Failed
+[xUnit.net 00:00:01.82]     Integration.Tests.Api.ProjectInterviewGateTests.PortalReplies_DoNotExposeHostPaths [FAIL]
+[xUnit.net 00:00:01.82]       Expected replies {"Portal Path User，
+目前使用者設定如下：
+line_user_id: portal-paths-d79e2303938649309
+display_name: Portal Path User
+user_code: (not set)
+workspace: line/portal-paths-d79e2303938649309
+workspace_folders: documents、conversations、projects
+目前擁有的權限：
+- 帳戶層級：會員（Tier 2）
+- 高階對話與需求澄清
+- 受控網路搜尋：?search（快捷：?s）
+- 交通查詢：?rail、?hsr、?bus、?flight（快捷：?r、?hsr、?b、?f）
+- 建立 production draft：/ 指令
+- 個人設定：/name、/id、?profile、?help（快捷：/n、/i、?p、?h）
+- 使用者授權網站能力：目前沒有
+可用設定指令：
+- /name <稱呼>
+- /id <英數字ID>
+- ?profile
+- ?help", "Portal Path User：
+已建立系統雛形 draft。
+task_type: system_scaffold
+project_name: portalpaths
+scaffold_family: full_stack_web
+frontend: vanilla_html
+backend: aspnet_core_api
+database: sqlite
+auth: none
+ui_components: custom_component_library
+package_format: zip
+iteration: 1
+目前已完成需求初步分析。你可以直接補充需求，或回覆下方指令。
+目前假設：
+- 前端預設採用單檔或簡潔的 HTML/CSS/JavaScript 雛形。
+- 前端元件原則上採用自訂元件庫，不預設引入第三方通用 UI 套件。
+- 後端預設採用 ASP.NET Core API，資料層預設為 SQLite 雛形。
+- 目前不加入登入或權限驗證。
+待補充項目：
+- 若有特定部署目標，可直接補充，例如 Azure VM IIS。
+下一步請直接回覆下方指令，或直接補充需求。", "y", "n", "Portal Path User：
+Atomic chain: atchain_01A1EDFD493E_79BF3A9C9CEE4538 (Failed)
+Task: task_01A1EDFD4951_B071D04C38877ACE
+Plan: plan_01A1EDFD4958_10F966239DEEF5AC
+已確認任務：Generate system scaffold from line request", "Portal Path User，
+目前未啟用 AI 對話服務。
+
+目前擁有的權限：
+- 帳戶層級：基本註冊者（Tier 1）
+- 高階對話與需求澄清
+- 受控網路搜尋：?search（快捷：?s）
+- 交通查詢：?rail、?hsr、?bus、?flight（快捷：?r、?hsr、?b、?f）
+- 建立 production draft：需會員權限（請聯絡管理員升級為 Tier 2）
+- 個人設定：/name、/id、?profile、?help（快捷：/n、/i、?p、?h）
+- 使用者授權網站能力：目前沒有
+
+使用規則：
+- 一般對話：直接輸入
+- 顯式搜尋：?search 關鍵字（快捷：?s 關鍵字）
+- 火車查詢：?rail 條件（快捷：?r 條件）
+- 高鐵查詢：?hsr 條件（快捷：?hsr 條件）
+- 公車查詢：?bus 條件（快捷：?b 條件）
+- 航班查詢：?flight 條件（快捷：?f 條件）
+- 任務或指令：/內容
+- 專案名稱：#名稱
+- 個人設定：/name <稱呼>（快捷：/n）、/id <英數字ID>（快捷：/i）
+- 查看個人設定：?profile（快捷：?p）
+- 查看說明：?help（快捷：?h）
+- 確認 / 取消：確認、confirm、取消、cancel", "Portal Path User，
+目前使用者設定如下：
+line_user_id: portal-paths-d79e2303938649309
+display_name: Portal Path User
+user_code: (not set)
+workspace: line/portal-paths-d79e2303938649309
+workspace_folders: documents、conversations、projects
+目前擁有的權限：
+- 帳戶層級：會員（Tier 2）
+- 高階對話與需求澄清
+- 受控網路搜尋：?search（快捷：?s）
+- 交通查詢：?rail、?hsr、?bus、?flight（快捷：?r、?hsr、?b、?f）
+- 建立 production draft：/ 指令
+- 個人設定：/name、/id、?profile、?help（快捷：/n、/i、?p、?h）
+- 使用者授權網站能力：目前沒有
+可用設定指令：
+- /name <稱呼>
+- /id <英數字ID>
+- ?profile
+- ?help", "Portal Path User：
+已建立系統雛形 draft。
+task_type: system_scaffold
+project_name: portalpaths
+scaffold_family: full_stack_web
+frontend: vanilla_html
+backend: aspnet_core_api
+database: sqlite
+auth: none
+ui_components: custom_component_library
+package_format: zip
+iteration: 1
+目前已完成需求初步分析。你可以直接補充需求，或回覆下方指令。
+目前假設：
+- 前端預設採用單檔或簡潔的 HTML/CSS/JavaScript 雛形。
+- 前端元件原則上採用自訂元件庫，不預設引入第三方通用 UI 套件。
+- 後端預設採用 ASP.NET Core API，資料層預設為 SQLite 雛形。
+- 目前不加入登入或權限驗證。
+待補充項目：
+- 若有特定部署目標，可直接補充，例如 Azure VM IIS。
+下一步請直接回覆下方指令，或直接補充需求。", "Portal Path User：
+Atomic chain: atchain_01A1EDFD493E_79BF3A9C9CEE4538 (Failed)
+Task: task_01A1EDFD4951_B071D04C38877ACE
+Plan: plan_01A1EDFD4958_10F966239DEEF5AC
+已確認任務：Generate system scaffold from line request"} to have an item matching reply.Contains("已生成並封裝系統雛形", Ordinal) because execution diagnostics: [{"CapabilityId":"artifact.system_scaffold.generate","ExecutionState":3,"PolicyReason":"Token epoch (0) is behind system epoch (1). Token invalidated by kill switch.","ResultPayload":null}].
+[xUnit.net 00:00:01.82]       Stack Trace:
+[xUnit.net 00:00:01.82]            at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+[xUnit.net 00:00:01.82]            at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+[xUnit.net 00:00:01.82]            at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+[xUnit.net 00:00:01.82]            at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+[xUnit.net 00:00:01.82]            at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+[xUnit.net 00:00:01.82]            at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+[xUnit.net 00:00:01.82]            at FluentAssertions.Collections.GenericCollectionAssertions`3.Contain(Expression`1 predicate, String because, Object[] becauseArgs)
+[xUnit.net 00:00:01.82]         D:\Bricks4Agent\packages\csharp\tests\integration\Api\ProjectInterviewGateTests.cs(609,0): at Integration.Tests.Api.ProjectInterviewGateTests.AssertScaffoldGenerated(List`1 replies)
+[xUnit.net 00:00:01.82]         D:\Bricks4Agent\packages\csharp\tests\integration\Api\ProjectInterviewGateTests.cs(686,0): at Integration.Tests.Api.ProjectInterviewGateTests.PortalReplies_DoNotExposeHostPaths()
+[xUnit.net 00:00:01.82]         --- End of stack trace from previous location ---
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+[xUnit.net 00:00:01.84]   Finished:    Integration.Tests
+  失敗 Integration.Tests.Api.ProjectInterviewGateTests.PortalReplies_DoNotExposeHostPaths [1 s]
+  錯誤訊息:
+   Expected replies {"Portal Path User，
+目前使用者設定如下：
+line_user_id: portal-paths-d79e2303938649309
+display_name: Portal Path User
+user_code: (not set)
+workspace: line/portal-paths-d79e2303938649309
+workspace_folders: documents、conversations、projects
+目前擁有的權限：
+- 帳戶層級：會員（Tier 2）
+- 高階對話與需求澄清
+- 受控網路搜尋：?search（快捷：?s）
+- 交通查詢：?rail、?hsr、?bus、?flight（快捷：?r、?hsr、?b、?f）
+- 建立 production draft：/ 指令
+- 個人設定：/name、/id、?profile、?help（快捷：/n、/i、?p、?h）
+- 使用者授權網站能力：目前沒有
+可用設定指令：
+- /name <稱呼>
+- /id <英數字ID>
+- ?profile
+- ?help", "Portal Path User：
+已建立系統雛形 draft。
+task_type: system_scaffold
+project_name: portalpaths
+scaffold_family: full_stack_web
+frontend: vanilla_html
+backend: aspnet_core_api
+database: sqlite
+auth: none
+ui_components: custom_component_library
+package_format: zip
+iteration: 1
+目前已完成需求初步分析。你可以直接補充需求，或回覆下方指令。
+目前假設：
+- 前端預設採用單檔或簡潔的 HTML/CSS/JavaScript 雛形。
+- 前端元件原則上採用自訂元件庫，不預設引入第三方通用 UI 套件。
+- 後端預設採用 ASP.NET Core API，資料層預設為 SQLite 雛形。
+- 目前不加入登入或權限驗證。
+待補充項目：
+- 若有特定部署目標，可直接補充，例如 Azure VM IIS。
+下一步請直接回覆下方指令，或直接補充需求。", "y", "n", "Portal Path User：
+Atomic chain: atchain_01A1EDFD493E_79BF3A9C9CEE4538 (Failed)
+Task: task_01A1EDFD4951_B071D04C38877ACE
+Plan: plan_01A1EDFD4958_10F966239DEEF5AC
+已確認任務：Generate system scaffold from line request", "Portal Path User，
+目前未啟用 AI 對話服務。
+
+目前擁有的權限：
+- 帳戶層級：基本註冊者（Tier 1）
+- 高階對話與需求澄清
+- 受控網路搜尋：?search（快捷：?s）
+- 交通查詢：?rail、?hsr、?bus、?flight（快捷：?r、?hsr、?b、?f）
+- 建立 production draft：需會員權限（請聯絡管理員升級為 Tier 2）
+- 個人設定：/name、/id、?profile、?help（快捷：/n、/i、?p、?h）
+- 使用者授權網站能力：目前沒有
+
+使用規則：
+- 一般對話：直接輸入
+- 顯式搜尋：?search 關鍵字（快捷：?s 關鍵字）
+- 火車查詢：?rail 條件（快捷：?r 條件）
+- 高鐵查詢：?hsr 條件（快捷：?hsr 條件）
+- 公車查詢：?bus 條件（快捷：?b 條件）
+- 航班查詢：?flight 條件（快捷：?f 條件）
+- 任務或指令：/內容
+- 專案名稱：#名稱
+- 個人設定：/name <稱呼>（快捷：/n）、/id <英數字ID>（快捷：/i）
+- 查看個人設定：?profile（快捷：?p）
+- 查看說明：?help（快捷：?h）
+- 確認 / 取消：確認、confirm、取消、cancel", "Portal Path User，
+目前使用者設定如下：
+line_user_id: portal-paths-d79e2303938649309
+display_name: Portal Path User
+user_code: (not set)
+workspace: line/portal-paths-d79e2303938649309
+workspace_folders: documents、conversations、projects
+目前擁有的權限：
+- 帳戶層級：會員（Tier 2）
+- 高階對話與需求澄清
+- 受控網路搜尋：?search（快捷：?s）
+- 交通查詢：?rail、?hsr、?bus、?flight（快捷：?r、?hsr、?b、?f）
+- 建立 production draft：/ 指令
+- 個人設定：/name、/id、?profile、?help（快捷：/n、/i、?p、?h）
+- 使用者授權網站能力：目前沒有
+可用設定指令：
+- /name <稱呼>
+- /id <英數字ID>
+- ?profile
+- ?help", "Portal Path User：
+已建立系統雛形 draft。
+task_type: system_scaffold
+project_name: portalpaths
+scaffold_family: full_stack_web
+frontend: vanilla_html
+backend: aspnet_core_api
+database: sqlite
+auth: none
+ui_components: custom_component_library
+package_format: zip
+iteration: 1
+目前已完成需求初步分析。你可以直接補充需求，或回覆下方指令。
+目前假設：
+- 前端預設採用單檔或簡潔的 HTML/CSS/JavaScript 雛形。
+- 前端元件原則上採用自訂元件庫，不預設引入第三方通用 UI 套件。
+- 後端預設採用 ASP.NET Core API，資料層預設為 SQLite 雛形。
+- 目前不加入登入或權限驗證。
+待補充項目：
+- 若有特定部署目標，可直接補充，例如 Azure VM IIS。
+下一步請直接回覆下方指令，或直接補充需求。", "Portal Path User：
+Atomic chain: atchain_01A1EDFD493E_79BF3A9C9CEE4538 (Failed)
+Task: task_01A1EDFD4951_B071D04C38877ACE
+Plan: plan_01A1EDFD4958_10F966239DEEF5AC
+已確認任務：Generate system scaffold from line request"} to have an item matching reply.Contains("已生成並封裝系統雛形", Ordinal) because execution diagnostics: [{"CapabilityId":"artifact.system_scaffold.generate","ExecutionState":3,"PolicyReason":"Token epoch (0) is behind system epoch (1). Token invalidated by kill switch.","ResultPayload":null}].
+  堆疊追蹤:
+     at FluentAssertions.Execution.XUnit2TestFramework.Throw(String message)
+   at FluentAssertions.Execution.TestFrameworkProvider.Throw(String message)
+   at FluentAssertions.Execution.DefaultAssertionStrategy.HandleFailure(String message)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(Func`1 failReasonFunc)
+   at FluentAssertions.Execution.AssertionScope.FailWith(String message, Object[] args)
+   at FluentAssertions.Collections.GenericCollectionAssertions`3.Contain(Expression`1 predicate, String because, Object[] becauseArgs)
+   at Integration.Tests.Api.ProjectInterviewGateTests.AssertScaffoldGenerated(List`1 replies) in D:\Bricks4Agent\packages\csharp\tests\integration\Api\ProjectInterviewGateTests.cs:line 609
+   at Integration.Tests.Api.ProjectInterviewGateTests.PortalReplies_DoNotExposeHostPaths() in D:\Bricks4Agent\packages\csharp\tests\integration\Api\ProjectInterviewGateTests.cs:line 686
+--- End of stack trace from previous location ---
+
+測試回合失敗。
+測試數總計: 1
+     失敗: 1
+ 時間總計: 2.3477 秒

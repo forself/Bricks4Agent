@@ -5,7 +5,12 @@
   "kind": "generator",
   "status": "beta",
   "version": "2026-07-01",
-  "tags": ["artifact", "code", "high-level", "line"],
+  "tags": [
+    "artifact",
+    "code",
+    "high-level",
+    "line"
+  ],
   "capability_template": {
     "action_type": "write",
     "resource_type": "code_artifact",
@@ -13,7 +18,10 @@
     "approval_policy": "require_approval",
     "ttl_seconds": 900,
     "audit_level": "full",
-    "quota": { "max_calls": 10, "per_window_seconds": 3600 }
+    "quota": {
+      "max_calls": 10,
+      "per_window_seconds": 3600
+    }
   },
   "capability_bindings": [
     {
@@ -25,70 +33,124 @@
   "input_schema": {
     "type": "object",
     "properties": {
-      "route": { "type": "string", "const": "artifact_code_generate" },
-      "tool_name": { "type": "string", "const": "artifact_code_generate" },
-      "args": { "$ref": "#/$defs/args" }
-    },
-    "required": ["args"],
-    "$defs": {
-      "args": {
-        "type": "object",
-        "properties": {
-          "related_task_id": { "type": "string" },
-          "draft": { "$ref": "#/$defs/draft" },
-          "profile": { "$ref": "#/$defs/profile" }
-        },
-        "required": ["draft", "profile"]
+      "related_task_id": {
+        "type": "string"
       },
       "draft": {
         "type": "object",
         "properties": {
-          "draft_id": { "type": "string" },
-          "channel": { "type": "string" },
-          "user_id": { "type": "string" },
-          "original_message": { "type": "string" },
-          "summary": { "type": "string" },
-          "task_type": { "type": "string", "const": "code_gen" },
-          "title": { "type": "string" },
-          "description": { "type": "string" },
-          "project_name": { "type": "string" },
-          "project_folder_name": { "type": "string" },
-          "managed_paths": { "$ref": "#/$defs/managed_paths" }
+          "draft_id": {
+            "type": "string"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": "string"
+          },
+          "original_message": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "task_type": {
+            "type": "string",
+            "enum": [
+              "code_gen"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "project_name": {
+            "type": "string"
+          },
+          "project_folder_name": {
+            "type": "string"
+          },
+          "managed_paths": {
+            "type": "object",
+            "properties": {
+              "access_root": {
+                "type": "string"
+              },
+              "user_root": {
+                "type": "string"
+              },
+              "documents_root": {
+                "type": "string"
+              },
+              "projects_root": {
+                "type": "string"
+              },
+              "project_root": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "project_root"
+            ]
+          }
         },
-        "required": ["channel", "user_id", "original_message", "task_type", "managed_paths"]
+        "required": [
+          "channel",
+          "user_id",
+          "original_message",
+          "task_type",
+          "managed_paths"
+        ]
       },
       "profile": {
         "type": "object",
         "properties": {
-          "channel": { "type": "string" },
-          "user_id": { "type": "string" },
-          "preferred_display_name": { "type": "string" },
-          "preferred_user_code": { "type": "string" },
-          "access_tier": { "type": "string" }
+          "channel": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": "string"
+          },
+          "preferred_display_name": {
+            "type": "string"
+          },
+          "preferred_user_code": {
+            "type": "string"
+          },
+          "access_tier": {
+            "type": "string"
+          }
         },
-        "required": ["user_id"]
-      },
-      "managed_paths": {
-        "type": "object",
-        "properties": {
-          "access_root": { "type": "string" },
-          "user_root": { "type": "string" },
-          "documents_root": { "type": "string" },
-          "projects_root": { "type": "string" },
-          "project_root": { "type": "string" }
-        },
-        "required": ["project_root"]
+        "required": [
+          "user_id"
+        ]
       }
-    }
+    },
+    "required": [
+      "draft",
+      "profile"
+    ]
   },
   "output_schema": {
     "type": "object",
     "properties": {
-      "success": { "type": "boolean" },
-      "message": { "type": "string" },
-      "projectRoot": { "type": "string" },
-      "entryFilePath": { "type": "string" },
-      "deliveredFileName": { "type": "string" }
+      "success": {
+        "type": "boolean"
+      },
+      "message": {
+        "type": "string"
+      },
+      "projectRoot": {
+        "type": "string"
+      },
+      "entryFilePath": {
+        "type": "string"
+      },
+      "deliveredFileName": {
+        "type": "string"
+      }
     }
   }
 }

@@ -1,0 +1,20 @@
+  正在判斷要還原的專案...
+  所有專案都在最新狀態，可進行還原。
+  BaseLogger -> D:\Bricks4Agent\packages\csharp\logging\BaseLogger\bin\Release\net10.0\BaseLogger.dll
+  BaseOrm -> D:\Bricks4Agent\packages\csharp\database\BaseOrm\net10\bin\Release\net10.0\BaseOrm.dll
+  RateLimiting -> D:\Bricks4Agent\packages\csharp\security\RateLimiting\bin\Release\net10.0\RateLimiting.dll
+  CacheProtocol -> D:\Bricks4Agent\packages\csharp\cache-protocol\bin\Release\net10.0\CacheProtocol.dll
+  CacheClient -> D:\Bricks4Agent\packages\csharp\cache-client\bin\Release\net10.0\CacheClient.dll
+  BrokerCore -> D:\Bricks4Agent\packages\csharp\broker-core\bin\Release\net10.0\BrokerCore.dll
+  FunctionPool -> D:\Bricks4Agent\packages\csharp\function-pool\bin\Release\net10.0\FunctionPool.dll
+  WorkerSdk -> D:\Bricks4Agent\packages\csharp\worker-sdk\bin\Release\net10.0\WorkerSdk.dll
+  GenerationWorker -> D:\Bricks4Agent\packages\csharp\workers\generation-worker\bin\Release\net10.0\GenerationWorker.dll
+  SiteCrawlerWorker -> D:\Bricks4Agent\packages\csharp\workers\site-crawler-worker\bin\Release\net10.0\SiteCrawlerWorker.dll
+  Broker -> D:\Bricks4Agent\packages\csharp\broker\bin\Release\net10.0\Broker.dll
+  Integration.Tests -> D:\Bricks4Agent\packages\csharp\tests\integration\bin\Release\net10.0\Integration.Tests.dll
+
+建置成功。
+    0 個警告
+    0 個錯誤
+
+經過時間 00:00:15.42

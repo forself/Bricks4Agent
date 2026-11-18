@@ -1,0 +1,7 @@
+D:\Bricks4Agent\packages\csharp\tests\integration\bin\Release\net10.0\Integration.Tests.dll 的測試回合 (.NETCoreApp,Version=v10.0)
+總共有 1 個測試檔案與指定的模式相符。
+結果檔案: C:\Users\u7101.MAIN3995\AppData\Local\Temp\bricks-dotnet-test-results-31RYBg\results.trx
+
+已通過! - 失敗:     0，通過:   255，略過:     0，總計:   255，持續時間: 20 s - Integration.Tests.dll (net10.0)
+Retained test evidence: D:\Bricks4Agent\docs\testing\2026-11-18\evidence\trx\Integration.Tests-bricks-dotnet-test-results-31RYBg.trx
+Verified 255 passing tests in packages/csharp/tests/integration/Integration.Tests.csproj.

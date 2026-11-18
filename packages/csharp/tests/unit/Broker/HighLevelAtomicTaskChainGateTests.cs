@@ -1,10 +1,49 @@
 using Broker.Services.Atomic;
+using Broker.Services;
+using System.Text.Json;
 using BrokerCore.Models;
+using BrokerCore.Services;
 
 namespace Unit.Tests.Broker;
 
 public class HighLevelAtomicTaskChainGateTests
 {
+    [Theory]
+    [InlineData("owner", true)]
+    [InlineData("admin", false)]
+    [InlineData("dual", false)]
+    [InlineData("other-owner", false)]
+    [InlineData("other-session", false)]
+    [InlineData("other-task", false)]
+    [InlineData("other-capability", false)]
+    [InlineData("multiple-nodes", false)]
+    public async Task ConfirmedDraft_OnlyApprovesItsOwnSingleUserOperation(string scenario, bool expected)
+    {
+        var broker = Substitute.For<IBrokerService>();
+        var plans = Substitute.For<IPlanService>();
+        var plan = new Plan { PlanId = "plan", TaskId = "task", State = PlanState.Paused };
+        var node = new PlanNode { NodeId = "node", PlanId = "plan", RequestId = "request", CapabilityId = "cap", State = NodeState.WaitingApproval };
+        plans.GetNodes("plan").Returns(scenario == "multiple-nodes" ? [node, node] : [node]);
+        var approval = new ApprovalRequest
+        {
+            ApprovalId = "approval", RequestId = "request", TaskId = scenario == "other-task" ? "other" : "task",
+            SessionId = scenario == "other-session" ? "other" : "session",
+            CapabilityId = scenario == "other-capability" ? "other" : "cap",
+            ApproverTier = scenario == "admin" ? ApproverTier.Admin : ApproverTier.User,
+            RequiredApprovalCount = scenario == "dual" ? 2 : 1,
+            OwnerPrincipalId = scenario == "other-owner" ? "other" : "owner"
+        };
+        broker.ListPendingApprovalsForApprover("owner", false).Returns(new[] { approval });
+        broker.ApproveExecutionAsync("approval", "owner", Arg.Any<string>(), false)
+            .Returns(new ExecutionRequest { RequestId = "request", ExecutionState = ExecutionState.Succeeded });
+
+        await HighLevelAtomicTaskChainGate.CompleteConfirmedUserApprovalAsync(broker, plans, plan, "owner", "session", CancellationToken.None);
+
+        await broker.Received(expected ? 1 : 0).ApproveExecutionAsync("approval", "owner", Arg.Any<string>(), false);
+        plans.Received(expected ? 1 : 0).UpdatePlanState("plan", PlanState.Completed);
+        plans.Received(expected ? 1 : 0).UpdateNodeState("node", NodeState.Succeeded, "request");
+    }
+
     [Fact]
     public async Task VerifyPreDispatchAsync_InvalidJson_DeniesWithoutNetwork()
     {
@@ -123,6 +162,48 @@ public class HighLevelAtomicTaskChainGateTests
         text.Should().Contain("released");
         text.Should().Contain("sha256:final");
         text.Should().Contain("Artifact file path");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ArtifactReply_CodeResult_PreservesProjectFolderWithoutHostPath(bool snakeCase)
+    {
+        var root = Path.Combine(Path.GetTempPath(), "private-projects", "proj1");
+        var result = new HighLevelCodeArtifactResult
+        {
+            Success = true,
+            ProjectRoot = root,
+            EntryFileName = "index.html",
+            EntryFilePath = Path.Combine(root, "index.html")
+        };
+        var payload = JsonSerializer.Serialize(result, new JsonSerializerOptions
+        {
+            PropertyNamingPolicy = snakeCase ? JsonNamingPolicy.SnakeCaseLower : null
+        });
+
+        var reply = HighLevelAtomicTaskChainGate.TryBuildArtifactReply([payload])!.Reply;
+
+        reply.Should().Contain("project_folder: proj1").And.Contain("entry_file: index.html");
+        reply.Should().NotContain(root).And.NotContain("private-projects");
+    }
+
+    [Theory]
+    [InlineData("code")]
+    [InlineData("document")]
+    [InlineData("scaffold")]
+    [InlineData("site")]
+    public void ArtifactReply_FailedResult_DoesNotClaimGenerationSucceeded(string type)
+    {
+        object result = type switch
+        {
+            "code" => new HighLevelCodeArtifactResult { Success = false, Message = "generation failed" },
+            "document" => new HighLevelDocumentArtifactResult { Success = false, Message = "generation failed" },
+            "scaffold" => new HighLevelSystemScaffoldResult { Success = false, Message = "generation failed" },
+            _ => new HighLevelSiteRebuildResult { Success = false, Message = "generation failed" }
+        };
+        var reply = HighLevelAtomicTaskChainGate.TryBuildArtifactReply([JsonSerializer.Serialize(result)])!.Reply;
+        reply.Should().Contain("失敗").And.NotContain("已生成").And.NotContain("已重製");
     }
 
     private sealed class FakeAtomicVerificationClient : IAtomicVerificationClient

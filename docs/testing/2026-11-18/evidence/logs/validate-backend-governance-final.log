@@ -1,0 +1,8 @@
+
+> bricks4agent@1.0.0 validate:backend-governance
+> node tools/scripts/validate-dotnet-dependencies.mjs && node tools/scripts/validate-dotnet-api-usage.mjs
+
+Checked 8 .csproj dependency policies (0 optional project skipped).
+All configured projects satisfy the dependency policy.
+Checked 6 .NET API usage policy scopes.
+All configured scopes satisfy the API usage policy.

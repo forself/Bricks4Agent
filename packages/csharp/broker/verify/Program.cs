@@ -2460,6 +2460,7 @@ try
 }
 finally
 {
+    Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
     var deleted = false;
     for (var attempt = 0; attempt < 5; attempt++)
     {

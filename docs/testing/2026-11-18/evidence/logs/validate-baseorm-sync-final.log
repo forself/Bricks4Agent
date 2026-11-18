@@ -1,0 +1,5 @@
+
+> bricks4agent@1.0.0 validate:baseorm-sync
+> node tools/scripts/validate-baseorm-sync.mjs
+
+BaseOrm sync check passed.
