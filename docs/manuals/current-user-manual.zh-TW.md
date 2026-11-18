@@ -20,6 +20,8 @@ Bricks4Agent 目前是一套以 broker 為中心的受治理 AI 操作平台。�
 LINE webhook -> public tunnel -> line-worker -> broker /api/v1/high-level/line/process
 ```
 
+本機 artifact production 類需求在使用者確認後會先進入 atomic task-chain 邊界，不再由 high-level coordinator 直接呼叫 artifact 生成。第一階段涵蓋 `doc_gen`、`code_gen`、Legacy `system_scaffold`、`site_rebuild`。Governed 模式的 `system_scaffold` 維持 `GovernedGenerationLauncher` 與隔離 generation worker 流程；只有 Legacy 模式的雛形生成進入本機 atomic artifact 路徑。接受的 production 回覆會帶出 `atomic_chain_id` 與 `atomic_chain_state`；管理者可透過 local-admin atomic-chain endpoints 追蹤 chain、step、verifier record 與 linked task/plan。詳細說明見 [atomic-task-chain-runtime.zh-TW.md](atomic-task-chain-runtime.zh-TW.md)。
+
 重要界線：
 
 - `line-worker -> broker high-level coordinator` 是目前 canonical LINE 路徑。
@@ -504,6 +506,15 @@ http(s)://.../user-approvals.html#token=<signed>
 
 - 其他由 high-level artifact service 產生的文件。
 
+確認本機 artifact production draft 後，artifact 生成會先建立 atomic chain，再由 broker plan/execution path 執行。若需要排查，請用回覆中的 `atomic_chain_id` 到 admin console 或 API 查詢：
+
+```text
+GET /api/v1/local-admin/atomic-task-chains
+GET /api/v1/local-admin/atomic-task-chains/{chainId}
+```
+
+讀取 atomic chain 需要 `system.monitor.read` 或 `audit.read` 權限；不需要 permission-admin 權限。
+
 交付方式：
 
 | 方式 | 說明 |
@@ -768,7 +779,7 @@ npm run test:broker:signed
 npm run test:dotnet:signed
 ```
 
-若測試 runtime 仍被封鎖，請用系統管理員 PowerShell 執行 `npm run signing:wdac-repair-tests -- -Deploy`，讓 broker、broker-tests、unit-tests、integration-tests runtime 都納入 Publisher-level supplemental policy。SAC / WDAC 下不要在簽章後直接跑一般 `dotnet run` 或 `dotnet test`，因為它們可能重新 build 並覆蓋簽章。
+若測試 runtime 仍被封鎖，請用系統管理員 PowerShell 執行 `npm run signing:wdac-repair-tests -- -Deploy`，讓 broker、broker verify、broker-tests、unit-tests、integration-tests runtime 都納入 Publisher-level supplemental policy。SAC / WDAC 下不要在簽章後直接跑一般 `dotnet run` 或 `dotnet test`，因為它們可能重新 build 並覆蓋簽章。
 
 ### 15.3 Podman stacks
 

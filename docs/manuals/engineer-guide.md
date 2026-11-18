@@ -39,3 +39,11 @@ node tools/agent/tests/validate-efcore-removal.js
 ```
 
 整合測試或 Podman stack 測試可能產生 `packages/csharp/broker/broker.db*` 與 `.test-output/`，測試後需清理。
+
+## 整併後的產物生成流程（2026-11-18）
+
+本機 `doc_gen`、`code_gen`、Legacy `system_scaffold` 與 `site_rebuild` 透過 atomic task chain 執行，API 回覆包含 `atomic_chain_id` 與 `atomic_chain_state`。Governed 系統雛形維持隔離容器與 generation worker 流程。
+
+- [Atomic Task Chain Runtime](atomic-task-chain-runtime.zh-TW.md)
+- [最新 115 年系統手冊](115年/Bricks4Agent-115年系統手冊.docx)
+- [Graphify 開發輔助工具](graphify-dev-assistant.zh-TW.md)（僅供本機開發，不是 broker runtime 服務）

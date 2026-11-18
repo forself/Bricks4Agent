@@ -6,7 +6,7 @@
 
 **Architecture:** Keep artifact persistence where it already lives and add one narrow broker-side download service that (1) resolves the active public broker base URL from current sidecar/ngrok state, (2) signs and validates public artifact download URLs, and (3) streams a recorded artifact file through a new public endpoint. Update the artifact delivery service so Drive remains the primary path, while broker download links are only used for user-facing fallback when Drive upload fails and broker public download is available.
 
-**Tech Stack:** C# /.NET 8 minimal API, existing broker services/endpoints, SQLite-backed `SharedContextEntry` artifact records, PowerShell sidecar/ngrok state, broker verify suite in `packages/csharp/broker/verify/Program.cs`
+**Tech Stack:** C# /.NET 10.0 minimal API, existing broker services/endpoints, SQLite-backed `SharedContextEntry` artifact records, PowerShell sidecar/ngrok state, broker verify suite in `packages/csharp/broker/verify/Program.cs`
 
 ---
 

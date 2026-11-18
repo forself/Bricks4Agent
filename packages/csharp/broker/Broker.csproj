@@ -7,7 +7,7 @@
     <RootNamespace>Broker</RootNamespace>
 
     <Version>1.0.0</Version>
-    <Description>中介核心 — ASP.NET Core 8 Minimal API Host（全 POST、E2E 加密）</Description>
+    <Description>中介核心 — ASP.NET Core 10.0 Minimal API Host（全 POST、E2E 加密）</Description>
     <Authors>Bricks4Agent</Authors>
   </PropertyGroup>
 

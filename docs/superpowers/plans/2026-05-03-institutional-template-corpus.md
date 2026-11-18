@@ -6,7 +6,7 @@
 
 **Architecture:** Public websites are used as visual pattern references, not as one-off component sources. The pipeline remains `SiteIntentExtractor -> TemplateMatcher -> TemplateCompiler -> StaticSitePackageGenerator`; templates may only select components declared by `bricks4agent.default`, and component gaps are recorded as requests rather than generated into the output package.
 
-**Tech Stack:** .NET 8 worker/tests, JSON component manifest/templates, vanilla runtime renderer, Playwright/browser smoke checks.
+**Tech Stack:** .NET 10.0 worker/tests, JSON component manifest/templates, vanilla runtime renderer, Playwright/browser smoke checks.
 
 ---
 

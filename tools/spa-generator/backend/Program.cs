@@ -9,7 +9,7 @@ using SpaGenerator.Data;
 using SpaGenerator.Services;
 
 /**
- * SPA API - ASP.NET Core 8 Minimal API
+ * SPA API - ASP.NET Core 10.0 Minimal API
  * 使用 SQLite + BaseOrm
  *
  * 資安加強:

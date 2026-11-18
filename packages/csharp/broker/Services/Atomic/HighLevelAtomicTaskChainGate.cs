@@ -1,0 +1,466 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using BrokerCore.Models;
+using BrokerCore.Services;
+
+namespace Broker.Services.Atomic;
+
+public sealed class HighLevelAtomicTaskChainGate
+{
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
+        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
+    };
+
+    private readonly HighLevelPropositionDecomposer _decomposer;
+    private readonly IAtomicTaskChainCompiler _compiler;
+    private readonly IAtomicTaskChainValidator _validator;
+    private readonly IAtomicTaskChainStore _store;
+    private readonly AtomicTaskChainVerifier _verifier;
+    private readonly IAtomicTaskChainMaterializer _materializer;
+    private readonly IPlanEngine _planEngine;
+    private readonly IPlanService _planService;
+    private readonly IBrokerService _brokerService;
+    private readonly AtomicTaskChainResponseComposer _responseComposer;
+    private readonly ILogger<HighLevelAtomicTaskChainGate> _logger;
+
+    public HighLevelAtomicTaskChainGate(
+        HighLevelPropositionDecomposer decomposer,
+        IAtomicTaskChainCompiler compiler,
+        IAtomicTaskChainValidator validator,
+        IAtomicTaskChainStore store,
+        AtomicTaskChainVerifier verifier,
+        IAtomicTaskChainMaterializer materializer,
+        IPlanEngine planEngine,
+        IPlanService planService,
+        IBrokerService brokerService,
+        AtomicTaskChainResponseComposer responseComposer,
+        ILogger<HighLevelAtomicTaskChainGate> logger)
+    {
+        _decomposer = decomposer;
+        _compiler = compiler;
+        _validator = validator;
+        _store = store;
+        _verifier = verifier;
+        _materializer = materializer;
+        _planEngine = planEngine;
+        _planService = planService;
+        _brokerService = brokerService;
+        _responseComposer = responseComposer;
+        _logger = logger;
+    }
+
+    public async Task<HighLevelAtomicTaskChainGateResult> ExecuteAsync(
+        HighLevelTaskDraft draft,
+        HighLevelUserProfile profile,
+        string principalId,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(draft);
+        ArgumentNullException.ThrowIfNull(profile);
+
+        var traceId = BrokerCore.IdGen.New("trace");
+        var template = _decomposer.Decompose(draft.TaskType);
+        var scope = new AtomicTaskScope
+        {
+            Root = ResolveScopeRoot(draft),
+            Channel = draft.Channel,
+            UserId = draft.UserId
+        };
+
+        var compiled = _compiler.Compile(new AtomicTaskChainCompileRequest
+        {
+            PrincipalId = principalId,
+            TraceId = traceId,
+            Scope = scope,
+            Template = template,
+            ArgsJson = BuildArtifactArgs(draft, profile)
+        });
+
+        var candidate = _store.CreateCandidateChain(
+            ComputeDigest(draft.OriginalMessage, draft.TaskType, compiled.AtomicSteps),
+            compiled.AtomicSteps.Select(step => new AtomicTaskStep
+            {
+                StepId = step.StepId,
+                Ordinal = step.Ordinal,
+                Proposition = step.Proposition,
+                Behavior = step.Behavior,
+                Subject = step.Subject,
+                Object = step.Object,
+                CapabilityId = step.Capability.CapabilityId,
+                Route = step.Capability.Route,
+                PayloadJson = step.Payload,
+                ExpectedEffect = $"execute {step.Capability.Route}",
+                EvidenceRef = step.PayloadRoute,
+                DependenciesJson = JsonSerializer.Serialize(step.DependsOnStepIds, JsonOptions),
+                CompiledNodeJson = JsonSerializer.Serialize(
+                    compiled.PlanNodes.FirstOrDefault(node => node.NodeId == step.StepId),
+                    JsonOptions),
+                PolicyRiskSummary = "atomic high-level production capability"
+            }));
+
+        var validation = _validator.Validate(compiled);
+        if (!validation.IsValid)
+        {
+            _store.UpdateState(candidate.ChainId, AtomicTaskChainState.DeterministicallyDenied);
+            return HighLevelAtomicTaskChainGateResult.Denied(
+                candidate.ChainId,
+                AtomicTaskChainState.DeterministicallyDenied,
+                "atomic_validation_denied",
+                string.Join("; ", validation.Errors));
+        }
+
+        var preVerification = await VerifyPreDispatchAsync(candidate.ChainId, draft, compiled, cancellationToken);
+        _store.AddVerificationRecord(preVerification.ToRecord(candidate.ChainId));
+        if (preVerification.Decision != AtomicVerificationDecision.Allow)
+        {
+            _store.UpdateState(candidate.ChainId, AtomicTaskChainState.PreVerificationDenied);
+            return HighLevelAtomicTaskChainGateResult.Denied(
+                candidate.ChainId,
+                AtomicTaskChainState.PreVerificationDenied,
+                "atomic_preverification_denied",
+                preVerification.RawResponseOrReason);
+        }
+
+        _store.UpdateState(candidate.ChainId, AtomicTaskChainState.Preverified);
+        var materialized = _materializer.Materialize(candidate.ChainId, compiled);
+        if (!materialized.Succeeded)
+        {
+            return HighLevelAtomicTaskChainGateResult.Denied(
+                candidate.ChainId,
+                AtomicTaskChainState.MaterializationFailed,
+                "atomic_materialization_failed",
+                materialized.Error ?? "materialization failed");
+        }
+
+        var taskId = materialized.TaskId
+            ?? throw new InvalidOperationException("Atomic materializer succeeded without task id.");
+        var planId = materialized.PlanId
+            ?? throw new InvalidOperationException("Atomic materializer succeeded without plan id.");
+        var sessionId = materialized.SessionId
+            ?? throw new InvalidOperationException("Atomic materializer succeeded without session id.");
+
+        _store.UpdateState(candidate.ChainId, AtomicTaskChainState.Running);
+        var executedPlan = await _planEngine.SubmitAndExecuteAsync(
+            planId,
+            principalId,
+            sessionId,
+            traceId,
+            cancellationToken);
+
+        var chainState = executedPlan.State switch
+        {
+            PlanState.Completed => AtomicTaskChainState.Completed,
+            PlanState.Paused => AtomicTaskChainState.PausedForApproval,
+            PlanState.Failed or PlanState.Cancelled => AtomicTaskChainState.Failed,
+            _ => AtomicTaskChainState.Running
+        };
+
+        _store.UpdateState(candidate.ChainId, chainState);
+
+        string? reply = null;
+        ArtifactReply? artifactReply = null;
+        if (executedPlan.State == PlanState.Completed)
+        {
+            var payloads = CollectExecutionResultPayloads(executedPlan.PlanId);
+            var evidence = JsonSerializer.Serialize(new
+            {
+                plan_id = executedPlan.PlanId,
+                result_payloads = payloads
+            }, JsonOptions);
+            var postVerification = await VerifyPostCompletionAsync(
+                candidate.ChainId,
+                draft,
+                compiled,
+                evidence,
+                cancellationToken);
+            _store.AddVerificationRecord(postVerification.ToRecord(candidate.ChainId));
+
+            if (postVerification.Decision == AtomicVerificationDecision.Allow)
+            {
+                _store.UpdateState(candidate.ChainId, AtomicTaskChainState.Completed);
+            }
+            else
+            {
+                chainState = AtomicTaskChainState.PostVerificationDenied;
+                _store.UpdateState(candidate.ChainId, chainState);
+            }
+
+            artifactReply = TryBuildArtifactReply(payloads);
+            reply = postVerification.Decision == AtomicVerificationDecision.Allow && artifactReply is not null
+                ? artifactReply.Reply
+                : _responseComposer.ComposeFinalResponse(postVerification);
+        }
+
+        _logger.LogInformation(
+            "Atomic high-level gate chain={ChainId} task={TaskId} plan={PlanId} state={State}",
+            candidate.ChainId,
+            taskId,
+            planId,
+            chainState);
+
+        return new HighLevelAtomicTaskChainGateResult
+        {
+            Accepted = true,
+            ChainId = candidate.ChainId,
+            ChainState = chainState,
+            TaskId = taskId,
+            PlanId = planId,
+            SessionId = sessionId,
+            TraceId = traceId,
+            Reply = reply,
+            FollowUpMessages = artifactReply?.FollowUpMessages
+        };
+    }
+
+    private async Task<AtomicTaskChainVerificationResult> VerifyPreDispatchAsync(
+        string chainId,
+        HighLevelTaskDraft draft,
+        AtomicTaskChainDraft compiled,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _verifier.VerifyPreDispatchAsync(new AtomicTaskChainVerificationRequest
+            {
+                ChainId = chainId,
+                Proposition = string.Join("\n", compiled.AtomicSteps.Select(step => step.Proposition)),
+                Purpose = ResolvePurpose(draft),
+                Evidence = JsonSerializer.Serialize(new
+                {
+                    task_type = draft.TaskType,
+                    route = compiled.AtomicSteps.Select(step => step.PayloadRoute).ToArray(),
+                    scope_root = compiled.Scope.Root
+                }, JsonOptions)
+            }, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            return AtomicTaskChainVerificationResult.Denied(
+                AtomicVerificationPhase.Pre,
+                string.Empty,
+                string.Empty,
+                $"Atomic pre-dispatch verifier unavailable: {ex.Message}");
+        }
+    }
+
+    private async Task<AtomicTaskChainVerificationResult> VerifyPostCompletionAsync(
+        string chainId,
+        HighLevelTaskDraft draft,
+        AtomicTaskChainDraft compiled,
+        string evidence,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _verifier.VerifyPostCompletionAsync(new AtomicTaskChainVerificationRequest
+            {
+                ChainId = chainId,
+                Proposition = string.Join("\n", compiled.AtomicSteps.Select(step => step.Proposition)),
+                Purpose = ResolvePurpose(draft),
+                Evidence = evidence
+            }, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            return AtomicTaskChainVerificationResult.Denied(
+                AtomicVerificationPhase.Post,
+                string.Empty,
+                string.Empty,
+                $"Atomic post-completion verifier unavailable: {ex.Message}");
+        }
+    }
+
+    private List<string> CollectExecutionResultPayloads(string planId)
+    {
+        var nodes = _planService.GetNodes(planId);
+        return nodes
+            .Where(node => !string.IsNullOrWhiteSpace(node.RequestId))
+            .Select(node => _brokerService.GetExecutionRequest(node.RequestId!))
+            .Where(request => request is not null)
+            .Select(request => request!.ResultPayload)
+            .Where(payload => !string.IsNullOrWhiteSpace(payload))
+            .Select(payload => Truncate(payload, 12000)!)
+            .ToList();
+    }
+
+    private static ArtifactReply? TryBuildArtifactReply(IReadOnlyList<string> payloads)
+    {
+        foreach (var payload in payloads)
+        {
+            try
+            {
+                using var document = JsonDocument.Parse(payload);
+                var root = document.RootElement;
+                if (TryGetProperty(root, "ProgressMessages", out var progressMessages))
+                {
+                    return new ArtifactReply(
+                        $"已生成並封裝系統雛形：{GetString(root, "PackageFileName")}",
+                        ReadStringArray(progressMessages));
+                }
+
+                if (TryGetProperty(root, "SourceUrl", out _))
+                {
+                    var lines = new List<string>
+                    {
+                        $"已重製網站並封裝成可下載套件：{GetString(root, "PackageFileName")}"
+                    };
+                    var download = TryGetNestedString(root, "Delivery", "GoogleDrive", "DownloadLink");
+                    if (!string.IsNullOrWhiteSpace(download))
+                    {
+                        lines.Add("Google Drive download link:");
+                        lines.Add(download);
+                    }
+                    return new ArtifactReply(string.Join('\n', lines), null);
+                }
+
+                if (TryGetProperty(root, "EntryFileName", out _))
+                {
+                    return new ArtifactReply(
+                        $"已生成網站原型：{GetString(root, "EntryFileName")}",
+                        null);
+                }
+
+                if (TryGetProperty(root, "Format", out _) && TryGetProperty(root, "FileName", out _))
+                {
+                    return new ArtifactReply(
+                        $"文件「{GetString(root, "FileName")}」已生成，稍後將透過此對話發送下載連結。",
+                        null);
+                }
+            }
+            catch (JsonException)
+            {
+            }
+        }
+
+        return null;
+    }
+
+    private sealed record ArtifactReply(string Reply, List<string>? FollowUpMessages);
+
+    private static bool TryGetProperty(JsonElement root, string name, out JsonElement value)
+    {
+        if (root.TryGetProperty(name, out value))
+            return true;
+
+        var snake = JsonNamingPolicy.SnakeCaseLower.ConvertName(name);
+        return root.TryGetProperty(snake, out value);
+    }
+
+    private static string GetString(JsonElement root, string name) =>
+        TryGetProperty(root, name, out var value) && value.ValueKind == JsonValueKind.String
+            ? value.GetString() ?? string.Empty
+            : string.Empty;
+
+    private static string? TryGetNestedString(JsonElement root, params string[] names)
+    {
+        var current = root;
+        foreach (var name in names)
+        {
+            if (!TryGetProperty(current, name, out current))
+                return null;
+        }
+
+        return current.ValueKind == JsonValueKind.String ? current.GetString() : null;
+    }
+
+    private static List<string> ReadStringArray(JsonElement value)
+    {
+        if (value.ValueKind != JsonValueKind.Array)
+            return [];
+
+        return value.EnumerateArray()
+            .Where(item => item.ValueKind == JsonValueKind.String)
+            .Select(item => item.GetString()!)
+            .Where(item => !string.IsNullOrWhiteSpace(item))
+            .ToList();
+    }
+
+    private static string BuildArtifactArgs(HighLevelTaskDraft draft, HighLevelUserProfile profile) =>
+        JsonSerializer.Serialize(new
+        {
+            draft,
+            profile
+        }, JsonOptions);
+
+    private static string ResolveScopeRoot(HighLevelTaskDraft draft)
+    {
+        if (!string.IsNullOrWhiteSpace(draft.ManagedPaths.ProjectRoot))
+            return draft.ManagedPaths.ProjectRoot;
+        if (!string.IsNullOrWhiteSpace(draft.ManagedPaths.UserRoot))
+            return draft.ManagedPaths.UserRoot;
+        if (!string.IsNullOrWhiteSpace(draft.ManagedPaths.AccessRoot))
+            return draft.ManagedPaths.AccessRoot;
+        return Directory.GetCurrentDirectory();
+    }
+
+    private static string ResolvePurpose(HighLevelTaskDraft draft)
+    {
+        if (!string.IsNullOrWhiteSpace(draft.Description))
+            return draft.Description;
+        if (!string.IsNullOrWhiteSpace(draft.Summary))
+            return draft.Summary;
+        return draft.OriginalMessage;
+    }
+
+    private static string ComputeDigest(
+        string originalMessage,
+        string taskType,
+        IEnumerable<AtomicTaskStepDefinition> steps)
+    {
+        var input = JsonSerializer.Serialize(new
+        {
+            original_message = originalMessage,
+            task_type = taskType,
+            steps = steps.Select(step => new
+            {
+                step.Proposition,
+                step.Behavior,
+                step.Subject,
+                step.Object,
+                step.Capability.CapabilityId,
+                step.Capability.Route
+            })
+        }, JsonOptions);
+
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(input));
+        return "sha256:" + Convert.ToHexString(hash).ToLowerInvariant();
+    }
+
+    private static string? Truncate(string? value, int maxLength)
+    {
+        if (string.IsNullOrEmpty(value) || value.Length <= maxLength)
+            return value;
+        return value[..maxLength] + "...[truncated]";
+    }
+}
+
+public sealed class HighLevelAtomicTaskChainGateResult
+{
+    public bool Accepted { get; init; }
+    public string ChainId { get; init; } = string.Empty;
+    public AtomicTaskChainState ChainState { get; init; }
+    public string TaskId { get; init; } = string.Empty;
+    public string PlanId { get; init; } = string.Empty;
+    public string SessionId { get; init; } = string.Empty;
+    public string TraceId { get; init; } = string.Empty;
+    public string? Reply { get; init; }
+    public List<string>? FollowUpMessages { get; init; }
+    public string? Error { get; init; }
+    public string? Reason { get; init; }
+
+    public static HighLevelAtomicTaskChainGateResult Denied(
+        string chainId,
+        AtomicTaskChainState chainState,
+        string error,
+        string reason) => new()
+        {
+            Accepted = false,
+            ChainId = chainId,
+            ChainState = chainState,
+            Error = error,
+            Reason = reason
+        };
+}

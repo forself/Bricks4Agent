@@ -150,6 +150,10 @@ public class PlanEngine : IPlanEngine
                     // M-8 修復：每個節點執行前檢查取消
                     cancellationToken.ThrowIfCancellationRequested();
                     await ExecuteNodeAsync(node, plan, principalId, sessionId, traceId);
+
+                    var currentPlan = _planService.GetPlan(planId);
+                    if (currentPlan?.State == PlanState.Paused)
+                        return currentPlan;
                 }
             }
         }
@@ -273,6 +277,38 @@ public class PlanEngine : IPlanEngine
             else if (execRequest.ExecutionState == ExecutionState.Failed)
             {
                 HandleNodeExecutionFailure(node, plan, principalId, sessionId, traceId, execRequest);
+            }
+            else if (execRequest.ExecutionState == ExecutionState.PendingApproval)
+            {
+                _planService.UpdateNodeState(node.NodeId, NodeState.WaitingApproval, execRequest.RequestId);
+                _planService.UpdatePlanState(plan.PlanId, PlanState.Paused);
+
+                _planService.CreateCheckpoint(plan.PlanId, node.NodeId,
+                    JsonSerializer.Serialize(new
+                    {
+                        nodeState = NodeState.WaitingApproval.ToString(),
+                        requestId = execRequest.RequestId,
+                        policyReason = execRequest.PolicyReason,
+                        idempotencyKey
+                    }));
+
+                _auditService.RecordEvent(
+                    traceId: traceId,
+                    eventType: "NODE_WAITING_APPROVAL",
+                    principalId: principalId,
+                    taskId: plan.TaskId,
+                    details: JsonSerializer.Serialize(new
+                    {
+                        planId = plan.PlanId,
+                        nodeId = node.NodeId,
+                        requestId = execRequest.RequestId,
+                        reason = execRequest.PolicyReason
+                    }));
+
+                EmitObservation("NODE_WAITING_APPROVAL", traceId, ObservationSeverity.Warning,
+                    observedState: JsonSerializer.Serialize(new { state = NodeState.WaitingApproval.ToString() }),
+                    expectedState: JsonSerializer.Serialize(new { state = NodeState.Succeeded.ToString() }),
+                    planId: plan.PlanId, nodeId: node.NodeId, requestId: execRequest.RequestId, principalId: principalId);
             }
             else
             {

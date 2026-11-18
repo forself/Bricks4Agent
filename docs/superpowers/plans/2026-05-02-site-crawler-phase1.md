@@ -6,7 +6,7 @@
 
 **Architecture:** Add a new `site-crawler-worker` executable using the existing `WorkerSdk.WorkerHost` pattern. The worker owns URL safety, path-depth traversal, page fetching, source/resource capture, and deterministic extraction. Broker integration in this phase is limited to registering a tool spec/capability; LINE orchestration and generator conversion are later phases.
 
-**Tech Stack:** .NET 8, xUnit, FluentAssertions, `WorkerSdk`, `HttpClient`, `System.Text.Json`, deterministic HTML parsing with `HtmlAgilityPack`.
+**Tech Stack:** .NET 10.0, xUnit, FluentAssertions, `WorkerSdk`, `HttpClient`, `System.Text.Json`, deterministic HTML parsing with `HtmlAgilityPack`.
 
 ---
 
@@ -72,7 +72,7 @@ Create `packages/csharp/workers/site-crawler-worker/SiteCrawlerWorker.csproj`:
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <RootNamespace>SiteCrawlerWorker</RootNamespace>

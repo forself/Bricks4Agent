@@ -1,0 +1,89 @@
+{
+  "tool_id": "artifact.document.generate",
+  "display_name": "Artifact Document Generate",
+  "summary": "Generate and deliver a governed document artifact from an approved high-level document draft.",
+  "kind": "generator",
+  "status": "beta",
+  "version": "2026-07-01",
+  "tags": ["artifact", "document", "high-level", "line"],
+  "capability_template": {
+    "action_type": "write",
+    "resource_type": "document_artifact",
+    "risk_level": "medium",
+    "approval_policy": "require_approval",
+    "ttl_seconds": 900,
+    "audit_level": "full",
+    "quota": { "max_calls": 10, "per_window_seconds": 3600 }
+  },
+  "capability_bindings": [
+    {
+      "capability_id": "artifact.document.generate",
+      "route": "artifact_document_generate",
+      "purpose": "Generate a local or delivered document artifact from a doc_gen high-level draft."
+    }
+  ],
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "route": { "type": "string", "const": "artifact_document_generate" },
+      "tool_name": { "type": "string", "const": "artifact_document_generate" },
+      "args": {
+        "type": "object",
+        "properties": {
+          "draft": { "$ref": "#/$defs/draft" },
+          "profile": { "$ref": "#/$defs/profile" }
+        },
+        "required": ["draft", "profile"]
+      }
+    },
+    "required": ["args"],
+    "$defs": {
+      "draft": {
+        "type": "object",
+        "properties": {
+          "draft_id": { "type": "string" },
+          "channel": { "type": "string" },
+          "user_id": { "type": "string" },
+          "original_message": { "type": "string" },
+          "summary": { "type": "string" },
+          "task_type": { "type": "string", "const": "doc_gen" },
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "managed_paths": { "$ref": "#/$defs/managed_paths" }
+        },
+        "required": ["channel", "user_id", "original_message", "task_type"]
+      },
+      "profile": {
+        "type": "object",
+        "properties": {
+          "channel": { "type": "string" },
+          "user_id": { "type": "string" },
+          "preferred_display_name": { "type": "string" },
+          "preferred_user_code": { "type": "string" },
+          "access_tier": { "type": "string" }
+        },
+        "required": ["user_id"]
+      },
+      "managed_paths": {
+        "type": "object",
+        "properties": {
+          "access_root": { "type": "string" },
+          "user_root": { "type": "string" },
+          "documents_root": { "type": "string" },
+          "projects_root": { "type": "string" },
+          "project_root": { "type": "string" }
+        }
+      }
+    }
+  },
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "success": { "type": "boolean" },
+      "message": { "type": "string" },
+      "format": { "type": "string" },
+      "fileName": { "type": "string" },
+      "uploadedToGoogleDrive": { "type": "boolean" }
+    }
+  }
+}

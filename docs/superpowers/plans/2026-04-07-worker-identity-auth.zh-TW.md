@@ -6,7 +6,7 @@
 
 **Architecture:** 新增共用的 HMAC 驗證服務與 nonce store，讓 broker 能驗證 `worker_type + key_id + timestamp + nonce + signature`。HTTP 路徑透過 middleware 驗證 worker 身分，function-pool registration 則在 `WorkerSession.HandleRegisterAsync()` 驗證後才允許進入 `WorkerRegistry`。`line-worker` 與 `worker-sdk` 負責補上 outbound signing。
 
-**Tech Stack:** C# / .NET 8, ASP.NET Core middleware, BaseOrm/SQLite, xUnit integration/unit tests, existing worker-sdk / function-pool / broker services.
+**Tech Stack:** C# / .NET 10.0, ASP.NET Core middleware, BaseOrm/SQLite, xUnit integration/unit tests, existing worker-sdk / function-pool / broker services.
 
 ---
 

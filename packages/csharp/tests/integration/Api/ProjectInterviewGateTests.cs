@@ -108,6 +108,7 @@ public class ProjectInterviewGateTests : IClassFixture<BrokerFixture>
         using var confirm = await _fixture.SendHighLevelLineTextAsync("y", userId);
         var confirmData = confirm.RootElement.GetProperty("data");
 
+        confirmData.GetProperty("atomic_chain_id").GetString().Should().NotBeNullOrWhiteSpace();
         var task = confirmData.GetProperty("created_task");
         task.ValueKind.Should().Be(JsonValueKind.Object);
         GetProperty(task, "taskType").GetString().Should().Be("system_scaffold");

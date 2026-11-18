@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Broker.Services;
+using Broker.Services.Atomic;
 using BrokerCore.Services;
 using BrokerCore.Models;
 using Xunit;
@@ -68,6 +69,10 @@ public class BrokerFixture : IAsyncLifetime
                 builder.UseSetting("Broker:IpRateLimit:Enabled", "false");
                 // 確認 draft 時不向本機模型詢問執行模型建議
                 builder.UseSetting("HighLevelExecutionModelPolicy:Enabled", "false");
+                // The fixture disables the external LLM. Keep artifact workflow tests
+                // deterministic while exercising the real atomic compiler and broker.
+                builder.ConfigureServices(services =>
+                    services.AddSingleton<IAtomicVerificationClient, FixtureAtomicVerificationClient>());
 
                 builder.ConfigureAppConfiguration((ctx, config) =>
                 {
@@ -97,6 +102,16 @@ public class BrokerFixture : IAsyncLifetime
                     });
                 });
             });
+    }
+
+    private sealed class FixtureAtomicVerificationClient : IAtomicVerificationClient
+    {
+        public Task<AtomicVerificationClientResponse> VerifyAsync(
+            AtomicTaskChainVerificationPrompt prompt,
+            CancellationToken cancellationToken = default)
+            => Task.FromResult(new AtomicVerificationClientResponse("integration-fixture", """
+                {"decision":"allow","score":1,"reason":"deterministic test fixture","unsupported_claims":[]}
+                """));
     }
 
     public Task InitializeAsync()

@@ -22,7 +22,7 @@
 
 **架構：** 在既有 broker high-level 路徑上擴充一個獨立的 `project_interview` 狀態機與每版本一張的 DAG。真相由 broker 擁有並持久化在 assertion documents 與 version-graph documents 中；LLM 只負責提出 interpretation 與 restatement options。已確認 assertions 會被編譯成 canonical `project-instance JSON`，再驅動 PDF review 文件與 artifact delivery。模板選擇則由既有 browser page-generator / component runtime 之上的 JSON catalog 驅動。
 
-**技術棧：** C# /.NET 8 minimal API broker、既有 `HighLevelCoordinator` 與 artifact services、broker verify、`packages/csharp/tests` 下的 integration tests、`packages/javascript/browser` 下的 JSON template catalog、現有 SPA runtime/page-generator
+**技術棧：** C# /.NET 10.0 minimal API broker、既有 `HighLevelCoordinator` 與 artifact services、broker verify、`packages/csharp/tests` 下的 integration tests、`packages/javascript/browser` 下的 JSON template catalog、現有 SPA runtime/page-generator
 
 ---
 

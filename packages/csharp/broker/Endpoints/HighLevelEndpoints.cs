@@ -40,6 +40,8 @@ public static class HighLevelEndpoints
                 created_task = result.CreatedTask,
                 created_plan = result.CreatedPlan,
                 handoff = result.Handoff,
+                atomic_chain_id = result.AtomicChainId,
+                atomic_chain_state = result.AtomicChainState,
                 rag_snippets = result.RagSnippets
             }));
         }).WithBrokerAuthPolicy(BrokerAuthPolicy.WorkerSignature);

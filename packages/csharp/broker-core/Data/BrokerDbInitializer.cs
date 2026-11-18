@@ -79,6 +79,9 @@ public class BrokerDbInitializer
         _db.EnsureTable<PlanEdge>();
         _db.EnsureTable<Checkpoint>();
         _db.EnsureTable<ObservationEvent>();
+        _db.EnsureTable<AtomicTaskChain>();
+        _db.EnsureTable<AtomicTaskStep>();
+        _db.EnsureTable<AtomicVerificationRecord>();
 
         // ── 向量嵌入（1 張） ──
         _db.EnsureTable<VectorEntry>();
@@ -221,6 +224,17 @@ public class BrokerDbInitializer
         // severity + observed_at 告警查詢
         TryExecute(@"CREATE INDEX IF NOT EXISTS idx_observations_severity
                       ON observation_events(severity, observed_at)");
+
+        TryExecute(@"CREATE INDEX IF NOT EXISTS idx_atomic_task_chains_state
+                      ON atomic_task_chains(state, created_at)");
+        TryExecute(@"CREATE INDEX IF NOT EXISTS idx_atomic_task_chains_task
+                      ON atomic_task_chains(task_id, created_at)");
+        TryExecute(@"CREATE INDEX IF NOT EXISTS idx_atomic_task_chains_plan
+                      ON atomic_task_chains(plan_id, created_at)");
+        TryExecute(@"CREATE INDEX IF NOT EXISTS idx_atomic_task_steps_chain
+                      ON atomic_task_steps(chain_id, ordinal)");
+        TryExecute(@"CREATE INDEX IF NOT EXISTS idx_atomic_verification_records_chain
+                      ON atomic_verification_records(chain_id, phase, created_at)");
     }
 
     private void EnsureColumns()

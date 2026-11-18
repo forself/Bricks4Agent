@@ -38,6 +38,8 @@ public interface IPlanService
     /// <summary>更新節點狀態</summary>
     bool UpdateNodeState(string nodeId, NodeState state, string? requestId);
 
+    PlanNode? FindNodeByRequestId(string requestId);
+
     /// <summary>遞增節點重試計數</summary>
     bool IncrementRetryCount(string nodeId);
 

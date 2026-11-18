@@ -53,6 +53,7 @@ public class HighLevelCoordinator
     private readonly HighLevelCodeArtifactService _codeArtifactService;
     private readonly HighLevelSystemScaffoldService _systemScaffoldService;
     private readonly HighLevelSiteRebuildService _siteRebuildService;
+    private readonly Atomic.HighLevelAtomicTaskChainGate _atomicTaskChainGate;
     private readonly LineArtifactDeliveryService _lineArtifactDeliveryService;
     private readonly BrowserBindingService _browserBindingService;
     private readonly ProjectInterviewStateMachine _projectInterviewStateMachine;
@@ -87,6 +88,7 @@ public class HighLevelCoordinator
         HighLevelCodeArtifactService codeArtifactService,
         HighLevelSystemScaffoldService systemScaffoldService,
         HighLevelSiteRebuildService siteRebuildService,
+        Atomic.HighLevelAtomicTaskChainGate atomicTaskChainGate,
         LineArtifactDeliveryService lineArtifactDeliveryService,
         BrowserBindingService browserBindingService,
         ProjectInterviewStateMachine projectInterviewStateMachine,
@@ -121,6 +123,7 @@ public class HighLevelCoordinator
         _codeArtifactService = codeArtifactService;
         _systemScaffoldService = systemScaffoldService;
         _siteRebuildService = siteRebuildService;
+        _atomicTaskChainGate = atomicTaskChainGate;
         _lineArtifactDeliveryService = lineArtifactDeliveryService;
         _browserBindingService = browserBindingService;
         _projectInterviewStateMachine = projectInterviewStateMachine;
@@ -2184,6 +2187,14 @@ public class HighLevelCoordinator
         bool governedGeneration,
         CancellationToken cancellationToken)
     {
+        // Governed scaffolds retain their container/session boundary. Local artifact
+        // production uses the atomic gate and must not execute the artifact twice.
+        if (!governedGeneration && draft.TaskType.ToLowerInvariant() is
+            "doc_gen" or "code_gen" or "system_scaffold" or "site_rebuild")
+        {
+            return await CreateAtomicConfirmedTaskAsync(channel, userId, profile, draft, executionIntent, cancellationToken);
+        }
+
         var submittedBy = $"{channel}:{userId}";
         var assignedRole = governedGeneration
             ? GenerationCapabilities.ExecutorRole
@@ -2292,6 +2303,68 @@ public class HighLevelCoordinator
             CreatedTask = task,
             CreatedPlan = plan,
             Handoff = handoff
+        }, profile);
+    }
+
+    private async Task<(HighLevelProcessResult Result, HighLevelUserProfile Profile)> CreateAtomicConfirmedTaskAsync(
+        string channel,
+        string userId,
+        HighLevelUserProfile profile,
+        HighLevelTaskDraft draft,
+        HighLevelExecutionIntent executionIntent,
+        CancellationToken cancellationToken)
+    {
+        var atomicGate = await _atomicTaskChainGate.ExecuteAsync(draft, profile, $"{channel}:{userId}", cancellationToken);
+        if (!atomicGate.Accepted)
+        {
+            SaveTaskDraft(channel, userId, draft);
+            return (new HighLevelProcessResult
+            {
+                Mode = HighLevelRouteMode.Production,
+                Reply = $"Atomic task chain denied before dispatch. Reason: {atomicGate.Reason}",
+                Draft = draft,
+                Error = atomicGate.Error,
+                DecisionReason = atomicGate.Reason,
+                AtomicChainId = atomicGate.ChainId,
+                AtomicChainState = atomicGate.ChainState.ToString()
+            }, profile);
+        }
+
+        var task = _brokerService.GetTask(atomicGate.TaskId)
+            ?? throw new InvalidOperationException($"Materialized task '{atomicGate.TaskId}' was not found.");
+        var plan = _planService.GetPlan(atomicGate.PlanId)
+            ?? throw new InvalidOperationException($"Materialized plan '{atomicGate.PlanId}' was not found.");
+        var handoff = BuildHandoff(task, plan, draft, executionIntent, channel, userId);
+        SaveHandoff(task.TaskId, handoff);
+        DeleteDocument(BuildDraftDocumentId(channel, userId));
+        await MarkInterviewBuildConfirmedAsync(channel, userId, draft);
+        ClearPendingDraftSnapshot(profile);
+        profile.LastTaskId = task.TaskId;
+        profile.LastPlanId = plan.PlanId;
+        profile.LastDecision = HighLevelRouteMode.Production.ToString();
+        profile.LastUpdatedAt = DateTime.UtcNow;
+
+        _logger.LogInformation(
+            "High-level confirmed through atomic boundary: intent={IntentId} chain={ChainId} task={TaskId} plan={PlanId} type={TaskType} state={State}",
+            executionIntent.IntentId, atomicGate.ChainId, task.TaskId, plan.PlanId, task.TaskType, atomicGate.ChainState);
+
+        return (new HighLevelProcessResult
+        {
+            Mode = HighLevelRouteMode.Production,
+            Reply = string.Join('\n', new[]
+            {
+                $"Atomic chain: {atomicGate.ChainId} ({atomicGate.ChainState})",
+                atomicGate.Reply,
+                $"Task: {task.TaskId}",
+                $"Plan: {plan.PlanId}",
+                $"已確認任務：{draft.Title}"
+            }.Where(line => !string.IsNullOrWhiteSpace(line))),
+            FollowUpMessages = atomicGate.FollowUpMessages,
+            CreatedTask = task,
+            CreatedPlan = plan,
+            Handoff = handoff,
+            AtomicChainId = atomicGate.ChainId,
+            AtomicChainState = atomicGate.ChainState.ToString()
         }, profile);
     }
 
@@ -4663,6 +4736,8 @@ public class HighLevelProcessResult
     public BrokerTask? CreatedTask { get; set; }
     public Plan? CreatedPlan { get; set; }
     public HighLevelTaskHandoff? Handoff { get; set; }
+    public string? AtomicChainId { get; set; }
+    public string? AtomicChainState { get; set; }
     public List<RagSnippet>? RagSnippets { get; set; }
 }
 

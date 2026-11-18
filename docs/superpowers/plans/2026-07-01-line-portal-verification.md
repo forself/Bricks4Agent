@@ -6,7 +6,7 @@
 
 **Architecture:** Store LINE binding and a hashed verification code on `PortalUserCredential`. Portal registration returns the clear one-time code once. `HighLevelCoordinator` gates raw LINE ids until `/verify <user_id> <code>` succeeds, then uses the Portal user id for profile, history, permissions, and artifacts.
 
-**Tech Stack:** C# .NET 8, BaseOrm, SQLite, xUnit/FluentAssertions, vanilla JavaScript user Portal.
+**Tech Stack:** C# .NET 10.0, BaseOrm, SQLite, xUnit/FluentAssertions, vanilla JavaScript user Portal.
 
 ---
 

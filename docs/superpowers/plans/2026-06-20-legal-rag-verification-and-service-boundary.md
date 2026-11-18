@@ -8,7 +8,7 @@
 
 The retrieval core is also hosted by `packages/csharp/rag-service`, a standalone minimal API process with `/healthz` and `/rag/retrieve`. The host depends on BrokerCore and SQLite, not on broker conversation, LINE, approval, or agent-dispatch layers.
 
-**Tech Stack:** C# / .NET 8, BaseOrm, SQLite FTS5, BrokerCore services, broker verify executable, npm signed validation scripts.
+**Tech Stack:** C# / .NET 10.0, BaseOrm, SQLite FTS5, BrokerCore services, broker verify executable, npm signed validation scripts.
 
 **Status:** Completed on 2026-06-20. Verified with solution build, signed broker-scope verification, signed DB validation, agent registry/config tests, and standalone `rag-service` smoke testing.
 

@@ -284,6 +284,10 @@ builder.Services.AddSingleton<Broker.Services.WebReportSynthesisService>();
 builder.Services.AddSingleton<Broker.Services.HighLevelCodeArtifactService>();
 builder.Services.AddSingleton<Broker.Services.HighLevelSystemScaffoldService>();
 builder.Services.AddSingleton<Broker.Services.HighLevelSiteRebuildService>();
+builder.Services.AddSingleton<BrokerCore.Services.IRouteHandler, Broker.Handlers.Artifact.DocumentArtifactGenerateHandler>();
+builder.Services.AddSingleton<BrokerCore.Services.IRouteHandler, Broker.Handlers.Artifact.CodeArtifactGenerateHandler>();
+builder.Services.AddSingleton<BrokerCore.Services.IRouteHandler, Broker.Handlers.Artifact.SystemScaffoldGenerateHandler>();
+builder.Services.AddSingleton<BrokerCore.Services.IRouteHandler, Broker.Handlers.Artifact.SiteRebuildGenerateHandler>();
 builder.Services.AddSingleton<Broker.Services.IBrowserExecutionRequestBuilder, Broker.Services.BrowserExecutionRequestBuilder>();
 builder.Services.AddSingleton<Broker.Services.AzureIisDeploymentTargetService>();
 builder.Services.AddSingleton<Broker.Services.IAzureIisDeploymentRequestBuilder, Broker.Services.AzureIisDeploymentRequestBuilder>();
@@ -314,6 +318,18 @@ builder.Services.AddHttpClient<Broker.Services.BrowserExecutionRuntimeService>(c
     client.DefaultRequestHeaders.UserAgent.ParseAdd("Bricks4Agent-BrowserRuntime/1.0");
 });
 builder.Services.AddHostedService<Broker.Services.ToolSpecCapabilitySyncService>();
+builder.Services.AddSingleton<BrokerCore.Services.IAtomicTaskChainStore, BrokerCore.Services.AtomicTaskChainStore>();
+builder.Services.AddSingleton<BrokerCore.Services.IAtomicTaskChainCompiler, BrokerCore.Services.AtomicTaskChainCompiler>();
+builder.Services.AddSingleton<BrokerCore.Services.IAtomicTaskChainValidator, BrokerCore.Services.AtomicTaskChainValidator>();
+builder.Services.AddSingleton<BrokerCore.Services.IAtomicExecutionSessionService, BrokerCore.Services.AtomicExecutionSessionService>();
+builder.Services.AddSingleton<BrokerCore.Services.IAtomicTaskChainMaterializer, BrokerCore.Services.AtomicTaskChainMaterializer>();
+builder.Services.AddSingleton<BrokerCore.Services.IPlanApprovalResumeService, BrokerCore.Services.PlanApprovalResumeService>();
+builder.Services.AddSingleton<Broker.Services.Atomic.AtomicIntentOntologyProvider>();
+builder.Services.AddSingleton<Broker.Services.Atomic.HighLevelPropositionDecomposer>();
+builder.Services.AddSingleton<Broker.Services.Atomic.IAtomicVerificationClient, Broker.Services.Atomic.LlmAtomicVerificationClient>();
+builder.Services.AddSingleton<Broker.Services.Atomic.AtomicTaskChainVerifier>();
+builder.Services.AddSingleton<Broker.Services.Atomic.AtomicTaskChainResponseComposer>();
+builder.Services.AddSingleton<Broker.Services.Atomic.HighLevelAtomicTaskChainGate>();
 
 // ── Step 6 + 7: BrokerService + ExecutionDispatcher ──
 // Phase 3: 功能池（條件式啟用）
@@ -381,7 +397,8 @@ if (poolEnabled)
                 sp.GetRequiredService<Broker.Services.BrowserExecutionRuntimeService>(),
                 sp.GetRequiredService<Broker.Services.AzureIisDeploymentExecutionService>(),
                 sp.GetRequiredService<Broker.Services.GoogleDriveShareService>(),
-                sp.GetRequiredService<Broker.Services.TdxApiService>());
+                sp.GetRequiredService<Broker.Services.TdxApiService>(),
+                sp.GetServices<BrokerCore.Services.IRouteHandler>());
             var poolDispatcher = new PoolDispatcher(
                 sp.GetRequiredService<IWorkerRegistry>(),
                 poolConfig,
@@ -480,7 +497,8 @@ else
             sp.GetRequiredService<Broker.Services.BrowserExecutionRuntimeService>(),
             sp.GetRequiredService<Broker.Services.AzureIisDeploymentExecutionService>(),
             sp.GetRequiredService<Broker.Services.GoogleDriveShareService>(),
-            sp.GetRequiredService<Broker.Services.TdxApiService>()));
+            sp.GetRequiredService<Broker.Services.TdxApiService>(),
+            sp.GetServices<BrokerCore.Services.IRouteHandler>()));
     builder.Services.AddSingleton<IContainerManager>(sp => new NoOpContainerManager());
 }
 
@@ -966,6 +984,7 @@ ContextEndpoints.Map(api);
 PlanEndpoints.Map(api);
 RuntimeEndpoints.Map(api);
 HighLevelEndpoints.Map(api);
+AtomicTaskChainEndpoints.Map(api);
 GoogleDriveOAuthEndpoints.Map(api);
 ArtifactDownloadEndpoints.Map(api);
 PortalEndpoints.Map(api);

@@ -37,6 +37,7 @@ public class InProcessDispatcher : IExecutionDispatcher
     private readonly AzureIisDeploymentExecutionService? _azureIisDeploymentExecutionService;
     private readonly GoogleDriveShareService? _googleDriveShareService;
     private readonly TdxApiService? _tdxApiService;
+    private readonly IReadOnlyDictionary<string, BrokerCore.Services.IRouteHandler> _routeHandlers;
     private static readonly HttpClient _httpClient = new() { Timeout = TimeSpan.FromSeconds(15) };
 
     /// <summary>搜尋的檔名 pattern 帶目錄部分時的錯誤訊息（與 file-worker 相同的規則）。</summary>
@@ -65,7 +66,8 @@ public class InProcessDispatcher : IExecutionDispatcher
         BrowserExecutionRuntimeService? browserExecutionRuntimeService = null,
         AzureIisDeploymentExecutionService? azureIisDeploymentExecutionService = null,
         GoogleDriveShareService? googleDriveShareService = null,
-        TdxApiService? tdxApiService = null)
+        TdxApiService? tdxApiService = null,
+        IEnumerable<BrokerCore.Services.IRouteHandler>? routeHandlers = null)
     {
         _logger = logger;
         _sandboxRoot = NormalizeSandboxRoot(sandboxRoot ?? ".");
@@ -78,6 +80,9 @@ public class InProcessDispatcher : IExecutionDispatcher
         _azureIisDeploymentExecutionService = azureIisDeploymentExecutionService;
         _googleDriveShareService = googleDriveShareService;
         _tdxApiService = tdxApiService;
+        _routeHandlers = (routeHandlers ?? [])
+            .GroupBy(handler => handler.Route, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
     }
 
     /// <inheritdoc />
@@ -85,6 +90,9 @@ public class InProcessDispatcher : IExecutionDispatcher
     {
         try
         {
+            if (_routeHandlers.TryGetValue(request.Route, out var routeHandler))
+                return routeHandler.HandleAsync(request);
+
             // 同步路由
             ExecutionResult? syncResult = request.Route switch
             {
@@ -1976,19 +1984,21 @@ public class InProcessDispatcher : IExecutionDispatcher
     }
 
     /// <summary>此分派器是否支援指定路由（供 FallbackDispatcher 判斷降級）</summary>
-    public bool CanHandle(string route) => route switch
-    {
-        "read_file" or "list_directory" or "search_files" or "search_content"
-            or "list_agents" or "create_agent" or "stop_agent"
-            or "conv_log_append" or "conv_log_read"
-            or "memory_store" or "memory_retrieve" or "memory_delete"
-            or "memory_semantic_search" or "memory_fulltext_search" or "rag_retrieve"
-            or "rag_import" or "rag_import_web"
-            or "transport_query"
-            or "web_search" or "web_search_google" or "web_search_duckduckgo" or "web_fetch"
-            or "deploy_azure_vm_iis" => true,
-        _ => false
-    };
+    public bool CanHandle(string route) =>
+        _routeHandlers.ContainsKey(route) ||
+        route switch
+        {
+            "read_file" or "list_directory" or "search_files" or "search_content"
+                or "list_agents" or "create_agent" or "stop_agent"
+                or "conv_log_append" or "conv_log_read"
+                or "memory_store" or "memory_retrieve" or "memory_delete"
+                or "memory_semantic_search" or "memory_fulltext_search" or "rag_retrieve"
+                or "rag_import" or "rag_import_web"
+                or "transport_query"
+                or "web_search" or "web_search_google" or "web_search_duckduckgo" or "web_fetch"
+                or "deploy_azure_vm_iis" => true,
+            _ => false
+        };
 
     private async Task<ExecutionResult> ExecuteTransportQueryAsync(ApprovedRequest request)
     {

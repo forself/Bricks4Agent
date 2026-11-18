@@ -17,7 +17,7 @@
 | 前端軌(F) | 舊頁面翻寫,現於 `D:\work\Tim2026` 的 TimWeb 前端進行 | 已在 Tim2026 進行中;`D:\proj\newTim\tim-web` 現僅為舊版語意參考(Tim2026 `AGENTS.md`);進度以 Tim2026 為準 | **不動,等使用者發動** |
 | 後端軌(B) | .NET FX 4.8.1 → **.NET 10**,契約逐位相容;現於 `D:\work\Tim2026` 的 TimNet10 後端進行 | 已在 Tim2026 進行中;B4A 內嵌於 `packages/Bricks4Agent`,由 `TimWeb/b4a.lock.json` 釘版;進度以 Tim2026 為準 | **不動,等使用者發動** |
 
-> ⚠ 本 repo 的 SDK-style 專案、SPA template、生成後端與 BaseOrm canonical implementation 已統一為 **net10.0**；另保留一份 BaseOrm .NET Framework 4.8 相容實作。這項基礎設施升級不代表後端軌(B)的舊系統契約翻寫已啟動。
+> ⚠ 本 repo 的 SDK-style 專案、SPA template、生成後端與 BaseOrm canonical implementation 已統一為 **net10.0**；BaseOrm 舊版同步 API 相容實作也已遷移至 .NET 10（沿用 netfx48 目錄路徑）。這項基礎設施升級不代表後端軌(B)的舊系統契約翻寫已啟動。
 
 **硬邊界(違反=事故):**
 1. `D:\work\new`、`D:\work\TIMSolution` 兩個舊專案**唯讀**,任何產出禁止寫入。
@@ -59,7 +59,7 @@ npm run test:studio:self-host                # 唯一 Tool JSON + renderer/Link 
 npm run test:form-designer                   # 表單應用定義/驗證/SQL/API/PageDefinition + layout helpers
 npm run test:form-designer:self-host         # Form Application Studio JSON 自舉與正式元件 provenance
 npm run test:form-designer:dotnet            # 四種 provider 生成後端實際 net10.0 build
-npm run test:dotnet10                        # 35 個 net10.0 專案；任何建置警告都視為錯誤
+npm run test:dotnet10                        # 全部 net10.0 專案；任何建置警告都視為錯誤
 dotnet test packages/csharp/tests/unit/Unit.Tests.csproj
 dotnet test packages/csharp/tests/integration/Integration.Tests.csproj
 dotnet test templates/spa/backend.Tests/SpaApi.Template.Tests.csproj

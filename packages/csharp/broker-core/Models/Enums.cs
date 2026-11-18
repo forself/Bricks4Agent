@@ -164,7 +164,8 @@ public enum NodeState
     Succeeded = 3,
     Failed = 4,
     Skipped = 5,
-    Cancelled = 6
+    Cancelled = 6,
+    WaitingApproval = 7
 }
 
 /// <summary>邊類型（DAG 因果依賴）</summary>

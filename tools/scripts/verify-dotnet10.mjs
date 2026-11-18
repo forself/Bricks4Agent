@@ -22,14 +22,14 @@ if (configurationArg >= 0 && !configuration) {
 const excludedDirectories = new Set([
     '.claude',
     '.git',
+    '.worktrees',
+    '.run',
+    '.dotnet',
     '.test-output',
     'bin',
     'node_modules',
     'obj',
     'out',
-]);
-const allowedLegacyProjects = new Set([
-    'packages/csharp/database/BaseOrm/netfx48/BaseOrm.csproj',
 ]);
 
 function normalize(relativePath) {
@@ -64,25 +64,12 @@ const net10Projects = [];
 
 for (const project of projects) {
     const source = fs.readFileSync(project.absolute, 'utf8');
-    if (allowedLegacyProjects.has(project.relative)) {
-        if (!source.includes('<TargetFrameworkVersion>v4.8</TargetFrameworkVersion>')) {
-            errors.push(`${project.relative}: allowlisted legacy project is no longer targeting .NET Framework 4.8`);
-        }
-        continue;
-    }
-
     const target = source.match(/<TargetFramework>([^<]+)<\/TargetFramework>/)?.[1]?.trim();
     if (target !== 'net10.0') {
         errors.push(`${project.relative}: expected <TargetFramework>net10.0</TargetFramework>, found ${target ?? 'none'}`);
         continue;
     }
     net10Projects.push(project);
-}
-
-for (const legacyProject of allowedLegacyProjects) {
-    if (!projects.some(project => project.relative === legacyProject)) {
-        errors.push(`${legacyProject}: allowlisted legacy project is missing`);
-    }
 }
 
 if (errors.length > 0) {
@@ -93,7 +80,7 @@ if (errors.length > 0) {
     process.exit(1);
 }
 
-console.log(`.NET 10 project policy passed: ${net10Projects.length} net10.0 projects, ${allowedLegacyProjects.size} explicit legacy project.`);
+console.log(`.NET 10 project policy passed: ${net10Projects.length} net10.0 projects.`);
 
 if (!build) {
     process.exit(0);

@@ -53,7 +53,7 @@ npm test                        # test-all.js 生成器範例 + test:ui-componen
 npm run validate:ui-library     # UI 元件庫檢查
 npm run audit:ui-styles         # 樣式 token 稽核
 npm run test:form-designer:dotnet # 生成並編譯 SQLite/SQL Server/PostgreSQL/MySQL 後端
-npm run test:dotnet10           # 35 個 net10.0 專案；任何建置警告都視為錯誤
+npm run test:dotnet10           # 全部 net10.0 專案；任何建置警告都視為錯誤
 node tools/spa-generator/server.js # 生成器 Web UI + 生成 API（port 3080）
 npm run serve                   # 只以 StaticServer 提供生成器靜態前端（port 3080，無 /api）
 

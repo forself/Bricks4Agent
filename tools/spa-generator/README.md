@@ -23,6 +23,11 @@ Use this directory when you want to:
 
 Related: [../../AGENT.md](../../AGENT.md) (generator manual) · [../../AGENT-UI-GUIDE.md](../../AGENT-UI-GUIDE.md) (component calling convention) · [../page-gen.README.md](../page-gen.README.md) (standalone CLI).
 
+Do not use this directory as the authority for the current LINE ingress,
+broker administration surface, or production control-plane ports. For those,
+use the repository [README](../../README.md) and the
+[LINE worker documentation](../../packages/csharp/workers/line-worker/README.md).
+
 ## Quick Start
 
 ### Backend API
@@ -106,7 +111,7 @@ tools/spa-generator/
 
 - The generator frontend uses port `3080`. `5002` appears only as `backend.apiPort` metadata in `project.json`; the backend itself listens on Kestrel's default `http://localhost:5000` unless you configure a URL yourself.
 
-- `npm run test:dotnet10` builds this backend as part of the 35-project .NET 10
+- `npm run test:dotnet10` builds this backend as part of the repository-wide .NET 10
  matrix and treats every warning as an error.
 
 - Password hashing keeps the existing PBKDF2-SHA256 storage format while using

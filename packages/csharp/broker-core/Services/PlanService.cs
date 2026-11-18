@@ -162,6 +162,16 @@ public class PlanService : IPlanService
         return affected > 0;
     }
 
+    public PlanNode? FindNodeByRequestId(string requestId)
+    {
+        if (string.IsNullOrWhiteSpace(requestId))
+            return null;
+
+        return _db.QueryFirst<PlanNode>(
+            "SELECT * FROM plan_nodes WHERE request_id = @requestId",
+            new { requestId });
+    }
+
     public bool IncrementRetryCount(string nodeId)
     {
         var affected = _db.Execute(

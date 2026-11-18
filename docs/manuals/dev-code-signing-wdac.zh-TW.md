@@ -193,7 +193,7 @@ npm run signing:wdac-repair -- -Deploy
 
 `New-BricksWdacSupplementalPolicy.ps1` 預設會移除 `Enabled:Audit Mode`，產生可實際放行的 enforced supplemental policy。只有需要觀察不放行時才加 `-AuditMode`。
 
-主工作區測試請使用專用入口產生 broker runtime、broker-tests、xUnit unit tests、xUnit integration tests 的 supplemental policy：
+主工作區測試請使用專用入口產生 broker runtime、broker verify、broker-tests、xUnit unit tests、xUnit integration tests 的 supplemental policy：
 
 ```powershell
 npm run signing:wdac-repair-tests

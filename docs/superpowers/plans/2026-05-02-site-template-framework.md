@@ -6,7 +6,7 @@
 
 **Architecture:** `SiteGeneratorConverter` will delegate high-level page structure to `SiteIntentExtractor -> TemplateMatcher -> TemplateCompiler`. The compiler emits `GeneratorSiteDocument` using only `bricks4agent.default` components, recording `ComponentRequest` gaps instead of creating site-specific generated components.
 
-**Tech Stack:** .NET 8, xUnit, FluentAssertions, System.Text.Json, existing `site-crawler-worker` contracts, static runtime JavaScript.
+**Tech Stack:** .NET 10.0, xUnit, FluentAssertions, System.Text.Json, existing `site-crawler-worker` contracts, static runtime JavaScript.
 
 ---
 

@@ -24,7 +24,7 @@
 <!-- packages/csharp/tests/unit/Unit.Tests.csproj -->
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <IsPackable>false</IsPackable>
     <RootNamespace>Unit.Tests</RootNamespace>
   </PropertyGroup>
@@ -49,7 +49,7 @@
 
 - [ ] **Step 2: Add to solution**
 
-Run: `cd D:/Bricks4Agent && dotnet sln packages/csharp/ControlPlane.slnx add packages/csharp/tests/unit/Unit.Tests.csproj`
+Run: `cd <repo-root> && dotnet sln packages/csharp/ControlPlane.slnx add packages/csharp/tests/unit/Unit.Tests.csproj`
 Expected: "Project added to the solution."
 
 - [ ] **Step 3: Verify build**
@@ -906,7 +906,7 @@ git commit -m "test: add artifact download signature tests"
 
 - [ ] **Step 1: Install Vitest**
 
-Run: `cd D:/Bricks4Agent/packages/javascript/browser && npm install --save-dev vitest jsdom`
+Run: `cd <repo-root>/packages/javascript/browser && npm install --save-dev vitest jsdom`
 Expected: added N packages
 
 - [ ] **Step 2: Create Vitest config**
@@ -969,7 +969,7 @@ describe('Test environment', () => {
 
 - [ ] **Step 6: Run test**
 
-Run: `cd D:/Bricks4Agent/packages/javascript/browser && npx vitest run`
+Run: `cd <repo-root>/packages/javascript/browser && npx vitest run`
 Expected: 2 tests passed
 
 - [ ] **Step 7: Commit**
@@ -1031,7 +1031,7 @@ describe('Locale', () => {
 
 - [ ] **Step 2: Run tests**
 
-Run: `cd D:/Bricks4Agent/packages/javascript/browser && npx vitest run __tests__/i18n/`
+Run: `cd <repo-root>/packages/javascript/browser && npx vitest run __tests__/i18n/`
 Expected: Tests pass (adjust key names if `common.confirm` doesn't exist — check actual locale file first)
 
 - [ ] **Step 3: Commit**
@@ -1057,7 +1057,7 @@ Expected: Coverage report generated
 
 - [ ] **Step 3: Run all JS tests**
 
-Run: `cd D:/Bricks4Agent/packages/javascript/browser && npx vitest run`
+Run: `cd <repo-root>/packages/javascript/browser && npx vitest run`
 Expected: All tests pass
 
 - [ ] **Step 4: Commit**

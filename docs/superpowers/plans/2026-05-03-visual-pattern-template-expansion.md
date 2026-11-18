@@ -6,7 +6,7 @@
 
 **Architecture:** Keep the existing crawler-to-generator pipeline. Add new visual/function block kinds in `SiteIntentExtractor`, score templates by slots in `TemplateMatcher`, compile to manifest-declared components in `TemplateCompiler`, and render the new component types in the static runtime. Do not select templates by website category or `SiteKind`.
 
-**Tech Stack:** .NET 8, xUnit/FluentAssertions, JSON component/template manifests, vanilla JS/CSS static package runtime.
+**Tech Stack:** .NET 10.0, xUnit/FluentAssertions, JSON component/template manifests, vanilla JS/CSS static package runtime.
 
 ---
 

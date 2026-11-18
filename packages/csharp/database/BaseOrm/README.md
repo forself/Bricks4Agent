@@ -19,7 +19,7 @@ It is closer to `Dapper + a small convention layer` than to a full ORM like EF C
 | Path | Target | Notes |
 |---|---|---|
 | `net10/` | .NET 10+ | Canonical implementation, async API, shared source used by the repo |
-| `netfx48/` | .NET Framework 4.8 | Legacy variant kept for older systems |
+| `netfx48/` | .NET 10 | Synchronous API variant with legacy attribute support; original directory retained for existing project references |
 
 ## Usage Modes
 

@@ -228,3 +228,58 @@ empty (fixed + regression test through the real Extract→Match→Compile path).
 
 **Verified**: solution 0/0; xUnit **382**, broker **192**, Vitest **168** all green. Commits
 `00f6615`, `f627769`, `81a75b6`, `e328042`, `151c307` (Stage 0 in `0b6d096`; ChainedInput `fcb3c26`).
+
+## 11. Addendum 2026-07-01 — Atomic task-chain runtime boundary
+
+Integration note (2026-11-18): Governed `system_scaffold` continues through `GovernedGenerationLauncher` and the isolated generation worker; only Legacy scaffolds use the local atomic artifact route.
+
+Production 類 high-level confirmation now enters an atomic task-chain boundary before broker
+task/plan/handoff persistence. This is the first concrete implementation of the previously planned
+"command -> propositions -> whitelisted atomic actions -> verified task chain" architecture.
+
+Implemented scope:
+
+- Covered production task types: `doc_gen`, `code_gen`, `system_scaffold`, `site_rebuild`.
+- Chain model: `AtomicTaskChain`, `AtomicTaskStep`, `AtomicVerificationRecord`.
+- Validation: task chains must compile into whitelisted subject/action/object capability mappings.
+- Pre-dispatch verification: `HighLevelAtomicTaskChainGate` calls a stateless verifier before
+  materializing task/plan records.
+- Execution mapping: atomic steps materialize to broker task/plan records and are routed through
+  artifact capability handlers rather than direct high-level artifact calls.
+- Read endpoints: `/api/v1/atomic-task-chains*` and local-admin
+  `/api/v1/local-admin/atomic-task-chains*`.
+- Admin boundary: local-admin atomic-chain reads require `system.monitor.read` or `audit.read`;
+  permission administration remains separate from system monitoring.
+
+Provider/runtime status:
+
+- Default local verifier configuration targets Ollama `qwen3.6:latest`.
+- Real-provider prompt smoke was verified against local Ollama with parseable JSON allow output.
+- Full broker verification still skips TDX live checks when TDX credentials are not configured.
+
+Verified 2026-07-01:
+
+- `dotnet build packages/csharp/ControlPlane.slnx`
+- `dotnet build packages/csharp/broker/verify/Broker.Verify.csproj`
+- `npm run signing:assemblies`
+- broker unit suite: 458/458 passed
+- broker integration suite: 27/27 passed against a running broker
+- broker console suite passed
+- `dotnet run --no-build --project packages/csharp/broker/verify/Broker.Verify.csproj`
+- `npm run validate:backend-governance`
+- `npm run validate:line-admin`
+- `npm run validate:user-portal`
+- `npm run validate:agent-governed`
+- `npm run validate:code-signing-flow`
+- `node tools/agent/tests/test-execution-adapter-config.js`
+- `npm run validate:baseorm-sync`
+
+Remaining limits:
+
+- The first runtime slice covers artifact-generating production drafts only; it is not yet a
+  universal planner for every broker command.
+- The post-execution similarity/evaluation stage is still represented in the design and verifier
+  record model, but full autonomous post-result scoring is not yet complete across all execution
+  paths.
+- The runtime boundary improves traceability and governance, but does not by itself make the whole
+  platform production-hardened.

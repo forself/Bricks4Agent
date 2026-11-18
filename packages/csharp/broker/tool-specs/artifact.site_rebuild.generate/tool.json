@@ -1,0 +1,48 @@
+{
+  "tool_id": "artifact.site_rebuild.generate",
+  "display_name": "Artifact Site Rebuild Generate",
+  "summary": "Generate and deliver a governed static site rebuild package from an approved high-level site rebuild draft.",
+  "kind": "generator",
+  "status": "beta",
+  "version": "2026-07-01",
+  "tags": ["artifact", "site-rebuild", "high-level", "line"],
+  "capability_template": {
+    "action_type": "write",
+    "resource_type": "website_package",
+    "risk_level": "medium",
+    "approval_policy": "require_approval",
+    "ttl_seconds": 3600,
+    "audit_level": "full",
+    "quota": { "max_calls": 5, "per_window_seconds": 3600 }
+  },
+  "capability_bindings": [
+    {
+      "capability_id": "artifact.site_rebuild.generate",
+      "route": "artifact_site_rebuild_generate",
+      "purpose": "Generate a packaged static site rebuild from a site_rebuild high-level draft."
+    }
+  ],
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "route": { "type": "string", "const": "artifact_site_rebuild_generate" },
+      "tool_name": { "type": "string", "const": "artifact_site_rebuild_generate" },
+      "args": {
+        "type": "object",
+        "properties": {
+          "related_task_id": { "type": "string" },
+          "draft": { "type": "object" },
+          "profile": { "type": "object" }
+        },
+        "required": ["draft", "profile"]
+      }
+    },
+    "required": ["args"]
+  },
+  "execution_rules": {
+    "draft_task_type": "site_rebuild",
+    "requires_project_root": true,
+    "requires_public_url_in_original_message": true,
+    "payload_route_must_match_approved_route": true
+  }
+}

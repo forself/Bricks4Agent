@@ -117,6 +117,8 @@ public sealed class GovernedGenerationTests : IClassFixture<GovernedGenerationFi
 
         // ── 回覆：已受理，不帶主機路徑 ──
         IsNullOrMissing(confirmed, "error").Should().BeTrue("the confirm reply was {0}", confirmed);
+        IsNullOrMissing(confirmed, "atomic_chain_id").Should().BeTrue(
+            "Governed generation uses its container boundary and must not run the local atomic artifact path");
         var reply = ReadString(confirmed, "reply")!;
         reply.Should().Contain("已受理").And.Contain("project_folder: ContactsDemo");
         reply.Should().NotContain(_fixture.OutputRoot).And.NotContain(Path.GetTempPath().TrimEnd('\\', '/'));

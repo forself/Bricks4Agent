@@ -1,6 +1,7 @@
 # 後續規劃
 
 更新日期：2026-06-20
+狀態：歷史規劃紀錄；目前架構與驗證入口請以 [CurrentArchitectureAndProgress-2026-06-13.md](CurrentArchitectureAndProgress-2026-06-13.md)、[current-technical-manual.zh-TW.md](../manuals/current-technical-manual.zh-TW.md) 與 [../README.md](../README.md) 為準。
 
 本文件記錄目前已辨識、但尚未排入當前實作批次的中長期規劃項。原則是避免把可行性驗證誤寫成產品級完成，也避免後續討論散落在不同設計文件中。
 

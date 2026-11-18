@@ -94,6 +94,7 @@ foreach ($scriptPath in @($signScript, $repairScript)) {
 
 if (-not $SkipBuild) {
     Build-Project "packages\csharp\broker\Broker.csproj"
+    Build-Project "packages\csharp\broker\verify\Broker.Verify.csproj"
     Build-Project "packages\csharp\tests\unit\Unit.Tests.csproj"
     Build-Project "packages\csharp\tests\integration\Integration.Tests.csproj"
     Build-Project "packages\csharp\tests\broker-tests\Broker.Tests.csproj"
@@ -111,6 +112,11 @@ $targets = @(
         Name = "main-broker-debug"
         RuntimeRoot = "packages\csharp\broker\bin\Debug\net10.0"
         OutputDir = ".run\wdac\main-broker-debug"
+    },
+    [pscustomobject]@{
+        Name = "main-broker-verify"
+        RuntimeRoot = "packages\csharp\broker\verify\bin\Debug\net10.0"
+        OutputDir = ".run\wdac\main-broker-verify"
     },
     [pscustomobject]@{
         Name = "main-broker-tests"

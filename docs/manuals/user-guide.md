@@ -19,3 +19,10 @@ LINE webhook -> public tunnel -> line-worker -> broker /api/v1/high-level/line/p
 ```
 
 `agent --line-listen` 僅為 legacy/development-only。
+
+## 整併後的產物生成流程（2026-11-18）
+
+本機 `doc_gen`、`code_gen`、Legacy `system_scaffold` 與 `site_rebuild` 透過 atomic task chain 執行，API 回覆包含 `atomic_chain_id` 與 `atomic_chain_state`。Governed 系統雛形維持隔離容器與 generation worker 流程。
+
+- [Atomic Task Chain Runtime](atomic-task-chain-runtime.zh-TW.md)
+- [最新 115 年系統手冊](115年/Bricks4Agent-115年系統手冊.docx)

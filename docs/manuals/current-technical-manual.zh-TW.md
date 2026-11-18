@@ -242,6 +242,7 @@ Broker startup 的主要組成：
 | `LocalAdminCredential` / `LocalAdminSession` | localhost admin auth |
 | `PortalUserCredential` / `PortalUserSession` | user portal password credential, LINE binding metadata, one-time verification hash, and HttpOnly cookie session |
 | `ObservationEvent` / `HealthScoreSnapshot` | monitoring/health |
+| `AtomicTaskChain` / `AtomicTaskStep` / `AtomicVerificationRecord` | high-level production 的原子任務鏈、step、pre/post verifier record |
 
 ## 6. API Surface
 
@@ -340,6 +341,26 @@ Broker 使用 `/api/v1` 作主要 API group。
 | `GET /api/v1/high-level/line/notifications/pending` | line-worker pulls notifications |
 | `POST /api/v1/high-level/line/notifications/complete` | mark notification complete |
 
+Confirmed local artifact production drafts now pass through the atomic task-chain boundary before task/plan/handoff persistence. High-level responses include `atomic_chain_id` and `atomic_chain_state` when a production confirmation is accepted or denied by that boundary. The detailed runtime contract is documented in [atomic-task-chain-runtime.zh-TW.md](atomic-task-chain-runtime.zh-TW.md).
+
+Governed `system_scaffold` continues through `GovernedGenerationLauncher` and the isolated generation worker; only Legacy scaffolds use the local atomic artifact route.
+
+### 6.5.1 Atomic task chains
+
+| Route | Purpose |
+| --- | --- |
+| `GET /api/v1/atomic-task-chains` | list recent chains; optional `limit`, `state`, `task_id`, `plan_id` |
+| `GET /api/v1/atomic-task-chains/{chainId}` | read chain summary, steps and verification records |
+
+The first production scope covers `doc_gen`, `code_gen`, `system_scaffold`, and `site_rebuild`. Capability ids use dot-style catalog ids, while broker dispatch routes remain snake-style route names:
+
+| Capability id | Route |
+| --- | --- |
+| `artifact.document.generate` | `artifact_document_generate` |
+| `artifact.code.generate` | `artifact_code_generate` |
+| `artifact.system_scaffold.generate` | `artifact_system_scaffold_generate` |
+| `artifact.site_rebuild.generate` | `artifact_site_rebuild_generate` |
+
 ### 6.6 Local admin
 
 `/api/v1/local-admin/*` powers `line-admin.html`。Local admin 是本機人類 operator 邊界，與 broker scoped-token `Principal` / `Role` 分離。登入後 session 會保存 operator id、username、role 與 permission snapshot；後端 endpoint filter 依 route permission gate 執行授權。
@@ -382,6 +403,7 @@ Representative endpoint gates:
 | Endpoint group | Permission |
 |---|---|
 | `/system/status` | `system.status.read` |
+| `/atomic-task-chains*` | `system.monitor.read` or `audit.read` |
 | `/operators/*` | `permission.operator.manage` |
 | `/line/users/permissions`, registration review | `permission.user.manage` |
 | `/line/registration-policy` POST | `permission.registration.manage` |
@@ -1387,7 +1409,7 @@ npm run validate:broker-scope
 
 `validate:broker-scope` also includes the offline legal RAG gate: import a small Consumer Protection Act fixture, verify `SharedContextEntry` state externalization, verify CJK FTS5 retrieval, verify deterministic vector retrieval, and verify tag filtering. It does not require live `law.moj.gov.tw` or live Ollama.
 
-On Windows hosts with Smart App Control / WDAC enforcement, `validate:baseorm`, `validate:broker-scope`, xUnit tests, and broker console tests can fail before assertions if unsigned or untrusted local build outputs are blocked. Use [dev-code-signing-wdac.zh-TW.md](dev-code-signing-wdac.zh-TW.md) to create the Bricks4Agent dev signer, sign self assemblies, and generate a WDAC supplemental policy. For DB verification on those hosts, prefer `npm run validate:db:signed`; it builds, signs, then runs verify projects with `dotnet run --no-build` so `dotnet run` does not overwrite signatures. For xUnit and broker tests, prefer `npm run test:unit:signed`, `npm run test:integration:signed`, `npm run test:broker:signed`, or `npm run test:dotnet:signed`. If WDAC still blocks the test runtime, run `npm run signing:wdac-repair-tests -- -Deploy` from an elevated PowerShell; it covers broker, broker-tests, unit-tests, and integration-tests with Publisher-level supplemental policies plus fallback trust where needed.
+On Windows hosts with Smart App Control / WDAC enforcement, `validate:baseorm`, `validate:broker-scope`, xUnit tests, and broker console tests can fail before assertions if unsigned or untrusted local build outputs are blocked. Use [dev-code-signing-wdac.zh-TW.md](dev-code-signing-wdac.zh-TW.md) to create the Bricks4Agent dev signer, sign self assemblies, and generate a WDAC supplemental policy. For DB verification on those hosts, prefer `npm run validate:db:signed`; it builds, signs, then runs verify projects with `dotnet run --no-build` so `dotnet run` does not overwrite signatures. For xUnit and broker tests, prefer `npm run test:unit:signed`, `npm run test:integration:signed`, `npm run test:broker:signed`, or `npm run test:dotnet:signed`. If WDAC still blocks the test runtime, run `npm run signing:wdac-repair-tests -- -Deploy` from an elevated PowerShell; it covers broker, broker verify, broker-tests, unit-tests, and integration-tests with Publisher-level supplemental policies plus fallback trust where needed.
 
 ### 20.5 Backend governance
 
@@ -1400,7 +1422,7 @@ npm run validate:dotnet10
 npm run test:dotnet10
 ```
 
-`validate:dotnet10` 檢查 target-framework 政策：所有 SDK-style 專案必須是 `net10.0`，唯一豁免是 allowlist 內的 `packages/csharp/database/BaseOrm/netfx48/BaseOrm.csproj`。`test:dotnet10` 在政策通過後再以 Release + `--warnaserror` 逐一 build 這些專案。
+`validate:dotnet10` 檢查 target-framework 政策：所有專案必須是 SDK-style `net10.0`，包含沿用 `packages/csharp/database/BaseOrm/netfx48/BaseOrm.csproj` 路徑的舊同步 API 實作，已無 framework 豁免。`test:dotnet10` 在政策通過後再以 Release + `--warnaserror` 逐一 build 這些專案。
 
 ### 20.6 JS/UI/generator
 

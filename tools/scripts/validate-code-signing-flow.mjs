@@ -119,6 +119,7 @@ assertContains('WDAC test repair script', repairTestsScript, 'packages\\csharp\\
 assertContains('WDAC test repair script', repairTestsScript, 'packages\\csharp\\tests\\broker-tests\\bin\\Debug\\net10.0');
 assertContains('WDAC test repair script', repairTestsScript, 'packages\\csharp\\tests\\unit\\bin\\Debug\\net10.0');
 assertContains('WDAC test repair script', repairTestsScript, 'packages\\csharp\\tests\\integration\\bin\\Debug\\net10.0');
+assertContains('WDAC test repair script', repairTestsScript, 'packages\\csharp\\broker\\verify\\bin\\Debug\\net10.0');
 assertContains('WDAC test repair script', repairTestsScript, 'main-broker-debug');
 assertContains('WDAC test repair script', repairTestsScript, 'main-broker-tests');
 assertContains('WDAC test repair script', repairTestsScript, 'main-unit-tests');

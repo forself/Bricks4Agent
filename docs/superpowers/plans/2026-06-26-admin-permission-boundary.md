@@ -6,7 +6,7 @@
 
 **Architecture:** Keep `line-admin.html` and `/api/v1/local-admin/*` as the local admin surface, but replace the singleton admin session behavior with named operators, role-derived permission snapshots, and backend permission gates. Do not merge this with broker scoped-token `Principal` / `Role`; local admin operator roles are a separate human-admin boundary.
 
-**Tech Stack:** C# .NET 8 Minimal APIs, BaseOrm, SQLite, xUnit/FluentAssertions, vanilla JS single-file admin UI.
+**Tech Stack:** C# .NET 10.0 Minimal APIs, BaseOrm, SQLite, xUnit/FluentAssertions, vanilla JS single-file admin UI.
 
 ---
 

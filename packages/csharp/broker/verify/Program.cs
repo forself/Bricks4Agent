@@ -1,6 +1,8 @@
 ﻿using System.Text.Json;
 using Broker.Adapters;
+using Broker.Handlers.Artifact;
 using Broker.Services;
+using Broker.Services.Atomic;
 using BrokerCore.Contracts;
 using BrokerCore.Data;
 using BrokerCore.Models;
@@ -345,7 +347,17 @@ try
         TaskType = "code_gen",
         OriginalMessage = "/build website",
         ScopeDescriptor = "{}",
-        RuntimeDescriptor = "{}",
+        RuntimeDescriptor = """
+        {
+          "requested_execution_model": {
+            "alias": "execution-strong",
+            "model": "verify-strong-model"
+          },
+          "llm": {
+            "default_model": "verify-strong-model"
+          }
+        }
+        """,
         RequiresProjectName = true,
         ProjectName = "MySite"
     };
@@ -360,7 +372,17 @@ try
         TaskType = "code_gen",
         OriginalMessage = "/build website",
         ScopeDescriptor = "{}",
-        RuntimeDescriptor = "{}",
+        RuntimeDescriptor = """
+        {
+          "requested_execution_model": {
+            "alias": "execution-strong",
+            "model": "verify-strong-model"
+          },
+          "llm": {
+            "default_model": "verify-strong-model"
+          }
+        }
+        """,
         RequiresProjectName = true,
         ProjectName = null
     });
@@ -1794,11 +1816,29 @@ try
         var coordinatorProjectInterviewCompiler = new ProjectInterviewProjectDefinitionCompiler();
         var coordinatorProjectInterviewWorkflowDesignService = new ProjectInterviewWorkflowDesignService();
         var coordinatorProjectInterviewPdfRenderService = new ProjectInterviewPdfRenderService();
+        var coordinatorBrokerService = new FakeBrokerService();
+        var coordinatorPlanService = new FakePlanService();
+        var coordinatorAtomicGate = new HighLevelAtomicTaskChainGate(
+            new HighLevelPropositionDecomposer(new AtomicIntentOntologyProvider()),
+            new AtomicTaskChainCompiler(),
+            new AtomicTaskChainValidator(),
+            new FakeAtomicTaskChainStore(),
+            new AtomicTaskChainVerifier(new FakeAtomicVerificationClient()),
+            new FakeAtomicTaskChainMaterializer(),
+            new FakePlanEngine(
+                new DocumentArtifactGenerateHandler(coordinatorDocumentArtifactService),
+                new CodeArtifactGenerateHandler(coordinatorCodeArtifactService),
+                new SystemScaffoldGenerateHandler(coordinatorSystemScaffoldService),
+                new SiteRebuildGenerateHandler(coordinatorSiteRebuildService)),
+            coordinatorPlanService,
+            coordinatorBrokerService,
+            new AtomicTaskChainResponseComposer(),
+            NullLogger<HighLevelAtomicTaskChainGate>.Instance);
 
         var coordinator = new HighLevelCoordinator(
             coordinatorDb,
-            new FakeBrokerService(),
-            new FakePlanService(),
+            coordinatorBrokerService,
+            coordinatorPlanService,
             new FakeTaskRouter(),
             lineGateway,
             queryMediator,
@@ -1822,6 +1862,7 @@ try
             coordinatorCodeArtifactService,
             coordinatorSystemScaffoldService,
             coordinatorSiteRebuildService,
+            coordinatorAtomicGate,
             coordinatorArtifactDeliveryService,
             new BrowserBindingService(coordinatorDb),
             coordinatorProjectInterviewStateMachine,
@@ -2084,6 +2125,7 @@ try
                 coordinatorCodeArtifactService,
                 coordinatorSystemScaffoldService,
                 coordinatorSiteRebuildService,
+                coordinatorAtomicGate,
                 coordinatorArtifactDeliveryService,
                 new BrowserBindingService(coordinatorDb),
                 coordinatorProjectInterviewStateMachine,
@@ -2111,6 +2153,7 @@ try
             var governedConfirmed = await governedCoordinator.ProcessLineMessageAsync("line-governed-user", "y");
             AssertTrue(governedConfirmed.Error == null, "governed confirm succeeds once ready");
             AssertTrue(governedConfirmed.CreatedTask?.TaskType == "system_scaffold", "governed confirm creates a system_scaffold task");
+            AssertTrue(governedConfirmed.AtomicChainId == null, "governed scaffold retains the container boundary without running a local atomic artifact");
             AssertTrue(governedConfirmed.Reply.Contains("已受理", StringComparison.Ordinal), "governed confirm replies that the request was accepted");
             AssertTrue(governedConfirmed.Reply.Contains(governedConfirmed.CreatedTask!.TaskId, StringComparison.Ordinal), "governed confirm reply names the task id");
             AssertTrue(!governedConfirmed.Reply.Contains("已生成並封裝系統雛形", StringComparison.Ordinal), "governed confirm does not run the in-process scaffold");
@@ -2658,6 +2701,27 @@ file sealed class VerifyRecordingContainerManager : FunctionPool.Container.ICont
 
 file sealed class FakeBrokerService : IBrokerService
 {
+    public static ExecutionRequest? LastExecutionRequest { get; private set; }
+
+    public static void RecordExecutionResult(ApprovedRequest request, ExecutionResult result)
+    {
+        LastExecutionRequest = new ExecutionRequest
+        {
+            RequestId = request.RequestId,
+            PrincipalId = request.PrincipalId,
+            TaskId = request.TaskId ?? string.Empty,
+            SessionId = request.SessionId,
+            CapabilityId = request.CapabilityId,
+            Intent = request.Route,
+            RequestPayload = request.Payload,
+            ResultPayload = result.ResultPayload,
+            EvidenceRef = result.EvidenceRef,
+            TraceId = request.TraceId,
+            IdempotencyKey = $"{request.RequestId}:verify",
+            ExecutionState = result.Success ? ExecutionState.Succeeded : ExecutionState.Failed
+        };
+    }
+
     public BrokerTask CreateTask(string submittedBy, string taskType, string scopeDescriptor, string? assignedPrincipalId = null, string? assignedRoleId = null, string? runtimeDescriptor = null)
         => new()
         {
@@ -2670,7 +2734,26 @@ file sealed class FakeBrokerService : IBrokerService
             RiskLevel = RiskLevel.Low
         };
 
-    public BrokerTask? GetTask(string taskId) => null;
+    public BrokerTask? GetTask(string taskId) => new()
+    {
+        TaskId = taskId,
+        TaskType = FakeAtomicTaskChainMaterializer.LastTaskType ?? "doc_gen",
+        SubmittedBy = "verify",
+        ScopeDescriptor = "{}",
+        RuntimeDescriptor = """
+        {
+          "requested_execution_model": {
+            "alias": "execution-strong",
+            "model": "verify-strong-model"
+          },
+          "llm": {
+            "default_model": "verify-strong-model"
+          }
+        }
+        """,
+        State = TaskState.Active,
+        RiskLevel = RiskLevel.Low
+    };
 
     public bool CancelTask(string taskId, string cancelledBy, string reason) => true;
 
@@ -2688,7 +2771,10 @@ file sealed class FakeBrokerService : IBrokerService
             TraceId = traceId
         });
 
-    public ExecutionRequest? GetExecutionRequest(string requestId) => null;
+    public ExecutionRequest? GetExecutionRequest(string requestId) =>
+        string.Equals(LastExecutionRequest?.RequestId, requestId, StringComparison.Ordinal)
+            ? LastExecutionRequest
+            : null;
 
     public IReadOnlyList<ApprovalRequest> ListPendingApprovals() => [];
 
@@ -2717,11 +2803,44 @@ file sealed class FakePlanService : IPlanService
             State = PlanState.Draft
         };
 
-    public Plan? GetPlan(string planId) => null;
+    public Plan? GetPlan(string planId) => new()
+    {
+        PlanId = planId,
+        TaskId = "task_fake",
+        SubmittedBy = "verify",
+        Title = "fake plan",
+        State = PlanState.Completed
+    };
     public bool UpdatePlanState(string planId, PlanState newState) => true;
     public PlanNode AddNode(string planId, string capabilityId, string intent, string requestPayload, string? outputContextKey, int maxRetries) => new();
-    public List<PlanNode> GetNodes(string planId) => [];
+    public List<PlanNode> GetNodes(string planId) =>
+        FakeBrokerService.LastExecutionRequest is { } request
+            ? [new PlanNode
+            {
+                NodeId = "node_fake",
+                PlanId = planId,
+                CapabilityId = request.CapabilityId,
+                Intent = request.Intent,
+                RequestPayload = request.RequestPayload,
+                State = NodeState.Succeeded,
+                RequestId = request.RequestId
+            }]
+            : [];
     public bool UpdateNodeState(string nodeId, NodeState state, string? requestId) => true;
+    public PlanNode? FindNodeByRequestId(string requestId) =>
+        FakeBrokerService.LastExecutionRequest is { } request &&
+        string.Equals(request.RequestId, requestId, StringComparison.Ordinal)
+            ? new PlanNode
+            {
+                NodeId = "node_fake",
+                PlanId = "plan_fake",
+                CapabilityId = request.CapabilityId,
+                Intent = request.Intent,
+                RequestPayload = request.RequestPayload,
+                State = NodeState.Succeeded,
+                RequestId = request.RequestId
+            }
+            : null;
     public bool IncrementRetryCount(string nodeId) => true;
     public PlanEdge AddEdge(string planId, string fromNodeId, string toNodeId, EdgeType edgeType, string? contextKey, string? condition) => new();
     public List<PlanEdge> GetEdges(string planId) => [];
@@ -2730,6 +2849,173 @@ file sealed class FakePlanService : IPlanService
     public List<PlanNode> GetReadyNodes(string planId) => [];
     public Checkpoint CreateCheckpoint(string planId, string nodeId, string snapshotRef) => new();
     public List<Checkpoint> GetCheckpoints(string planId) => [];
+}
+
+file sealed class FakeAtomicTaskChainStore : IAtomicTaskChainStore
+{
+    private readonly Dictionary<string, AtomicTaskChain> _chains = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, List<AtomicTaskStep>> _steps = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, List<AtomicVerificationRecord>> _records = new(StringComparer.OrdinalIgnoreCase);
+
+    public AtomicTaskChain CreateCandidateChain(string sourceDigest, IEnumerable<AtomicTaskStep> steps)
+    {
+        var chain = new AtomicTaskChain
+        {
+            ChainId = "atchain_fake",
+            SourceDigest = sourceDigest,
+            State = AtomicTaskChainState.Candidate,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        };
+        _chains[chain.ChainId] = chain;
+        _steps[chain.ChainId] = steps.ToList();
+        return chain;
+    }
+
+    public AtomicTaskChain? GetChain(string chainId) =>
+        _chains.TryGetValue(chainId, out var chain) ? chain : null;
+
+    public List<AtomicTaskStep> GetSteps(string chainId) =>
+        _steps.TryGetValue(chainId, out var steps) ? steps : [];
+
+    public bool UpdateState(string chainId, AtomicTaskChainState state)
+    {
+        if (!_chains.TryGetValue(chainId, out var chain))
+            return false;
+        chain.State = state;
+        chain.UpdatedAt = DateTime.UtcNow;
+        return true;
+    }
+
+    public bool LinkMaterializedIds(string chainId, string taskId, string planId, string sessionId)
+    {
+        if (!_chains.TryGetValue(chainId, out var chain))
+            return false;
+        chain.TaskId = taskId;
+        chain.PlanId = planId;
+        chain.SessionId = sessionId;
+        chain.State = AtomicTaskChainState.Materialized;
+        chain.UpdatedAt = DateTime.UtcNow;
+        return true;
+    }
+
+    public AtomicVerificationRecord AddVerificationRecord(AtomicVerificationRecord record)
+    {
+        record.VerificationId = string.IsNullOrWhiteSpace(record.VerificationId)
+            ? "atver_fake"
+            : record.VerificationId;
+        if (!_records.TryGetValue(record.ChainId, out var records))
+        {
+            records = [];
+            _records[record.ChainId] = records;
+        }
+        records.Add(record);
+        return record;
+    }
+
+    public List<AtomicVerificationRecord> GetVerificationRecords(string chainId) =>
+        _records.TryGetValue(chainId, out var records) ? records : [];
+
+    public List<AtomicTaskChain> ListRecent(int limit = 50, AtomicTaskChainState? state = null) =>
+        _chains.Values
+            .Where(chain => !state.HasValue || chain.State == state.Value)
+            .OrderByDescending(chain => chain.CreatedAt)
+            .Take(Math.Clamp(limit, 1, 200))
+            .ToList();
+
+    public List<AtomicTaskChain> ListByTask(string taskId) =>
+        _chains.Values.Where(chain => chain.TaskId == taskId).ToList();
+
+    public List<AtomicTaskChain> ListByPlan(string planId) =>
+        _chains.Values.Where(chain => chain.PlanId == planId).ToList();
+
+    public List<AtomicTaskChain> ListCandidateChains() =>
+        _chains.Values.Where(chain => chain.State == AtomicTaskChainState.Candidate).ToList();
+}
+
+file sealed class FakeAtomicTaskChainMaterializer : IAtomicTaskChainMaterializer
+{
+    public static AtomicTaskChainDraft? LastDraft { get; private set; }
+    public static string? LastTaskType { get; private set; }
+
+    public AtomicTaskChainMaterializationResult Materialize(string chainId, AtomicTaskChainDraft draft)
+    {
+        LastDraft = draft;
+        LastTaskType = draft.TaskType;
+
+        return new()
+    {
+        Succeeded = true,
+        TaskId = "task_fake",
+        PlanId = "plan_fake",
+        SessionId = "ses_fake"
+    };
+    }
+}
+
+file sealed class FakePlanEngine : IPlanEngine
+{
+    private readonly IReadOnlyDictionary<string, IRouteHandler> _handlers;
+
+    public FakePlanEngine(params IRouteHandler[] handlers)
+    {
+        _handlers = handlers.ToDictionary(handler => handler.Route, StringComparer.OrdinalIgnoreCase);
+    }
+
+    public async Task<Plan> SubmitAndExecuteAsync(
+        string planId,
+        string principalId,
+        string sessionId,
+        string traceId,
+        CancellationToken cancellationToken = default)
+    {
+        var draft = FakeAtomicTaskChainMaterializer.LastDraft;
+        if (draft != null)
+        {
+            foreach (var step in draft.AtomicSteps)
+            {
+                if (!_handlers.TryGetValue(step.Capability.Route, out var handler))
+                    continue;
+
+                var request = new ApprovedRequest
+                {
+                    RequestId = "req_fake",
+                    TaskId = "task_fake",
+                    SessionId = sessionId,
+                    PrincipalId = principalId,
+                    CapabilityId = step.Capability.CapabilityId,
+                    Route = step.Capability.Route,
+                    Payload = step.Payload,
+                    Scope = "{}",
+                    TraceId = traceId
+                };
+                var result = await handler.HandleAsync(request, cancellationToken);
+                FakeBrokerService.RecordExecutionResult(request, result);
+
+                if (!result.Success)
+                    throw new InvalidOperationException(result.ErrorMessage ?? "fake route handler failed");
+            }
+        }
+
+        return new Plan
+        {
+            PlanId = planId,
+            TaskId = "task_fake",
+            SubmittedBy = principalId,
+            Title = "fake atomic plan",
+            State = PlanState.Completed
+        };
+    }
+}
+
+file sealed class FakeAtomicVerificationClient : IAtomicVerificationClient
+{
+    public Task<AtomicVerificationClientResponse> VerifyAsync(
+        AtomicTaskChainVerificationPrompt prompt,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult(new AtomicVerificationClientResponse(
+            "fake-verifier",
+            """{"decision":"allow","score":0.99,"evidence_digest":"sha256:verify","reason":"已生成網站原型 verify harness"}"""));
 }
 
 file sealed class FakeTaskRouter : ITaskRouter

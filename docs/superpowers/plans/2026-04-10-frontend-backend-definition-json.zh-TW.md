@@ -6,7 +6,7 @@
 
 **Architecture:** 前端採 `route + surfaces` 定義，經 deterministic frontend materializer 轉成既有 `templates/spa/frontend` 可執行頁面與 runtime definition；後端採 `N1/N2/N3 + template + modules` 定義，經 deterministic backend materializer 套用既有 `templates/spa/backend` 模板與白名單模組。JSON 只描述結構與選項，materializer 不接受自然語言，不做 AI 決策。
 
-**Tech Stack:** JavaScript ESM、Vitest、Playwright、.NET 8、BaseOrm、既有 `templates/spa`、既有 `page-generator/runtime`
+**Tech Stack:** JavaScript ESM、Vitest、Playwright、.NET 10.0、BaseOrm、既有 `templates/spa`、既有 `page-generator/runtime`
 
 ---
 

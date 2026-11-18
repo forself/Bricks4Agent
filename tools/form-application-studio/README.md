@@ -54,4 +54,4 @@ npm run audit:csp
 
 `test:form-designer:dotnet` 會實際生成並編譯 SQLite、SQL Server、PostgreSQL、
 MySQL 四種後端；`test:dotnet10` 會以任何警告皆為錯誤的規則建置 repo 內
-全部 35 個 SDK-style .NET 10 專案。
+全部 SDK-style .NET 10 專案。

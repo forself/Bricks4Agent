@@ -283,6 +283,40 @@ public static class LocalAdminEndpoints
                 : Results.Ok(ApiResponseHelper.Success(new { item }));
         });
 
+        localAdmin.MapGet("/atomic-task-chains", (
+            HttpContext ctx,
+            LocalAdminAuthService auth,
+            IAtomicTaskChainStore store,
+            int limit = 50,
+            string? state = null,
+            string? task_id = null,
+            string? plan_id = null) =>
+        {
+            if (!auth.TryRequireAuthenticated(ctx, out _, out var denied))
+                return denied;
+
+            if (!AtomicTaskChainEndpoints.TryParseState(state, out var parsedState, out var error))
+                return Results.BadRequest(ApiResponseHelper.Error(error!));
+
+            return Results.Ok(ApiResponseHelper.Success(AtomicTaskChainEndpoints.BuildListPayload(
+                store,
+                limit,
+                parsedState,
+                task_id,
+                plan_id)));
+        });
+
+        localAdmin.MapGet("/atomic-task-chains/{chainId}", (HttpContext ctx, LocalAdminAuthService auth, IAtomicTaskChainStore store, string chainId) =>
+        {
+            if (!auth.TryRequireAuthenticated(ctx, out _, out var denied))
+                return denied;
+
+            var detail = AtomicTaskChainEndpoints.BuildDetailPayload(store, Uri.UnescapeDataString(chainId));
+            return detail is null
+                ? Results.NotFound(ApiResponseHelper.Error("Atomic task chain not found.", 404))
+                : Results.Ok(ApiResponseHelper.Success(detail));
+        });
+
         localAdmin.MapGet("/line/conversations", (HttpContext ctx, LocalAdminAuthService auth, LineChatGateway gateway) =>
         {
             if (!auth.TryRequireAuthenticated(ctx, out _, out var denied))
@@ -994,6 +1028,9 @@ public static class LocalAdminEndpoints
 
         if (localPath.StartsWith("/workflow", StringComparison.OrdinalIgnoreCase))
             return RequireAny(out permissions, LocalAdminPermissions.SystemStatusRead, LocalAdminPermissions.AuditRead);
+
+        if (localPath.StartsWith("/atomic-task-chains", StringComparison.OrdinalIgnoreCase))
+            return RequireAny(out permissions, LocalAdminPermissions.SystemMonitorRead, LocalAdminPermissions.AuditRead);
 
         if (localPath.StartsWith("/line/users/artifacts/deliver", StringComparison.OrdinalIgnoreCase))
             return Require(LocalAdminPermissions.SystemDeliveryManage, out permissions);

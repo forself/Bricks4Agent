@@ -1,11 +1,11 @@
 /**
- * BaseOrm - 極簡 ORM 元件 (.NET Framework 4.8 版)
+ * BaseOrm - 極簡 ORM 元件 (.NET 10 舊版 API 相容實作)
  *
  * 類似 Dapper 的輕量級 ORM，僅依賴 ADO.NET
  * 支援 SQLite、SQL Server、MySQL、PostgreSQL
  *
- * 此版本針對 .NET Framework 4.8 優化：
- * - 使用 System.Data.SqlClient
+ * 此版本在 .NET 10 保留既有同步 API：
+ * - 使用 Microsoft.Data.SqlClient
  * - 支援 Tim.Dto.Attribute 的 DataAttribute 和 DBColNameAttribute
  * - 移除 nullable reference types
  *
@@ -19,7 +19,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.Common;
-using System.Data.SqlClient;
+using Microsoft.Data.SqlClient;
 using System.Linq;
 using System.Reflection;
 using System.Text;

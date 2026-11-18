@@ -6,7 +6,7 @@
 
 **Architecture:** broker 只保留 capability schema、worker selection、auth/audit、request/response validation；`transport-tdx worker` 實作 sufficiency analysis、缺資訊追問、範圍回答、TDX token/adapter 與 provider-specific normalization。第一批保留既有 `travel_*` 路徑作 compatibility layer，但新的主路徑改為 `transport.query`。
 
-**Tech Stack:** C#/.NET 8、broker-core、function-pool、worker-sdk、xUnit、現有 broker verify、TDX OAuth2 client credentials。
+**Tech Stack:** C#/.NET 10.0、broker-core、function-pool、worker-sdk、xUnit、現有 broker verify、TDX OAuth2 client credentials。
 
 ---
 
@@ -297,7 +297,7 @@ Expected: FAIL because worker project/harness does not exist.
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>

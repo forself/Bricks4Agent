@@ -47,6 +47,13 @@
     "validate:ui-library:browser": "node tools/scripts/validate-ui-library.mjs --browser --require-browser",
     "validate:line-admin": "node tools/scripts/validate-line-admin.mjs",
     "validate:user-portal": "node tools/scripts/validate-user-portal.mjs",
+    "validate:docs": "node tools/scripts/validate-docs.mjs",
+    "graphify:bootstrap": "node tools/scripts/graphify-dev.mjs bootstrap",
+    "graphify:update": "node tools/scripts/graphify-dev.mjs update",
+    "graphify:doctor": "node tools/scripts/graphify-dev.mjs doctor",
+    "graphify:explain": "node tools/scripts/graphify-dev.mjs explain",
+    "graphify:query": "node tools/scripts/graphify-dev.mjs query",
+    "graphify:path": "node tools/scripts/graphify-dev.mjs path",
     "serve": "dotnet run --project tools/static-server/StaticServer.csproj -- ./tools/spa-generator/frontend 3080",
     "audit:csp": "node tools/scripts/audit-csp.mjs",
     "test:audit-csp-hard-zero": "node tools/scripts/test-audit-csp-hard-zero.mjs",
@@ -72,5 +79,11 @@
     "test:form-designer:browser": "node tools/scripts/form-application-studio-smoke.mjs --require-browser",
     "test:form-designer:dotnet": "node tools/scripts/verify-form-application-dotnet.mjs",
     "test:form-designer:all": "npm run test:form-designer && npm run test:form-designer:self-host && npm run test:form-designer:browser"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.2",
+    "jsdom": "^29.0.1",
+    "puppeteer": "^24.36.0",
+    "vitest": "^4.1.2"
   }
 }

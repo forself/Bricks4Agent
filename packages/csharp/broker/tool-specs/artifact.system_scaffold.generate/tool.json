@@ -1,0 +1,47 @@
+{
+  "tool_id": "artifact.system_scaffold.generate",
+  "display_name": "Artifact System Scaffold Generate",
+  "summary": "Generate and deliver a governed system scaffold package from an approved high-level scaffold draft.",
+  "kind": "generator",
+  "status": "beta",
+  "version": "2026-07-01",
+  "tags": ["artifact", "system-scaffold", "high-level", "line"],
+  "capability_template": {
+    "action_type": "write",
+    "resource_type": "system_scaffold_artifact",
+    "risk_level": "medium",
+    "approval_policy": "require_approval",
+    "ttl_seconds": 1800,
+    "audit_level": "full",
+    "quota": { "max_calls": 5, "per_window_seconds": 3600 }
+  },
+  "capability_bindings": [
+    {
+      "capability_id": "artifact.system_scaffold.generate",
+      "route": "artifact_system_scaffold_generate",
+      "purpose": "Generate a packaged system scaffold from a system_scaffold high-level draft."
+    }
+  ],
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "route": { "type": "string", "const": "artifact_system_scaffold_generate" },
+      "tool_name": { "type": "string", "const": "artifact_system_scaffold_generate" },
+      "args": {
+        "type": "object",
+        "properties": {
+          "related_task_id": { "type": "string" },
+          "draft": { "type": "object" },
+          "profile": { "type": "object" }
+        },
+        "required": ["draft", "profile"]
+      }
+    },
+    "required": ["args"]
+  },
+  "execution_rules": {
+    "draft_task_type": "system_scaffold",
+    "requires_project_root": true,
+    "payload_route_must_match_approved_route": true
+  }
+}

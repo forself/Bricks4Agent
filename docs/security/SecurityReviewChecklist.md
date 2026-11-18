@@ -4,6 +4,19 @@
 
 本清單用於審查 Bricks4Agent 各語言實作的安全性，確保所有模組符合安全最佳實踐。
 
+## Bricks4Agent 現行治理邊界
+
+- [ ] LINE production path 必須是 `line-worker -> broker high-level coordinator`；`agent --line-listen` 只能作為 legacy/development-only。
+- [ ] High-level model 只能提出意圖或 draft；不得直接執行工具、副作用、檔案寫入或外部部署。
+- [ ] `doc_gen`、`code_gen`、`system_scaffold`、`site_rebuild` confirmation 必須先通過 atomic task-chain boundary，再 materialize task、plan、session、grant、handoff 與 execution request。
+- [ ] Atomic chain deterministic validation 失敗時，不得建立 task、plan、session、capability grant 或 execution request。
+- [ ] Atomic pre-dispatch verifier 失敗或不可用時，必須 deny before dispatch，並保存 `AtomicVerificationRecord` 或拒絕原因。
+- [ ] Atomic chain read endpoints 在 local-admin 下只能由 `system.monitor.read` 或 `audit.read` 讀取；不得要求或混用 permission-admin 權限。
+- [ ] Local admin session 必須保存 operator id、username、role 與 permission snapshot；路由 gate 必須以 snapshot 或目前 session 驗證。
+- [ ] Worker caller 必須通過 worker identity auth；普通使用者或 portal session 不得呼叫 worker-only route。
+- [ ] `SharedContextEntry`、conversation log、RAG payload、audit detail 與 runtime log 不得保存明文 secret、session token 或 provider API key。
+- [ ] Graphify 只能作為本機開發輔助；不得被文件或程式描述為 runtime capability、RAG service、FunctionPool worker 或 user-facing knowledge service。
+
 ---
 
 ## 1. 認證與授權 (Authentication & Authorization)

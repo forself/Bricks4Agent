@@ -8,7 +8,7 @@ Status: not implemented (proposal). BaseLogger still exposes the old API (`packa
 
 **Architecture:** Application code continues to depend on `Microsoft.Extensions.Logging.ILogger<T>`. `BaseLoggerProvider` adapts standard .NET logging events into `BaseLoggerEvent` records, then sends them through `BaseLoggerPipeline` for correlation, redaction, formatting, and sink dispatch. Broker-specific correlation and security rejection audit are separate middleware/services that reuse the same `broker_trace_id` without turning runtime logs into audit records.
 
-**Tech Stack:** C# / .NET 8, Microsoft.Extensions.Logging, Microsoft.Extensions.Configuration, BaseOrm/SQLite for broker audit, xUnit + FluentAssertions + NSubstitute.
+**Tech Stack:** C# / .NET 10.0, Microsoft.Extensions.Logging, Microsoft.Extensions.Configuration, BaseOrm/SQLite for broker audit, xUnit + FluentAssertions + NSubstitute.
 
 ---
 
@@ -160,7 +160,7 @@ Modify `packages/csharp/logging/BaseLogger/BaseLogger.csproj`:
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <RootNamespace>BaseLogger</RootNamespace>
