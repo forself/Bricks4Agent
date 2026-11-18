@@ -1767,8 +1767,13 @@ async function testDeeplyNestedToolCallArguments() {
     await assert.rejects(() => chatWith(JSON.stringify(overLimit)), /invalid tool call arguments; response rejected/);
     await agent.close();
 
-    // Printing arguments that cannot be serialised does not throw.
-    assert.strictEqual(agent._formatArgs({ a: JSON.parse(nested(1600)) }), '(arguments not printable)');
+    // JSON.stringify's depth limit depends on V8. Deep input must not throw,
+    // while a cycle deterministically exercises the unserialisable fallback.
+    assert.doesNotThrow(() => agent._formatArgs({ a: JSON.parse(nested(1600)) }));
+    const cyclic = {};
+    cyclic.self = cyclic;
+    assert.strictEqual(agent._formatArgs({ a: cyclic }), '(arguments not printable)');
+    assert.strictEqual(agent._formatArgs({ a: 1n }), '(arguments not printable)');
 }
 
 /**

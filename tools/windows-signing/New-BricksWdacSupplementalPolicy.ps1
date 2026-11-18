@@ -101,12 +101,12 @@ if ($PSCmdlet.ShouldProcess($policyXml, "Create WDAC supplemental policy XML")) 
     New-CIPolicy @newPolicyArgs 3> $policyLog
 }
 
-if (Get-Command Add-SignerRule -ErrorAction SilentlyContinue) {
+if ($PolicyLevel -ne 'Hash' -and (Get-Command Add-SignerRule -ErrorAction SilentlyContinue)) {
     if ($PSCmdlet.ShouldProcess($policyXml, "Add signer rule for Bricks4Agent dev certificate")) {
         Add-SignerRule -FilePath $policyXml -CertificatePath $resolvedCertificatePath -User
     }
 }
-else {
+elseif ($PolicyLevel -ne 'Hash') {
     Write-Warning "Add-SignerRule is not available; the policy only contains rules discovered by New-CIPolicy scan."
 }
 

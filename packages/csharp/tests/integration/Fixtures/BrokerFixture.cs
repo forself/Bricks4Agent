@@ -69,6 +69,7 @@ public class BrokerFixture : IAsyncLifetime
                 builder.UseSetting("Broker:IpRateLimit:Enabled", "false");
                 // 確認 draft 時不向本機模型詢問執行模型建議
                 builder.UseSetting("HighLevelExecutionModelPolicy:Enabled", "false");
+                builder.UseSetting("RagSeed:Enabled", "false");
                 // The fixture disables the external LLM. Keep artifact workflow tests
                 // deterministic while exercising the real atomic compiler and broker.
                 builder.ConfigureServices(services =>

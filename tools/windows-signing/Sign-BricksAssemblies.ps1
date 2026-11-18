@@ -20,7 +20,8 @@ function Get-BricksProjectAssemblyNames {
 
     $roots = @(
         (Join-Path $RepoRoot "packages"),
-        (Join-Path $RepoRoot "tools")
+        (Join-Path $RepoRoot "tools"),
+        (Join-Path $RepoRoot "templates")
     ) | Where-Object { Test-Path -LiteralPath $_ }
 
     $names = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
@@ -129,7 +130,7 @@ foreach ($file in $files) {
     $signature = Get-AuthenticodeSignature -FilePath $file.FullName
     $signedByExpectedCertificate = $signature.SignerCertificate -and
         $signature.SignerCertificate.Thumbprint -eq $cert.Thumbprint
-    $alreadySigned = [bool]$signedByExpectedCertificate
+    $alreadySigned = [bool]($signedByExpectedCertificate -and $signature.Status -eq 'Valid')
 
     if (-not $VerifyOnly -and -not $alreadySigned) {
         if ($PSCmdlet.ShouldProcess($file.FullName, "Authenticode sign")) {
@@ -158,10 +159,10 @@ foreach ($file in $files) {
     }) | Out-Null
 }
 
-$unsigned = @($results | Where-Object { -not $_.SignedByExpectedCertificate })
+$unsigned = @($results | Where-Object { -not $_.SignedByExpectedCertificate -or $_.Status -ne 'Valid' })
 if ($unsigned.Count -gt 0) {
     $unsigned | Format-Table -AutoSize | Out-String | Write-Error
-    throw "$($unsigned.Count) Bricks4Agent assemblies are not signed by the expected certificate."
+    throw "$($unsigned.Count) Bricks4Agent assemblies do not have a valid signature from the expected certificate."
 }
 
 $results | ConvertTo-Json -Depth 3

@@ -3,6 +3,8 @@ param(
     [string]$BasePolicyId = "{0283AC0F-FFF1-49AE-ADA1-8A933130CAD6}",
     [ValidateSet("Publisher", "FilePublisher", "Hash")]
     [string]$PolicyLevel = "Publisher",
+    [ValidateSet("Debug", "Release")]
+    [string]$Configuration = "Debug",
     [switch]$Deploy,
     [switch]$SkipBuild,
     [switch]$SkipSigning
@@ -54,7 +56,7 @@ function Build-Project {
     }
 
     if ($PSCmdlet.ShouldProcess($resolvedProject, "dotnet build")) {
-        dotnet build $resolvedProject --nologo -v q -m:1 /nodeReuse:false
+        dotnet build $resolvedProject --configuration $Configuration --nologo -v q -m:1 /nodeReuse:false
         if ($LASTEXITCODE -ne 0) {
             throw "dotnet build failed for $resolvedProject. Exit code: $LASTEXITCODE"
         }
@@ -98,6 +100,7 @@ if (-not $SkipBuild) {
     Build-Project "packages\csharp\tests\unit\Unit.Tests.csproj"
     Build-Project "packages\csharp\tests\integration\Integration.Tests.csproj"
     Build-Project "packages\csharp\tests\broker-tests\Broker.Tests.csproj"
+    Build-Project "templates\spa\backend.Tests\SpaApi.Template.Tests.csproj"
 }
 
 if (-not $SkipSigning) {
@@ -133,17 +136,24 @@ $targets = @(
         RuntimeRoot = "packages\csharp\tests\integration\bin\Debug\net10.0"
         OutputDir = ".run\wdac\main-integration-tests"
     }
+    [pscustomobject]@{
+        Name = "main-spa-tests"
+        RuntimeRoot = "templates\spa\backend.Tests\bin\Debug\net10.0"
+        OutputDir = ".run\wdac\main-spa-tests"
+    }
 )
 
 $results = New-Object System.Collections.Generic.List[object]
 foreach ($target in $targets) {
+    $runtimeRoot = $target.RuntimeRoot.Replace('\Debug\', "\$Configuration\")
+    $outputDir = if ($Configuration -eq 'Debug') { $target.OutputDir } else { "$($target.OutputDir)-$($Configuration.ToLowerInvariant())" }
     $args = @(
         "-NoProfile",
         "-ExecutionPolicy", "Bypass",
         "-File", $repairScript,
         "-BasePolicyId", $BasePolicyId,
-        "-RuntimeRoot", (Resolve-RepoPath $target.RuntimeRoot),
-        "-OutputDir", $target.OutputDir,
+        "-RuntimeRoot", (Resolve-RepoPath $runtimeRoot),
+        "-OutputDir", $outputDir,
         "-PolicyLevel", $PolicyLevel,
         "-SkipRuntimeSigning"
     )
@@ -156,14 +166,14 @@ foreach ($target in $targets) {
         -ArgumentList $args `
         -FailureMessage "Repair-BricksWdacRuntimeTrust.ps1 failed for $($target.Name)."
 
-    $policy = Get-LatestPolicy -OutputDir $target.OutputDir
+    $policy = Get-LatestPolicy -OutputDir $outputDir
     if (-not $policy) {
         throw "No policy was generated for $($target.Name)."
     }
 
     $results.Add([pscustomobject]@{
         Name = $target.Name
-        RuntimeRoot = Resolve-RepoPath $target.RuntimeRoot
+        RuntimeRoot = Resolve-RepoPath $runtimeRoot
         PolicyBinary = $policy.FullName
         PolicyLevel = $PolicyLevel
         IsActive = Test-PolicyActive -PolicyBinary $policy.FullName
@@ -173,6 +183,7 @@ foreach ($target in $targets) {
 
 [pscustomobject]@{
     Deploy = [bool]$Deploy
+    Configuration = $Configuration
     PolicyLevel = $PolicyLevel
     Results = $results
 } | ConvertTo-Json -Depth 4

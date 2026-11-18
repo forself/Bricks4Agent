@@ -69,6 +69,7 @@ public class BrokerAuthorizationFixture : IAsyncLifetime
 
             builder.UseSetting("Database:Path", databasePath);
             builder.UseSetting("HighLevelCoordinator:AccessRoot", accessRoot);
+            builder.UseSetting("RagSeed:Enabled", "false");
             builder.UseSetting("Broker:IpRateLimit:Enabled", "false");
             foreach (var (key, value) in hostSettings ?? new Dictionary<string, string?>())
             {

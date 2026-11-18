@@ -77,7 +77,7 @@ npm run signing:assemblies -- -TimestampServer http://timestamp.digicert.com
 npm run signing:assemblies -- -Build
 ```
 
-`Sign-BricksAssemblies.ps1` 會掃描 repo 內 `.csproj`，只簽自家 project assembly name 對應的 build output，不簽 NuGet 第三方 DLL。
+`Sign-BricksAssemblies.ps1` 會掃描 `packages`、`tools` 與 `templates` 內的 `.csproj`，只簽自家 project assembly name 對應的 build output，不簽 NuGet 第三方 DLL。已簽檔案也必須通過 `Valid` 狀態檢查；內容變更造成簽章失效時會重新簽章。
 
 ## SAC / WDAC 下執行 DB 驗證
 
@@ -99,6 +99,33 @@ npm run validate:broker-scope:signed
 npm run test:broker:signed
 npm run test:unit:signed
 npm run test:integration:signed
+npm run test:spa:signed
+```
+
+Unit、Integration 與 SPA signed test 入口透過 `tools/scripts/run-dotnet-tests.mjs` 檢查 TRX 結果。必須有實際執行且通過的測試；WDAC 造成 discovery 失敗、零項測試、缺少報告或測試中止時，一律回傳非零結束碼，即使 `dotnet test` 本身回傳 0。
+
+### Release 測試與管理員安裝
+
+測試 trust 修復可指定 `-Configuration Release`，涵蓋 broker、Broker.Verify、Broker.Tests、Unit、Integration 與 SPA template 六組輸出。預設仍為 Debug。所有 build 必須在簽章與規則產生之前完成。
+
+```powershell
+npm run signing:wdac-repair-tests -- -Configuration Release -PolicyLevel Hash
+```
+
+`-PolicyLevel Hash` 只產生掃描檔案的雜湊允許規則，並不額外信任整個開發憑證。重新 build 或重新簽章使檔案雜湊改變後，需重新產生對應規則。
+
+編輯器不需要管理員權限。一般工作階段可先產生並檢查補充規則；安裝時另外開啟管理員 PowerShell，對已確認的 CIP 檔執行：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/windows-signing/Install-BricksWdacPolicy.ps1 -PolicyBinary "<已確認的 CIP 絕對路徑>" -Deploy -VerifyActive
+```
+
+安裝後回到原本工作階段，以 `--no-build` 執行既有建置產物，例如：
+
+```powershell
+node tools/scripts/run-dotnet-tests.mjs packages/csharp/tests/unit/Unit.Tests.csproj --configuration Release
+node tools/scripts/run-dotnet-tests.mjs packages/csharp/tests/integration/Integration.Tests.csproj --configuration Release
+node tools/scripts/run-dotnet-tests.mjs templates/spa/backend.Tests/SpaApi.Template.Tests.csproj --configuration Release
 ```
 
 若需要手動執行某個 verify project，順序必須維持：

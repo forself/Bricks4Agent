@@ -149,6 +149,7 @@ for (const scriptName of [
   'test:broker:signed',
   'test:unit:signed',
   'test:integration:signed',
+  'test:spa:signed',
   'test:dotnet:signed',
   'validate:db:signed',
   'validate:code-signing-flow'
@@ -156,12 +157,12 @@ for (const scriptName of [
   assert(Object.hasOwn(scripts, scriptName), `package.json should define ${scriptName}`);
 }
 
-for (const scriptName of ['validate:baseorm:signed', 'validate:broker-scope:signed', 'test:broker:signed', 'test:unit:signed', 'test:integration:signed']) {
+for (const scriptName of ['validate:baseorm:signed', 'validate:broker-scope:signed', 'test:broker:signed', 'test:unit:signed', 'test:integration:signed', 'test:spa:signed']) {
   assertContains(`package.json ${scriptName}`, scripts[scriptName] || '', 'dotnet build');
   assertContains(`package.json ${scriptName}`, scripts[scriptName] || '', 'npm run signing:assemblies');
   assert(
     (scripts[scriptName] || '').includes('dotnet run --no-build') ||
-    (scripts[scriptName] || '').includes('dotnet test') && (scripts[scriptName] || '').includes('--no-build'),
+    (scripts[scriptName] || '').includes('run-dotnet-tests.mjs'),
     `package.json ${scriptName} should run without rebuilding after signing`
   );
 }
