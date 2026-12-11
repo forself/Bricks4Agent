@@ -23,7 +23,8 @@
       ],
       "allowedPackageReferences": [
         "System.IdentityModel.Tokens.Jwt",
-        "Microsoft.IdentityModel.Tokens"
+        "Microsoft.IdentityModel.Tokens",
+        "Microsoft.Bcl.Cryptography"
       ],
       "allowedFrameworkReferences": []
     },
@@ -61,7 +62,8 @@
       "allowedPackageReferences": [
         "Microsoft.Data.Sqlite",
         "SQLitePCLRaw.bundle_e_sqlite3",
-        "Microsoft.AspNetCore.Authentication.JwtBearer"
+        "Microsoft.AspNetCore.Authentication.JwtBearer",
+        "Microsoft.Bcl.Cryptography"
       ],
       "allowedFrameworkReferences": []
     },
@@ -73,7 +75,8 @@
       "allowedPackageReferences": [
         "Microsoft.Data.Sqlite",
         "SQLitePCLRaw.bundle_e_sqlite3",
-        "Microsoft.AspNetCore.Authentication.JwtBearer"
+        "Microsoft.AspNetCore.Authentication.JwtBearer",
+        "Microsoft.Bcl.Cryptography"
       ],
       "allowedFrameworkReferences": []
     },
