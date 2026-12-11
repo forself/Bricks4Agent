@@ -68,6 +68,18 @@ jobs:
         shell: bash
         run: test -z "$(git status --porcelain)"
 
+      - name: Publish tooling and lib documentation links
+        run: |
+          npm run test:publish-policy
+          npm run check:lib-doc-links
+
+      - name: Create a consumer project and publish it (copy and link modes)
+        run: npm run test:consumer-publish
+
+      - name: Verify publish checks leave the checkout clean
+        shell: bash
+        run: test -z "$(git status --porcelain)"
+
   dotnet:
     name: .NET 10 and generated backend
     runs-on: ubuntu-latest
