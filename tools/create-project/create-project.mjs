@@ -10,7 +10,7 @@
 //   node tools/create-project/create-project.mjs --name my-app
 //   node tools/create-project/create-project.mjs --name my-app --dest D:\proj\my-app
 //   選項:--no-junction(複本模式)、--no-git
-import { existsSync, readdirSync, statSync, mkdirSync, cpSync, renameSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, statSync, mkdirSync, copyFileSync, renameSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -41,7 +41,18 @@ if (existsSync(dest) && readdirSync(dest).length > 0) {
 }
 
 // 1. 複製範本
-cpSync(template, dest, { recursive: true });
+// 不用 fs.cpSync:Windows 上的 Node 24.16,目的地已存在且直接位於磁碟根目錄下(如 D:\my-app,
+// 也就是本工具「與 Bricks4Agent 同層」的預設佈局)時,cpSync 會在原生路徑檢查階段中止行程
+// (0xC0000409)——沒有訊息、沒有可攔截的例外。範本只有一般檔案與目錄,逐檔複製即可。
+(function copyTree(from, to) {
+    mkdirSync(to, { recursive: true });
+    for (const entry of readdirSync(from, { withFileTypes: true })) {
+        const source = path.join(from, entry.name);
+        const target = path.join(to, entry.name);
+        if (entry.isDirectory()) copyTree(source, target);
+        else copyFileSync(source, target);
+    }
+})(template, dest);
 renameSync(path.join(dest, 'gitignore'), path.join(dest, '.gitignore'));
 
 // 2. 烙入專案名 + 每機腳手架指標
