@@ -14,6 +14,10 @@
     <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.12" />
     <!-- JWT 認證 -->
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.10" />
+    <!-- GHSA-jhxf-6qff-p2jg: JwtBearer pulls Microsoft.IdentityModel.Tokens 8.x, which pulls in
+         Microsoft.Bcl.Cryptography 10.0.2 (vulnerable through 10.0.15; no IdentityModel release up to 8.25.0
+         depends on a patched one). Pin the patched version of that same package; remove once it does. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
   </ItemGroup>
 
 </Project>
