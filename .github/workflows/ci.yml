@@ -55,9 +55,6 @@ jobs:
           npm run audit:ui-styles
           node packages/javascript/browser/ui_components/metadata/build-metadata.mjs --check
 
-      - name: Consumer pre-commit check
-        run: node --test tools/create-project/tests/b4a-check.test.mjs
-
       - name: Studio static self-host preflight
         run: node tools/scripts/studio-self-host-audit.mjs --static-only
 
@@ -68,6 +65,18 @@ jobs:
           npm run audit:csp
 
       - name: Verify tests leave the checkout clean
+        shell: bash
+        run: test -z "$(git status --porcelain)"
+
+      - name: Publish tooling and lib documentation links
+        run: |
+          npm run test:publish-policy
+          npm run check:lib-doc-links
+
+      - name: Create a consumer project and publish it (copy and link modes)
+        run: npm run test:consumer-publish
+
+      - name: Verify publish checks leave the checkout clean
         shell: bash
         run: test -z "$(git status --porcelain)"
 
