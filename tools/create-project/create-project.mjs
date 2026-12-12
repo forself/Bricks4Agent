@@ -6,6 +6,7 @@
 //   3. git init(--no-git 跳過)
 //   4. node scripts/dev-link.mjs 建連結(--no-junction 改複本模式)
 //   5. 檢核 lib/ui_components/theme.css 可達
+//   6. node scripts/b4a-check.mjs --install-hook 裝提交前檢查(--no-git 跳過)
 // 用法:
 //   node tools/create-project/create-project.mjs --name my-app
 //   node tools/create-project/create-project.mjs --name my-app --dest D:\proj\my-app
@@ -73,6 +74,12 @@ if (link.status !== 0) process.exit(link.status ?? 1);
 if (!existsSync(path.join(dest, 'lib', 'ui_components', 'theme.css'))) {
     console.error('設定完成後 lib/ 不可達——請檢查上方訊息。');
     process.exit(1);
+}
+
+// 6. 提交前檢查:裝 git pre-commit hook(定義驗證 + 不得自製控制項 + 不得改 lib)
+if (!noGit) {
+    const hook = spawnSync(process.execPath, [path.join(dest, 'scripts', 'b4a-check.mjs'), '--install-hook'], { cwd: dest, stdio: 'inherit' });
+    if (hook.status !== 0) console.warn('pre-commit hook 未安裝;可稍後在專案內執行 node scripts/b4a-check.mjs --install-hook');
 }
 
 console.log('');

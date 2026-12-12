@@ -56,6 +56,10 @@ node tools/create-project/create-project.mjs --name my-app
 <td>靜態解析 JS/HTML/CSS 全部相對引用:禁逃出、禁外部腳手架路徑、禁根絕對、禁 bare import</td>
 </tr>
 <tr>
+<td><code>node scripts/b4a-check.mjs</code></td>
+<td>提交前檢查（產生時已裝成 git pre-commit hook；<code>--staged</code> 給 hook、<code>--base &lt;ref&gt;</code> 給 CI）：用 lib 自己的驗證器與註冊表檢查 <code>src/frontend/definitions</code> 的元件、綁定、命令與欄位型別；擋頁面自製控制項；擋改 <code>lib/</code>、改機制腳本與 <code>b4a-checks.json</code> 列的 protected 路徑</td>
+</tr>
+<tr>
 <td><code>scripts\b4a-lock.mjs</code></td>
 <td><code>b4a.lock.json</code> 解析與建立（v2 釘 Git tree，v1 commit 僅相容讀取）；dev-link／sync-lib／publish 共用</td>
 </tr>
@@ -73,7 +77,8 @@ node tools/create-project/create-project.mjs --name my-app
 </tr>
 </tbody>
 </table>
-<p>產生器動作:複製範本 → 烙入專案名({{PROJECT_NAME}})→ 寫入 <code>.b4a-root</code>(每機腳手架指標,gitignored)→ git init → 建 junction → 驗證 lib 可達。</p>
+<p>產生器動作:複製範本 → 烙入專案名({{PROJECT_NAME}})→ 寫入 <code>.b4a-root</code>(每機腳手架指標,gitignored)→ git init → 建 junction → 驗證 lib 可達 → 裝提交前檢查 hook（<code>--no-git</code> 時略過）。</p>
+<p><strong>機制 v2.3.0</strong>：加入 <code>scripts/b4a-check.mjs</code> 提交前檢查。既有專案用 <code>upgrade-project.mjs</code> 取得腳本後，執行一次 <code>node scripts/b4a-check.mjs --install-hook</code>；CI 可跑 <code>node scripts/b4a-check.mjs --base origin/main</code>。</p>
 <p><strong>腳本內零寫死路徑</strong>:各 script 經 <code>scripts/resolve-b4a.mjs</code> 解析腳手架位置,順序=env <code>B4A_ROOT</code> → 專案根 <code>.b4a-root</code> → 同層搜尋(往上 3 層找 <code>Bricks4Agent\</code>)。換機器 clone:同層佈局零設定;否則設 env 或寫 <code>.b4a-root</code> 一行。</p>
 <blockquote>
 <p>注意:清除含 junction 的專案前先跑 <code>node scripts/dev-link.mjs --unlink</code>(PS5.1 的 <code>Remove-Item -Recurse</code> 會追進 junction 誤刪腳手架)。</p>
