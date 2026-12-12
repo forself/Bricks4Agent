@@ -55,6 +55,9 @@ jobs:
           npm run audit:ui-styles
           node packages/javascript/browser/ui_components/metadata/build-metadata.mjs --check
 
+      - name: Consumer pre-commit check
+        run: node --test tools/create-project/tests/b4a-check.test.mjs
+
       - name: Studio static self-host preflight
         run: node tools/scripts/studio-self-host-audit.mjs --static-only
 

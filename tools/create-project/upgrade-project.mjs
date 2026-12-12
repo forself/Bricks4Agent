@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 // tests/upgrade-project.test.mjs 會擋下漏列。
 const MECHANISM_FILES = [
     'resolve-b4a.mjs', 'b4a-lock.mjs', 'dev-link.mjs', 'sync-lib.mjs', 'snapshot-integrity.mjs',
-    'publish.mjs', 'publish-policy.mjs', 'module-analysis.mjs', 'dev.mjs', 'verify-sealed.mjs'
+    'publish.mjs', 'publish-policy.mjs', 'module-analysis.mjs', 'dev.mjs', 'verify-sealed.mjs', 'b4a-check.mjs'
 ];
 
 const args = process.argv.slice(2);
