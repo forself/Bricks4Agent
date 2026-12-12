@@ -24,7 +24,11 @@ Bricks4Agent's end state is an **AI agent service**: it takes requests from huma
 
 - Governed generation (DefinitionTemplate → multi-page prototype): `npm run test:generation` (node:test for `tools/generation/`: layered validation, catalog summary, deterministic build, CLI exit-code contract); `npm run test:definition-site:browser` builds the golden example into `.test-output/` and drives every route in Edge (hard-imports playwright-core from `../tim-web/poc`). Broker side: `GovernedGenerationTests` in the integration suite (one case runs the real generation-worker handlers and `tools/generation/cli.mjs` in process, so the integration suite needs node); design and settings in [GovernedGeneration.md](docs/designs/GovernedGeneration.md)
 
-- Project publish tooling (`tools/create-project`: publish policy, module analysis, upgrade tool, snapshot integrity): `npm run test:publish-policy`
+- Project publish tooling (`tools/create-project`: publish policy, module analysis, upgrade tool, snapshot integrity): `npm run test:publish-policy` (also runs the lib documentation link checker tests)
+
+- Consumer publish path, end to end: `npm run test:consumer-publish` creates a real project with `tools/create-project` in copy mode and in link mode, publishes each, and reruns `verify-sealed.mjs` on the output. Needs a clean working tree (commit first); CI runs it on every PR.
+
+- Docs shipped inside consumer `dist/lib/` (`.md`/`.html` under `ui_components`, `page-generator`, `custom_components`): `npm run check:lib-doc-links`. Relative links there must stay inside those three directories. The `.html` files are regenerated from their `.md` twins, so fix the `.md` first; fixing only the `.html` is undone by the next regeneration (8911b90 → 4717e63).
 
 - Worker launcher credential handling (`packages/csharp/workers/run-worker.ps1`): `npm run test:worker-launcher`
 
@@ -66,6 +70,8 @@ Bricks4Agent's end state is an **AI agent service**: it takes requests from huma
 | `%TEMP%/b4a-presale-*` (built prototype packages with their `prototype.sqlite`), `b4a-sqlite-test-*`, `b4a-local-library-*`, `b4a-library-transfer-*`, `b4a-library-api-*`, `b4a-library-browser-*` | `test:presale-studio`, `test:presale-studio:browser`, `test:presale-studio:formal-browser`, and the workbench server (`npm run presale:studio`) | removed by the tests and when the server closes; a killed server leaves its `b4a-presale-*` packages — delete leftovers |
 | `tools/presale-studio/.local-library/` | presale workbench local template library (`npm run presale:studio`) | gitignored user data; delete to reset |
 | `%TEMP%/b4a-snapshot-test-*`, `b4a-snapshot-order-*` | `tools/scripts/lib/snapshot-integrity.test.mjs` | removed by the tests; delete leftovers |
+| `%TEMP%/b4a-doclinks-*` | `tools/scripts/check-lib-doc-links.test.mjs` | removed by the tests; delete leftovers |
+| `%TEMP%/b4a-consumer-smoke-*` (copy-mode and link-mode consumer projects with their `dist/`) | `npm run test:consumer-publish` | removed by the script; `B4A_KEEP_SMOKE=1` keeps them for debugging — delete after reading |
 | `%TEMP%/b4a-publish-*` (fixture projects, including `b4a-publish-policy-*` and transient `.dist-staging-*` / `.dist-backup-*` inside them), `b4a-module-analysis-*`, `b4a-policy-json-*`, `b4a-trimmed-snapshot-*`, `b4a-legacy-snapshot-*`, `b4a-upgrade-test-*` | `npm run test:publish-policy` (`tools/create-project/tests/`) | removed by the tests; delete leftovers |
 | `%TEMP%/b4a-launcher-*` | `npm run test:worker-launcher` | removed by the test; delete leftovers |
 | `%TEMP%/b4a-deploy-*`, `b4a-site-rebuild-*` | unit tests (`AzureIisDeploymentRollbackTests`, `HighLevelSiteRebuildServiceTests`) | **not** removed by the tests (known leak) — delete after each unit run |
