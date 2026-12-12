@@ -17,19 +17,22 @@ node tools/create-project/create-project.mjs --name my-app
 | `node scripts/sync-lib.mjs` | 無腳手架機器的複本後備(junction 護欄拒跑) |
 | `node scripts/publish.mjs` | 發佈 `dist\`：預設完整快照（穿透 junction）+ `SNAPSHOT.json` 憑證 + 封閉驗證（fail 即擋）；另有**實驗性**的 policy 裁剪（見下方「發布裁剪 policy」） |
 | `scripts\verify-sealed.mjs` | 靜態解析 JS/HTML/CSS 全部相對引用:禁逃出、禁外部腳手架路徑、禁根絕對、禁 bare import |
+| `node scripts/b4a-check.mjs` | 提交前檢查（產生時已裝成 git pre-commit hook；`--staged` 給 hook、`--base <ref>` 給 CI）：用 lib 自己的驗證器與註冊表檢查 `src/frontend/definitions` 的元件、綁定、命令與欄位型別；擋頁面自製控制項；擋改 `lib/`、改機制腳本與 `b4a-checks.json` 列的 protected 路徑 |
 | `scripts\b4a-lock.mjs` | `b4a.lock.json` 解析與建立（v2 釘 Git tree，v1 commit 僅相容讀取）；dev-link／sync-lib／publish 共用 |
 | `scripts\snapshot-integrity.mjs` | 三庫內容盤點：逐檔 SHA-256 → 每庫摘要與合併摘要；publish 寫入 `SNAPSHOT.json`，`tools/scripts/verify-consumer-snapshots.mjs` 用來驗證 |
 | `scripts\publish-policy.mjs`、`scripts\module-analysis.mjs` | **實驗性**發布裁剪：policy 讀取、可達檔案規劃與 JS 模組分析；`verify-sealed.mjs` 也用後者解析 import |
 | `src\frontend\` | 最小起始頁(示範相對深度規則、元件掛載、escapeHtml、theme 鏈) |
 | `docs\dev-and-publish.md` | 機制文件(核心不變式:引用字面永遠是 `lib/…` 相對路徑) |
 
-產生器動作:複製範本 → 烙入專案名({{PROJECT_NAME}})→ 寫入 `.b4a-root`(每機腳手架指標,gitignored)→ git init → 建 junction → 驗證 lib 可達。
+產生器動作:複製範本 → 烙入專案名({{PROJECT_NAME}})→ 寫入 `.b4a-root`(每機腳手架指標,gitignored)→ git init → 建 junction → 驗證 lib 可達 → 裝提交前檢查 hook（`--no-git` 時略過）。
 
 **腳本內零寫死路徑**:各 script 經 `scripts/resolve-b4a.mjs` 解析腳手架位置,順序=env `B4A_ROOT` → 專案根 `.b4a-root` → 同層搜尋(往上 3 層找 `Bricks4Agent\`)。換機器 clone:同層佈局零設定;否則設 env 或寫 `.b4a-root` 一行。
 
 > 注意:清除含 junction 的專案前先跑 `node scripts/dev-link.mjs --unlink`(PS5.1 的 `Remove-Item -Recurse` 會追進 junction 誤刪腳手架)。
 
 **機制 v2.2.0**：在 v2.1 tree 釘版與強制檢查基礎上，加入預設不啟用、**實驗性**的可達依賴發布裁剪，以及 staging 驗證後原子替換；**升級工具** `upgrade-project.mjs --dest <專案> [--dry-run]` 更新 `template\scripts` 的全部機制腳本（含 `b4a-lock.mjs`、`snapshot-integrity.mjs`）並跳過 customized 清單。既有專案升級後請在 `.gitignore` 補上 `.dist-staging-*/` 與 `.dist-backup-*/`。
+
+**機制 v2.3.0**：加入 `scripts/b4a-check.mjs` 提交前檢查。既有專案用 `upgrade-project.mjs` 取得腳本後，執行一次 `node scripts/b4a-check.mjs --install-hook`；CI 可跑 `node scripts/b4a-check.mjs --base origin/main`。
 
 驗證要求：一般 clone、淺層 `--no-tags` clone 都必須能以 branch 內建 tree 完成 sync/publish；lock 竄改、tree 漂移、dirty 工作區與 drift bypass 均須 fail closed。
 
