@@ -39,7 +39,9 @@ public sealed class CodeArtifactGenerateHandler : BrokerCore.Services.IRouteHand
                 ? request.TaskId ?? string.Empty
                 : input.RelatedTaskId;
             var result = await service.GenerateAndDeliverAsync(input.Draft, input.Profile, relatedTaskId, ct);
-            return ExecutionResult.Ok(request.RequestId, JsonSerializer.Serialize(result));
+            return result.Success
+                ? ExecutionResult.Ok(request.RequestId, JsonSerializer.Serialize(result))
+                : ExecutionResult.Fail(request.RequestId, "artifact_generation_or_release_failed");
         }
         catch (ArgumentException ex)
         {

@@ -1,6 +1,3 @@
-using System.Text;
-using System.Text.Json;
-using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
 namespace Broker.Services;
@@ -56,6 +53,7 @@ public sealed class HighLevelRelationQueryService
 
     private static readonly string[] NearbyEvidenceKeywords =
     [
+        "nearby",
         "附近",
         "鄰近",
         "相鄰",
@@ -131,10 +129,8 @@ public sealed class HighLevelRelationQueryService
     ];
 
     private readonly HighLevelQueryToolMediator _queryToolMediator;
-    private readonly HighLevelLlmOptions _highLevelLlmOptions;
-    private readonly HttpClient _httpClient;
-    private readonly ILogger<HighLevelRelationQueryService> _logger;
 
+    // Preserve the existing construction contract without creating or calling a model client.
     public HighLevelRelationQueryService(
         HighLevelQueryToolMediator queryToolMediator,
         HighLevelLlmOptions highLevelLlmOptions,
@@ -142,9 +138,6 @@ public sealed class HighLevelRelationQueryService
         ILogger<HighLevelRelationQueryService> logger)
     {
         _queryToolMediator = queryToolMediator;
-        _highLevelLlmOptions = highLevelLlmOptions;
-        _httpClient = httpClientFactory.CreateClient("high-level-llm");
-        _logger = logger;
     }
 
     public static bool TryExtractAdministrativeRelationQuery(string query, out HighLevelRelationQueryPlan plan)
@@ -160,6 +153,11 @@ public sealed class HighLevelRelationQueryService
 
         var subject = ExtractSubject(trimmed);
         if (string.IsNullOrWhiteSpace(subject))
+            return false;
+
+        // "附近" alone also occurs in unrelated queries such as "車站附近的餐廳".
+        if (!AdministrativeRelationKeywords.Any(k => trimmed.Contains(k, StringComparison.OrdinalIgnoreCase)) &&
+            !AdministrativeNameSuffixes.Any(s => subject.EndsWith(s, StringComparison.OrdinalIgnoreCase)))
             return false;
 
         plan = new HighLevelRelationQueryPlan
@@ -182,6 +180,9 @@ public sealed class HighLevelRelationQueryService
         if (!TryExtractAdministrativeRelationQuery(query, out var plan))
             return HighLevelRelationQueryResult.NotHandled();
 
+        if (!FixedReply.ValidSlot(plan.Subject))
+            return BuildReply(plan, []);
+
         var evidence = new List<HighLevelRelationEvidenceItem>();
 
         foreach (var plannedQuery in plan.WikipediaQueries)
@@ -193,7 +194,7 @@ public sealed class HighLevelRelationQueryService
             AddEvidence(evidence, plan.Subject, plan.RelationType, plannedQuery, wikipediaResult.Results);
         }
 
-        if (CountStrongEvidence(evidence) < 2)
+        if (evidence.Where(e => e.Score >= 10).Select(e => e.Url).Distinct(StringComparer.Ordinal).Count() < 2)
         {
             foreach (var plannedQuery in plan.WebFallbackQueries)
             {
@@ -205,39 +206,33 @@ public sealed class HighLevelRelationQueryService
             }
         }
 
-        var rankedEvidence = evidence
-            .OrderByDescending(item => item.Score)
-            .ThenBy(item => item.Url, StringComparer.OrdinalIgnoreCase)
-            .DistinctBy(item => item.Url, StringComparer.OrdinalIgnoreCase)
-            .Take(8)
-            .ToList();
+        return BuildReply(plan, evidence);
+    }
 
-        if (rankedEvidence.Count == 0)
-            return HighLevelRelationQueryResult.NotHandled();
+    private static HighLevelRelationQueryResult BuildReply(
+        HighLevelRelationQueryPlan plan, IEnumerable<HighLevelRelationEvidenceItem> evidence)
+    {
+        const string missing = "未提供";
+        var nearby = plan.RelationType == "administrative_neighbor_relation";
+        var type = nearby ? "相鄰行政區" : "行政區";
+        var subject = FixedReply.ValidSlot(plan.Subject) ? plan.Subject : missing;
 
-        var nearbyTerms = ExtractAdministrativeTerms(plan.Subject, rankedEvidence, nearbyOnly: true)
-            .Take(10)
-            .ToArray();
-        var candidateTerms = ExtractAdministrativeTerms(plan.Subject, rankedEvidence, nearbyOnly: false)
-            .Take(10)
-            .ToArray();
+        // One citation slot: never attribute names from different documents to the same URL.
+        var chosen = evidence
+            .OrderByDescending(row => row.Score)
+            .ThenByDescending(row => row.Names.Length)
+            .ThenBy(row => row.Url, StringComparer.Ordinal)
+            .ThenBy(row => string.Join("、", row.Names), StringComparer.Ordinal)
+            .FirstOrDefault();
 
-        string reply;
-        if (ShouldUseLlmSynthesis(plan, rankedEvidence, nearbyTerms, candidateTerms))
-        {
-            reply = await ReasonAdministrativeRelationAsync(plan, rankedEvidence, nearbyTerms, candidateTerms, cancellationToken)
-                ?? BuildDeterministicAdministrativeReply(plan, rankedEvidence, nearbyTerms, candidateTerms);
-        }
-        else
-        {
-            reply = BuildDeterministicAdministrativeReply(plan, rankedEvidence, nearbyTerms, candidateTerms);
-        }
-
+        var candidates = (chosen?.Names ?? []).Concat(Enumerable.Repeat(missing, 3)).Take(3);
+        var reason = chosen == null ? "未取得可核對的候選名稱" : "僅列出來源提及的候選名稱";
         return new HighLevelRelationQueryResult
         {
             Handled = true,
-            Reply = reply,
-            DecisionReason = "high-level relation query reasoning over wikipedia-first broker-mediated evidence"
+            Reply = $"答案：{subject}的{type}候選是{string.Join("、", candidates)}。\n" +
+                $"依據：{reason}。\n來源：{chosen?.Url ?? missing}",
+            DecisionReason = "high-level relation query with fixed, single-source candidate slots"
         };
     }
 
@@ -250,26 +245,29 @@ public sealed class HighLevelRelationQueryService
     {
         foreach (var result in results)
         {
-            if (string.IsNullOrWhiteSpace(result.Url) || string.IsNullOrWhiteSpace(result.Title))
+            if (!CitationUrl.Valid(result.Url) || !HasStrongSubjectAssociation(subject, result))
                 continue;
 
-            var score = ScoreAdministrativeEvidence(subject, relationType, result);
-            if (score <= 0)
+            if (evidence.Any(e => e.Url == result.Url && e.Title == result.Title && e.Snippet == result.Snippet))
                 continue;
 
-            evidence.Add(new HighLevelRelationEvidenceItem
+            var item = new HighLevelRelationEvidenceItem
             {
                 Query = plannedQuery,
                 Title = result.Title,
                 Url = result.Url,
                 Snippet = result.Snippet,
-                Score = score
-            });
+                Score = ScoreAdministrativeEvidence(subject, relationType, result)
+            };
+            if (!ShouldUseForTermExtraction(item)) continue;
+            item.Names = ExtractAdministrativeTerms(subject, item, relationType == "administrative_neighbor_relation")
+                .Where(FixedReply.ValidSlot)
+                .Order(StringComparer.Ordinal)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Take(3).ToArray();
+            if (item.Names.Length > 0) evidence.Add(item);
         }
     }
-
-    private static int CountStrongEvidence(IEnumerable<HighLevelRelationEvidenceItem> evidence)
-        => evidence.Count(item => item.Score >= 10);
 
     private static string NormalizeWhitespace(string? text)
         => string.IsNullOrWhiteSpace(text)
@@ -307,7 +305,7 @@ public sealed class HighLevelRelationQueryService
         }
 
         var cleaned = query;
-        foreach (var keyword in NearbyRelationKeywords.Concat(AdministrativeRelationKeywords))
+        foreach (var keyword in NearbyRelationKeywords.Concat(AdministrativeRelationKeywords).OrderByDescending(k => k.Length))
             cleaned = cleaned.Replace(keyword, "", StringComparison.OrdinalIgnoreCase);
 
         cleaned = Regex.Replace(cleaned, @"^(請問|請幫我查|幫我查|查一下)\s*", "", RegexOptions.IgnoreCase);
@@ -409,189 +407,17 @@ public sealed class HighLevelRelationQueryService
         return queries.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
     }
 
-    private async Task<string?> ReasonAdministrativeRelationAsync(
-        HighLevelRelationQueryPlan plan,
-        IReadOnlyList<HighLevelRelationEvidenceItem> evidence,
-        IReadOnlyList<string> nearbyTerms,
-        IReadOnlyList<string> candidateTerms,
-        CancellationToken ct)
-    {
-        try
-        {
-            var prompt = BuildAdministrativeRelationPrompt(plan, evidence, nearbyTerms, candidateTerms);
-            var messages = new JsonArray
-            {
-                new JsonObject
-                {
-                    ["role"] = "system",
-                    ["content"] =
-                        "你是高階查詢協調者。你只能根據 broker-mediated 證據整理回覆，不能把推測寫成事實。" +
-                        "若證據不足，必須直接說證據不足，並保留來源列表。" +
-                        "請避免把行政區劃頁面誤當成鄰接關係證明。"
-                },
-                new JsonObject
-                {
-                    ["role"] = "user",
-                    ["content"] = prompt
-                }
-            };
-
-            return await CallLlmAsync(messages, ct);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Failed to synthesize administrative relation answer for {Subject}", plan.Subject);
-            return null;
-        }
-    }
-
-    private static string BuildAdministrativeRelationPrompt(
-        HighLevelRelationQueryPlan plan,
-        IReadOnlyList<HighLevelRelationEvidenceItem> evidence,
-        IReadOnlyList<string> nearbyTerms,
-        IReadOnlyList<string> candidateTerms)
-    {
-        var sb = new StringBuilder();
-        sb.AppendLine($"原始問題：{plan.OriginalQuery}");
-        sb.AppendLine($"核心主詞：{plan.Subject}");
-        sb.AppendLine($"關係類型：{plan.RelationType}");
-        sb.AppendLine($"附近或相鄰候選：{(nearbyTerms.Count == 0 ? "無" : string.Join("、", nearbyTerms))}");
-        sb.AppendLine($"行政區候選：{(candidateTerms.Count == 0 ? "無" : string.Join("、", candidateTerms))}");
-        sb.AppendLine();
-        sb.AppendLine("證據：");
-
-        var index = 1;
-        foreach (var item in evidence)
-        {
-            sb.AppendLine($"{index}. 查詢：{item.Query}");
-            sb.AppendLine($"標題：{item.Title}");
-            sb.AppendLine($"網址：{item.Url}");
-            if (!string.IsNullOrWhiteSpace(item.Snippet))
-                sb.AppendLine($"摘要：{item.Snippet}");
-            sb.AppendLine();
-            index++;
-        }
-
-        sb.AppendLine("回覆規則：");
-        sb.AppendLine("1. 只能根據證據整理，不要補完未知地理關係。");
-        sb.AppendLine("2. 如果只是行政區劃頁面，不能直接推定哪些行政區彼此相鄰。");
-        sb.AppendLine("3. 請用 1 到 3 段短文字回答，最後保留來源。");
-        return sb.ToString();
-    }
-
-    private async Task<string?> CallLlmAsync(JsonArray messages, CancellationToken ct)
-    {
-        var provider = (_highLevelLlmOptions.Provider ?? "ollama").Trim().ToLowerInvariant();
-        return provider switch
-        {
-            "ollama" => await SendOllamaChatAsync(messages, ct),
-            "anthropic" or "claude" => await HighLevelAnthropicClient.SendAsync(_httpClient, _highLevelLlmOptions, messages, ct),
-            _ => string.Equals(_highLevelLlmOptions.ApiFormat, "responses", StringComparison.OrdinalIgnoreCase)
-                ? await SendResponsesApiAsync(messages, ct)
-                : await SendChatCompletionsAsync(messages, ct)
-        };
-    }
-
-    private async Task<string?> SendOllamaChatAsync(JsonArray messages, CancellationToken ct)
-    {
-        var request = new JsonObject
-        {
-            ["model"] = _highLevelLlmOptions.DefaultModel,
-            ["messages"] = messages,
-            ["stream"] = false
-        };
-
-        using var content = new StringContent(request.ToJsonString(), Encoding.UTF8, "application/json");
-        using var response = await _httpClient.PostAsync("api/chat", content, ct);
-        if (!response.IsSuccessStatusCode)
-            return null;
-
-        var responseJson = await response.Content.ReadAsStringAsync(ct);
-        using var doc = JsonDocument.Parse(responseJson);
-        return doc.RootElement.GetProperty("message").GetProperty("content").GetString();
-    }
-
-    private async Task<string?> SendChatCompletionsAsync(JsonArray messages, CancellationToken ct)
-    {
-        var request = new JsonObject
-        {
-            ["model"] = _highLevelLlmOptions.DefaultModel,
-            ["messages"] = messages,
-            ["stream"] = false
-        };
-
-        using var content = new StringContent(request.ToJsonString(), Encoding.UTF8, "application/json");
-        using var response = await _httpClient.PostAsync("v1/chat/completions", content, ct);
-        if (!response.IsSuccessStatusCode)
-            return null;
-
-        var responseJson = await response.Content.ReadAsStringAsync(ct);
-        using var doc = JsonDocument.Parse(responseJson);
-        var choices = doc.RootElement.GetProperty("choices");
-        if (choices.GetArrayLength() == 0)
-            return null;
-        return choices[0].GetProperty("message").GetProperty("content").GetString();
-    }
-
-    private async Task<string?> SendResponsesApiAsync(JsonArray messages, CancellationToken ct)
-    {
-        var input = new JsonArray();
-        foreach (var msg in messages.OfType<JsonObject>())
-        {
-            var role = msg["role"]?.GetValue<string>() ?? "user";
-            var text = msg["content"]?.GetValue<string>() ?? string.Empty;
-            var contentType = string.Equals(role, "assistant", StringComparison.OrdinalIgnoreCase)
-                ? "output_text"
-                : "input_text";
-
-            input.Add(new JsonObject
-            {
-                ["role"] = role,
-                ["content"] = new JsonArray
-                {
-                    new JsonObject
-                    {
-                        ["type"] = contentType,
-                        ["text"] = text
-                    }
-                }
-            });
-        }
-
-        var request = new JsonObject
-        {
-            ["model"] = _highLevelLlmOptions.DefaultModel,
-            ["input"] = input
-        };
-
-        using var content = new StringContent(request.ToJsonString(), Encoding.UTF8, "application/json");
-        using var response = await _httpClient.PostAsync("v1/responses", content, ct);
-        if (!response.IsSuccessStatusCode)
-            return null;
-
-        var responseJson = await response.Content.ReadAsStringAsync(ct);
-        using var doc = JsonDocument.Parse(responseJson);
-        return doc.RootElement.TryGetProperty("output_text", out var outputText)
-            ? outputText.GetString()
-            : null;
-    }
-
     private static int ScoreAdministrativeEvidence(string subject, string relationType, HighLevelQuerySearchResult result)
     {
         var merged = $"{result.Title}\n{result.Snippet}";
-        var score = 0;
-        var hasStrongSubjectAssociation = HasStrongSubjectAssociation(subject, result);
+        var score = 4; // AddEvidence already requires the subject in the title or snippet.
         var isNeighborQuery = string.Equals(relationType, "administrative_neighbor_relation", StringComparison.OrdinalIgnoreCase);
 
-        if (hasStrongSubjectAssociation)
-            score += 4;
-
-        if (result.Url.Contains("wikipedia.org", StringComparison.OrdinalIgnoreCase))
+        var host = new Uri(result.Url).Host;
+        if (host == "wikipedia.org" || host.EndsWith(".wikipedia.org", StringComparison.OrdinalIgnoreCase))
             score += 6;
 
-        if (result.Url.Contains(".gov", StringComparison.OrdinalIgnoreCase) ||
-            result.Url.Contains("gov.", StringComparison.OrdinalIgnoreCase) ||
-            result.Url.Contains("gov.tw", StringComparison.OrdinalIgnoreCase))
+        if (host.Split('.').Contains("gov", StringComparer.OrdinalIgnoreCase))
         {
             score += 3;
         }
@@ -610,12 +436,6 @@ public sealed class HighLevelRelationQueryService
         if (isAdminListPage)
             score += isNeighborQuery ? 2 : 5;
 
-        if (!hasStrongSubjectAssociation && !LooksLikeAdministrativeListPage(subject, result))
-            score -= 4;
-
-        if (NoiseTitleKeywords.Any(keyword => result.Title.Contains(keyword, StringComparison.OrdinalIgnoreCase)))
-            score -= 6;
-
         if (merged.Contains("People also ask", StringComparison.OrdinalIgnoreCase))
             score -= 3;
 
@@ -623,31 +443,24 @@ public sealed class HighLevelRelationQueryService
     }
 
     private static IEnumerable<string> ExtractAdministrativeTerms(
-        string subject,
-        IReadOnlyList<HighLevelRelationEvidenceItem> evidence,
-        bool nearbyOnly)
+        string subject, HighLevelRelationEvidenceItem item, bool nearbyOnly)
     {
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var item in evidence.Where(ShouldUseForTermExtraction))
+        var sentences = Regex.Split($"{item.Title}\n{item.Snippet}", @"[。！？；.!?;\r\n]+");
+        foreach (var sentence in sentences)
         {
-            var merged = $"{item.Title}\n{item.Snippet}";
-            if (nearbyOnly &&
-                !NearbyEvidenceKeywords.Any(keyword => merged.Contains(keyword, StringComparison.OrdinalIgnoreCase)))
-            {
+            if (nearbyOnly && (!NearbyEvidenceKeywords.Any(keyword =>
+                sentence.Contains(keyword, StringComparison.OrdinalIgnoreCase)) ||
+                Regex.IsMatch(sentence, @"並非|沒有|不相鄰|不接壤|不毗鄰|\bnot\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)))
                 continue;
-            }
 
-            var tokenSource = nearbyOnly
-                ? ExtractAdministrativeTermsFromText(item.Title)
-                : ExtractAdministrativeTermsFromText(item.Title)
-                    .Concat(ExtractAdministrativeTermsFromText(item.Snippet));
-
-            foreach (var token in tokenSource)
+            // Remove the subject and list introductions before matching short CJK place names.
+            var text = sentence.Replace(subject, " ", StringComparison.OrdinalIgnoreCase);
+            text = Regex.Replace(text,
+                @"行政區劃|行政區域|行政區|市轄區|轄區|直轄市|現轄|下轄|管轄|包括|包含|分為|分別為|附近|鄰近|相鄰|周邊|毗鄰|接壤|以及|等|與|(?<=[區縣市州省郡鎮鄉村])和|的|有|為|是", " ");
+            foreach (var term in ExtractAdministrativeTermsFromText(text))
             {
-                if (token.Equals(subject, StringComparison.OrdinalIgnoreCase))
-                    continue;
-                if (seen.Add(token))
-                    yield return token;
+                if (!term.Equals(subject, StringComparison.OrdinalIgnoreCase))
+                    yield return term;
             }
         }
     }
@@ -676,19 +489,12 @@ public sealed class HighLevelRelationQueryService
         {
             var pattern = suffix.All(ch => ch <= 127)
                 ? $@"\b([A-Z][A-Za-z]+(?: [A-Z][A-Za-z]+)* {Regex.Escape(suffix)})\b"
-                : $@"([\p{{IsCJKUnifiedIdeographs}}]{{1,4}}{Regex.Escape(suffix)})";
+                : $@"(?<![\p{{IsCJKUnifiedIdeographs}}])([\p{{IsCJKUnifiedIdeographs}}]{{1,4}}{Regex.Escape(suffix)})(?![\p{{IsCJKUnifiedIdeographs}}])";
 
             foreach (Match match in Regex.Matches(text, pattern))
             {
                 var value = match.Groups[1].Value.Trim();
-                if (!string.IsNullOrWhiteSpace(value) &&
-                    IsReasonableAdministrativeTerm(value) &&
-                    !GenericAdministrativeTerms.Contains(value) &&
-                    !value.Contains('、') &&
-                    !value.Contains('，') &&
-                    !value.Contains(',') &&
-                    !value.Contains('與') &&
-                    !value.Contains('和'))
+                if (IsReasonableAdministrativeTerm(value) && !GenericAdministrativeTerms.Contains(value))
                 {
                     yield return value;
                 }
@@ -700,89 +506,6 @@ public sealed class HighLevelRelationQueryService
     {
         return result.Title.Contains(subject, StringComparison.OrdinalIgnoreCase) ||
                result.Snippet.Contains(subject, StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static bool LooksLikeAdministrativeListPage(string subject, HighLevelQuerySearchResult result)
-    {
-        var merged = $"{result.Title}\n{result.Snippet}";
-        return merged.Contains(subject, StringComparison.OrdinalIgnoreCase) &&
-               AdministrativeEvidenceKeywords.Any(keyword => merged.Contains(keyword, StringComparison.OrdinalIgnoreCase));
-    }
-
-    private static string BuildDeterministicAdministrativeReply(
-        HighLevelRelationQueryPlan plan,
-        IReadOnlyList<HighLevelRelationEvidenceItem> evidence,
-        IReadOnlyList<string> nearbyTerms,
-        IReadOnlyList<string> candidateTerms)
-    {
-        var lines = new List<string>();
-
-        if (plan.RelationType == "administrative_neighbor_relation")
-        {
-            var confidentNearbyTerms = nearbyTerms
-                .Where(term => !GenericAdministrativeTerms.Contains(term))
-                .Take(8)
-                .ToArray();
-
-            if (confidentNearbyTerms.Length >= 2)
-            {
-                lines.Add($"目前我已找到和「{plan.Subject}」附近或相鄰行政區有關的候選名稱。");
-                lines.Add(string.Join("、", confidentNearbyTerms));
-            }
-            else if (confidentNearbyTerms.Length == 1)
-            {
-                lines.Add($"找到一個可能和「{plan.Subject}」相鄰的行政區：{confidentNearbyTerms[0]}，但無法確認完整鄰接名單。");
-                lines.Add("建議查看下列來源確認。");
-            }
-            else
-            {
-                lines.Add($"未找到足夠證據確認和「{plan.Subject}」相鄰的行政區。");
-                lines.Add("建議直接查看下列來源。");
-            }
-        }
-        else
-        {
-            var effectiveTerms = candidateTerms
-                .Where(term => !GenericAdministrativeTerms.Contains(term))
-                .Take(8)
-                .ToArray();
-
-            lines.Add($"目前我已找到和「{plan.Subject}」行政區劃有關的證據。");
-            if (effectiveTerms.Length > 0)
-            {
-                lines.Add(string.Join("、", effectiveTerms));
-            }
-            else
-            {
-                lines.Add("但目前證據還不足以穩定抽出一組可信的行政區名稱，較適合直接查看下列來源。");
-            }
-        }
-
-        lines.Add(string.Empty);
-        lines.Add("來源：");
-        foreach (var item in evidence.Take(3))
-        {
-            lines.Add($"- {item.Title}");
-            lines.Add(item.Url);
-        }
-
-        return string.Join('\n', lines);
-    }
-
-    private static bool ShouldUseLlmSynthesis(
-        HighLevelRelationQueryPlan plan,
-        IReadOnlyList<HighLevelRelationEvidenceItem> evidence,
-        IReadOnlyList<string> nearbyTerms,
-        IReadOnlyList<string> candidateTerms)
-    {
-        var strongEvidenceCount = evidence.Count(item => item.Score >= 10);
-        if (strongEvidenceCount < 2)
-            return false;
-
-        if (plan.RelationType == "administrative_neighbor_relation")
-            return strongEvidenceCount >= 3 && nearbyTerms.Count >= 3;
-
-        return candidateTerms.Count >= 2;
     }
 
     internal static bool IsReasonableAdministrativeTerm(string value)
@@ -813,7 +536,6 @@ public sealed class HighLevelRelationQueryService
         return !trimmed.Contains('的') &&
                !trimmed.Contains('位') &&
                !trimmed.Contains('與') &&
-               !trimmed.Contains('和') &&
                !trimmed.Contains('，') &&
                !trimmed.Contains(',') &&
                !trimmed.Contains('。') &&
@@ -850,4 +572,5 @@ public sealed class HighLevelRelationEvidenceItem
     public string Url { get; set; } = string.Empty;
     public string Snippet { get; set; } = string.Empty;
     public int Score { get; set; }
+    internal string[] Names { get; set; } = [];
 }

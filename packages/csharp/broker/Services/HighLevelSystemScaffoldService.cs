@@ -203,34 +203,48 @@ public sealed class HighLevelSystemScaffoldService
             PersistScaffoldState(draft, phase, status, message);
         }
 
-        Directory.CreateDirectory(draft.ManagedPaths.ProjectRoot);
-        Directory.CreateDirectory(draft.ManagedPaths.DocumentsRoot);
+        using var stage = new LocalArtifactStage();
+        var stagedDraft = new HighLevelTaskDraft
+        {
+            OriginalMessage = draft.OriginalMessage,
+            TaskType = draft.TaskType,
+            ManagedPaths = new HighLevelManagedPaths { ProjectRoot = stage.ProjectRoot }
+        };
 
         Record("requirements_analysis", "completed", "進度：已完成需求分析。");
-        WriteRequirementsAnalysis(draft, spec);
+        WriteRequirementsAnalysis(stagedDraft, spec);
 
         Record("design_planning", "completed", "進度：已完成設計規劃。");
-        WriteDesignPlan(draft, spec);
+        WriteDesignPlan(stagedDraft, spec);
 
         Record("implementation", "started", "進度：開始生成系統雛形。");
-        WriteProjectScaffold(draft, spec);
-        WriteIterationState(draft, spec, "implementation_completed");
+        WriteProjectScaffold(stagedDraft, spec);
+        WriteIterationState(stagedDraft, spec, "implementation_completed");
         Record("implementation", "completed", "進度：已生成系統雛形檔案。");
 
         Record("testing", "started", "進度：開始執行基本驗證。");
-        var verification = VerifyProjectScaffold(draft, spec);
-        WriteVerificationReport(draft, verification);
-        WriteIterationState(draft, spec, verification.Passed ? "testing_passed" : "testing_failed");
+        var verification = VerifyProjectScaffold(stagedDraft, spec);
+        WriteVerificationReport(stagedDraft, verification);
+        WriteIterationState(stagedDraft, spec, verification.Passed ? "testing_passed" : "testing_failed");
         Record("testing", verification.Passed ? "completed" : "failed",
-            verification.Passed ? "進度：基本驗證已通過。" : "進度：基本驗證有警告，但仍保留目前封裝結果。");
+            verification.Passed ? "進度：基本驗證已通過。" : "進度：基本驗證失敗，停止交付。");
+        if (!verification.Passed)
+            return Fail("system_scaffold_verification_failed");
 
         Record("packaging", "started", "進度：開始封裝下載檔。");
-        var packageFileName = BuildPackageFileName(draft);
-        var packageFilePath = Path.Combine(draft.ManagedPaths.DocumentsRoot, packageFileName);
-        if (File.Exists(packageFilePath))
-            File.Delete(packageFilePath);
-        ZipFile.CreateFromDirectory(draft.ManagedPaths.ProjectRoot, packageFilePath, CompressionLevel.SmallestSize, false, Encoding.UTF8);
+        var packageFileName = Path.GetFileName(BuildPackageFileName(draft));
+        ZipFile.CreateFromDirectory(stage.ProjectRoot, stage.ArchivePath, CompressionLevel.SmallestSize, false, Encoding.UTF8);
         Record("packaging", "completed", "進度：已完成封裝。");
+
+        var denied = await _artifactDeliveryService.CheckLocalReleaseAsync(
+            draft, relatedTaskId, packageFileName, cancellationToken, archivePath: stage.ArchivePath);
+        if (denied != null)
+        {
+            Record("delivery", "failed", "進度：發布檢核未通過，停止交付。");
+            return Fail(denied);
+        }
+        var packageFilePath = stage.Publish(draft.ManagedPaths.ProjectRoot,
+            Path.Combine(draft.ManagedPaths.DocumentsRoot, packageFileName));
 
         var uploadToGoogleDrive = _artifactDeliveryService.CanUploadToGoogleDrive(profile.UserId, "shared_delegated");
         var delivery = await _artifactDeliveryService.DeliverExistingFileAsync(new LineExistingArtifactDeliveryRequest

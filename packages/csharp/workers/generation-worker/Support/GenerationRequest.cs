@@ -180,16 +180,21 @@ public static partial class GenerationRequest
 /// <summary>generate 的 grant scope（由 broker 寫入）。輸出位置只由這裡決定。</summary>
 public sealed class GenerationScope
 {
-    private GenerationScope(string outputSlot, string packageName, int maxPages)
+    private GenerationScope(string outputSlot, string packageName, int maxPages, string? preset, string? landmark)
     {
         OutputSlot = outputSlot;
         PackageName = packageName;
         MaxPages = maxPages;
+        Preset = preset;
+        Landmark = landmark;
     }
 
     public string OutputSlot { get; }
     public string PackageName { get; }
     public int MaxPages { get; }
+    public string? Preset { get; }
+    public string? Landmark { get; }
+    public string? PhotoDigest { get; private init; }
 
     /// <summary>
     /// 解析並嚴格驗證 scope：必須是 JSON 物件，且含格式正確的 <c>output_slot</c>、<c>package_name</c>、
@@ -250,7 +255,26 @@ public sealed class GenerationScope
             return false;
         }
 
-        scope = new GenerationScope(outputSlot!, packageName!, maxPages);
+        string? preset = null;
+        if (root.ContainsKey("preset") &&
+            (!TryReadString(root, "preset", out preset) || preset is not ("tic-tac-toe" or "lumiere-landmark" or "lumiere-photo")))
+        {
+            error = "Grant scope preset is not supported.";
+            return false;
+        }
+
+        string? landmark = null;
+        if (preset == "lumiere-landmark" && (!TryReadString(root, "landmark", out landmark) ||
+            string.IsNullOrWhiteSpace(landmark) || landmark.Length > 160 || landmark.Any(char.IsControl)))
+        {
+            error = "Grant scope must specify a landmark.";
+            return false;
+        }
+        string? digest=null;
+        if(preset=="lumiere-photo" && (!TryReadString(root,"photo_sha256",out digest)||digest?.Length!=64||!digest.All(char.IsAsciiHexDigit))){
+            error="A scoped photo digest is required.";return false;
+        }
+        scope = new GenerationScope(outputSlot!, packageName!, maxPages, preset, landmark){PhotoDigest=digest};
         return true;
     }
 

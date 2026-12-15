@@ -1995,7 +1995,7 @@ public class InProcessDispatcher : IExecutionDispatcher
                 or "memory_semantic_search" or "memory_fulltext_search" or "rag_retrieve"
                 or "rag_import" or "rag_import_web"
                 or "transport_query"
-                or "web_search" or "web_search_google" or "web_search_duckduckgo" or "web_fetch"
+                or "web_search" or "web_search_google" or "web_search_duckduckgo" or "knowledge_wikipedia_search" or "web_fetch"
                 or "deploy_azure_vm_iis" => true,
             _ => false
         };

@@ -4,8 +4,7 @@ namespace Broker.Services;
 
 /// <summary>
 /// End-to-end web→report pipeline: search the web for a topic, fetch the top sources,
-/// synthesize a Markdown report with the LLM (grounded in the fetched content), and
-/// append source citations. Robust to search/fetch/LLM failures — it always returns a report.
+/// request extractive JSON slots and render the same Markdown template on all paths.
 /// </summary>
 public sealed class WebReportSynthesisService
 {
@@ -38,7 +37,7 @@ public sealed class WebReportSynthesisService
             return new WebReportResult
             {
                 Topic = topic,
-                Markdown = "# 研究報告\n\n請提供查詢主題。\n",
+                Markdown = WebReportComposer.Compose(topic, null, []),
                 Sources = [],
                 LlmSucceeded = false,
                 FileName = "report.md",
@@ -48,7 +47,7 @@ public sealed class WebReportSynthesisService
         IReadOnlyList<WebReportSource> hits;
         try
         {
-            hits = await _content.SearchAsync(topic, Math.Clamp(maxSources, 1, 10), ct);
+            hits = await _content.SearchAsync(topic, Math.Clamp(maxSources, 1, WebReportComposer.MaxSources), ct);
         }
         catch (Exception ex)
         {
@@ -61,7 +60,7 @@ public sealed class WebReportSynthesisService
             return new WebReportResult
             {
                 Topic = topic,
-                Markdown = $"# {topic} 研究報告\n\n找不到相關的網路來源,請改用更明確的關鍵字後重試。\n",
+                Markdown = WebReportComposer.Compose(topic, null, []),
                 Sources = [],
                 LlmSucceeded = false,
                 FileName = BuildFileName(topic),
@@ -74,7 +73,8 @@ public sealed class WebReportSynthesisService
             var content = string.Empty;
             try
             {
-                content = await _content.FetchAsync(hit.Url, fetchLength, ct);
+                if (CitationUrl.Valid(hit.Url))
+                    content = await _content.FetchAsync(hit.Url, fetchLength, ct);
             }
             catch (Exception ex)
             {
@@ -84,24 +84,24 @@ public sealed class WebReportSynthesisService
             sources.Add(hit with { Content = content });
         }
 
-        string? body = null;
+        string? slots = null;
         try
         {
             var prompt = WebReportComposer.BuildSynthesisPrompt(topic, sources);
-            body = await _llm.SynthesizeAsync(prompt, ct);
+            slots = await _llm.SynthesizeAsync(prompt, ct);
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Web report LLM synthesis failed for topic {Topic}", topic);
         }
 
-        var markdown = WebReportComposer.Compose(topic, body, sources);
+        var (markdown, hasEvidence) = WebReportComposer.Render(topic, slots, sources);
         return new WebReportResult
         {
             Topic = topic,
             Markdown = markdown,
             Sources = sources,
-            LlmSucceeded = !string.IsNullOrWhiteSpace(body),
+            LlmSucceeded = hasEvidence,
             FileName = BuildFileName(topic),
         };
     }
@@ -127,7 +127,7 @@ public sealed class WebReportSynthesisService
             Content = report.Markdown,
             UploadToGoogleDrive = false,
             SendLineNotification = true,
-            NotificationTitle = $"{topic} 研究報告",
+            NotificationTitle = $"{WebReportComposer.DisplaySlot(report.Topic)} 研究報告",
             Source = "web_report",
             RelatedTaskType = "web_report",
         }, ct);

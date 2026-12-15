@@ -91,9 +91,6 @@ public sealed class HighLevelSiteRebuildService
         if (managedPaths is null)
             return Fail("managed paths not found.");
 
-        Directory.CreateDirectory(draft.ManagedPaths.ProjectRoot);
-        Directory.CreateDirectory(managedPaths.DocumentsRoot);
-
         var maxDepth = ParseMaxDepth(draft.OriginalMessage);
         var crawl = await CrawlAsync(sourceUrl, maxDepth, cancellationToken);
         if (crawl.Pages.Count == 0)
@@ -113,22 +110,25 @@ public sealed class HighLevelSiteRebuildService
         }
 
         var generatedRoot = Path.Combine(draft.ManagedPaths.ProjectRoot, "generated-site");
-        if (Directory.Exists(generatedRoot))
-            Directory.Delete(generatedRoot, recursive: true);
-
-        var packageFileName = BuildPackageFileName(draft);
-        var packageFilePath = Path.Combine(managedPaths.DocumentsRoot, packageFileName);
+        using var stage = new LocalArtifactStage();
+        var packageFileName = Path.GetFileName(BuildPackageFileName(draft));
         var package = new StaticSitePackageGenerator().Generate(document, new StaticSitePackageOptions
         {
-            OutputDirectory = generatedRoot,
+            OutputDirectory = stage.ProjectRoot,
             PackageName = "site",
             EnforceQualityGate = true,
             CreateArchive = true,
-            ArchivePath = packageFilePath,
+            ArchivePath = stage.ArchivePath,
         });
 
         VerifyGeneratedPackage(package);
 
+        var denied = await artifactDeliveryService.CheckLocalReleaseAsync(
+            draft, relatedTaskId, packageFileName, cancellationToken, archivePath: stage.ArchivePath);
+        if (denied != null)
+            return Fail(denied);
+
+        var packageFilePath = stage.Publish(generatedRoot, Path.Combine(managedPaths.DocumentsRoot, packageFileName));
         var uploadToGoogleDrive = artifactDeliveryService.CanUploadToGoogleDrive(profile.UserId, "shared_delegated");
         var delivery = await artifactDeliveryService.DeliverExistingFileAsync(new LineExistingArtifactDeliveryRequest
         {
@@ -158,7 +158,7 @@ public sealed class HighLevelSiteRebuildService
             RoutesGenerated = document.Routes.Count,
             QualityReport = package.QualityReport,
             VerificationReport = package.VerificationReport,
-            GeneratedSiteRoot = package.OutputDirectory,
+            GeneratedSiteRoot = Path.Combine(generatedRoot, Path.GetRelativePath(stage.ProjectRoot, package.OutputDirectory)),
             PackageFilePath = packageFilePath,
             PackageFileName = packageFileName,
             Delivery = delivery,

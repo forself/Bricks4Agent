@@ -44,6 +44,7 @@ public sealed class GovernedGenerationTests : IClassFixture<GovernedGenerationFi
         _fixture.Registry.Registered = true;
         _fixture.Containers.RuntimeAvailable = true;
         _fixture.Containers.RefuseSpawns = false;
+        _fixture.Containers.ExitedContainerId = null;
         _fixture.Containers.HoldRuntimeChecks = null;
         _fixture.Dispatcher.Worker = null;
         _fixture.Planner.Recommendation = null;
@@ -60,6 +61,16 @@ public sealed class GovernedGenerationTests : IClassFixture<GovernedGenerationFi
         reply.StatusCode.Should().Be(HttpStatusCode.OK, "the line process response was {0}", reply);
         using var document = JsonDocument.Parse(reply.Body);
         return document.RootElement.GetProperty("data").Clone();
+    }
+
+    private async Task<JsonElement> ConfirmPackageAsync(string userId, string message)
+    {
+        var preview = await SendLineAsync(userId, message);
+        IsNullOrMissing(preview, "draft").Should().BeTrue();
+        IsNullOrMissing(preview, "created_task").Should().BeTrue();
+        var token = ReadString(preview, "work_package_token");
+        token.Should().MatchRegex("^[a-f0-9]{32}$");
+        return await SendLineAsync(userId, $"/工作包 {token} confirm");
     }
 
     private async Task<string> NewProductionUserAsync(string prefix)
@@ -107,10 +118,31 @@ public sealed class GovernedGenerationTests : IClassFixture<GovernedGenerationFi
     };
 
     [Fact]
+    public async Task Watchdog_EndsAContainerThatExitedBeforeSessionRegistration()
+    {
+        var (_, task, _) = await StartGovernedRunAsync("line-gengov-no-session", "ExitedBeforeSession");
+        var runs = _fixture.Services.GetRequiredService<GovernedGenerationRunStore>();
+        var active = runs.Get(task.TaskId)!;
+        runs.TryUpdate(task.TaskId, "system:generation-launcher", run =>
+        {
+            run.CreatedAt = DateTimeOffset.UtcNow.AddMinutes(-2);
+            return true;
+        }).Should().BeTrue();
+        _fixture.Containers.ExitedContainerId = active.ContainerId;
+
+        await _fixture.Services.GetRequiredService<GenerationDeliveryService>().ProcessPendingAsync();
+
+        var ended = runs.Get(task.TaskId)!;
+        ended.Status.Should().Be(GovernedGenerationRunStatus.Failed);
+        ended.FailureReason.Should().Be("agent_ended_without_package");
+        _fixture.Containers.Stopped.Should().Contain(active.ContainerId);
+    }
+
+    [Fact]
     public async Task ConfirmedScaffold_LaunchesAGovernedAgent_ThenTheGeneratedPackageIsVerifiedAndDelivered()
     {
         var userId = await NewProductionUserAsync("line-gengov");
-        var draft = await SendLineAsync(userId, "/建立 完整系統雛形 聯絡人管理 #ContactsDemo");
+        var draft = await ConfirmPackageAsync(userId, "/建立 完整系統雛形 聯絡人管理 #ContactsDemo");
         IsNullOrMissing(draft, "error").Should().BeTrue();
 
         var confirmed = await SendLineAsync(userId, "y");
@@ -247,7 +279,7 @@ public sealed class GovernedGenerationTests : IClassFixture<GovernedGenerationFi
     public async Task NotReady_FailsClosed_WithoutATaskOrAnAgent(string missing)
     {
         var userId = await NewProductionUserAsync($"line-gengov-{missing}");
-        await SendLineAsync(userId, "/建立 完整系統雛形 #NotReadyDemo");
+        await ConfirmPackageAsync(userId, "/建立 完整系統雛形 #NotReadyDemo");
         var spawnsBefore = _fixture.Containers.Spawned.Count;
         if (missing == "no-worker")
             _fixture.Registry.Registered = false;
@@ -276,7 +308,7 @@ public sealed class GovernedGenerationTests : IClassFixture<GovernedGenerationFi
     public async Task AgentLaunchFailure_FailsTheTask_AndKeepsTheDraftAndTheName()
     {
         var userId = await NewProductionUserAsync("line-gengov-spawnfail");
-        await SendLineAsync(userId, "/建立 完整系統雛形 #SpawnFailDemo");
+        await ConfirmPackageAsync(userId, "/建立 完整系統雛形 #SpawnFailDemo");
         _fixture.Containers.RefuseSpawns = true;
 
         var confirmed = await SendLineAsync(userId, "y");
@@ -298,7 +330,7 @@ public sealed class GovernedGenerationTests : IClassFixture<GovernedGenerationFi
     private async Task<(string UserId, BrokerTask Task, ContainerSpawnRequest Spawn)> StartGovernedRunAsync(string prefix, string projectName)
     {
         var userId = await NewProductionUserAsync(prefix);
-        await SendLineAsync(userId, $"/建立 完整系統雛形 聯絡人管理 #{projectName}");
+        await ConfirmPackageAsync(userId, $"/建立 完整系統雛形 聯絡人管理 #{projectName}");
         var confirmed = await SendLineAsync(userId, "y");
         IsNullOrMissing(confirmed, "error").Should().BeTrue("the confirm reply was {0}", confirmed);
         var task = TasksSubmittedBy(userId).Single();
@@ -316,7 +348,7 @@ public sealed class GovernedGenerationTests : IClassFixture<GovernedGenerationFi
     public async Task GovernedDraftPreview_DescribesTheFrontEndPrototype_WithoutTheLegacyStack()
     {
         var userId = await NewProductionUserAsync("line-gengov-preview");
-        var draft = await SendLineAsync(userId, "/建立 完整系統雛形 聯絡人管理 需要 API 後端與登入 #PreviewDemo");
+        var draft = await ConfirmPackageAsync(userId, "/建立 完整系統雛形 聯絡人管理 需要 API 後端與登入 #PreviewDemo");
         var refined = await SendLineAsync(userId, "列表要能依類別篩選");
 
         foreach (var reply in new[] { ReadString(draft, "reply")!, ReadString(refined, "reply")! })
@@ -353,7 +385,7 @@ public sealed class GovernedGenerationTests : IClassFixture<GovernedGenerationFi
     public async Task ConcurrentConfirmations_OfOneDraft_CreateOneTaskAndOneAgent()
     {
         var userId = await NewProductionUserAsync("line-gengov-race");
-        await SendLineAsync(userId, "/建立 完整系統雛形 #RaceDemo");
+        await ConfirmPackageAsync(userId, "/建立 完整系統雛形 #RaceDemo");
         var hold = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         _fixture.Containers.ResetRuntimeCheckStarted();
         _fixture.Containers.HoldRuntimeChecks = hold;
@@ -379,7 +411,7 @@ public sealed class GovernedGenerationTests : IClassFixture<GovernedGenerationFi
     public async Task UserWithAGenerationInProgress_IsAskedToWait_WithoutATask()
     {
         var (userId, _, _) = await StartGovernedRunAsync("line-gengov-busyuser", "FirstRunDemo");
-        await SendLineAsync(userId, "/建立 完整系統雛形 #SecondRunDemo");
+        await ConfirmPackageAsync(userId, "/建立 完整系統雛形 #SecondRunDemo");
         var spawnsBefore = _fixture.Containers.Spawned.Count;
 
         var second = await SendLineAsync(userId, "y");
@@ -404,7 +436,7 @@ public sealed class GovernedGenerationTests : IClassFixture<GovernedGenerationFi
         try
         {
             var userId = await NewProductionUserAsync("line-gengov-cap-b");
-            await SendLineAsync(userId, "/建立 完整系統雛形 #CapDemoB");
+            await ConfirmPackageAsync(userId, "/建立 完整系統雛形 #CapDemoB");
             var spawnsBefore = _fixture.Containers.Spawned.Count;
 
             var rejected = await SendLineAsync(userId, "y");
@@ -664,7 +696,7 @@ public sealed class GovernedGenerationTests : IClassFixture<GovernedGenerationFi
         var repositoryRoot = worker.Options.ToolsRoot;
 
         var userId = await NewProductionUserAsync("line-gengov-e2e");
-        var draft = await SendLineAsync(userId, "/建立 完整系統雛形 聯絡人管理原型 #GoldenDemo");
+        var draft = await ConfirmPackageAsync(userId, "/建立 完整系統雛形 聯絡人管理原型 #GoldenDemo");
         IsNullOrMissing(draft, "error").Should().BeTrue("the draft reply was {0}", draft);
 
         var confirmed = await SendLineAsync(userId, "y");

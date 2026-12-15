@@ -170,7 +170,7 @@ public class ProjectInterviewGateTests : IClassFixture<BrokerFixture>
     {
         var userId = $"line-proj-demote-y-{Guid.NewGuid():N}";
         await _fixture.EnableLineProductionAsync(userId);
-        using (var draft = await _fixture.SendHighLevelLineTextAsync($"/建立 完整系統雛形 #DemoteY{Guid.NewGuid():N}"[..40], userId))
+        using (var draft = await _fixture.ConfirmLinePackageAsync($"/建立 完整系統雛形 #DemoteY{Guid.NewGuid():N}"[..40], userId))
         {
             IsNullOrMissing(draft.RootElement.GetProperty("data"), "error").Should().BeTrue();
         }
@@ -373,7 +373,7 @@ public class ProjectInterviewGateTests : IClassFixture<BrokerFixture>
         var userId = $"line-revise-no-interview-{Guid.NewGuid():N}";
         await _fixture.EnableLineProductionAsync(userId);
 
-        using (var revise = await _fixture.SendHighLevelLineTextAsync("/revise 童話故事", userId))
+        using (var revise = await _fixture.ConfirmLinePackageAsync("/revise 童話故事", userId))
         {
             var data = revise.RootElement.GetProperty("data");
             IsNullOrMissing(data, "error").Should().BeTrue();
@@ -398,7 +398,7 @@ public class ProjectInterviewGateTests : IClassFixture<BrokerFixture>
         using (await _fixture.SendHighLevelLineTextAsync("/cancel", userId)) { }
         var cancelled = await _fixture.ReadProjectInterviewReviewAsync("line", userId);
 
-        using (var revise = await _fixture.SendHighLevelLineTextAsync("/revise project_scale=tool_page", userId))
+        using (var revise = await _fixture.ConfirmLinePackageAsync("/revise project_scale=tool_page", userId))
         {
             var data = revise.RootElement.GetProperty("data");
             IsNullOrMissing(data, "error").Should().BeTrue();
@@ -544,7 +544,7 @@ public class ProjectInterviewGateTests : IClassFixture<BrokerFixture>
     {
         var userId = $"line-proj-ok-replace-{Guid.NewGuid():N}";
         await _fixture.EnableLineProductionAsync(userId);
-        using (var docDraft = await _fixture.SendHighLevelLineTextAsync("/建立 童話故事", userId))
+        using (var docDraft = await _fixture.ConfirmLinePackageAsync("/建立 童話故事", userId))
         {
             GetProperty(docDraft.RootElement.GetProperty("data").GetProperty("draft"), "taskType").GetString().Should().Be("doc_gen");
         }
@@ -565,7 +565,7 @@ public class ProjectInterviewGateTests : IClassFixture<BrokerFixture>
     {
         var userId = $"line-proj-cancel-keep-{Guid.NewGuid():N}";
         await _fixture.EnableLineProductionAsync(userId);
-        using (await _fixture.SendHighLevelLineTextAsync("/建立 童話故事", userId)) { }
+        using (await _fixture.ConfirmLinePackageAsync("/建立 童話故事", userId)) { }
         using (await _fixture.SendHighLevelLineTextAsync("/proj", userId)) { }
 
         using (var cancel = await _fixture.SendHighLevelLineTextAsync("/cancel", userId))
@@ -628,7 +628,9 @@ public class ProjectInterviewGateTests : IClassFixture<BrokerFixture>
         var replies = new List<string>();
         async Task SendAsync(string message)
         {
-            using var response = await _fixture.SendHighLevelLineTextAsync(message, userId);
+            using var response = message.StartsWith("/建立", StringComparison.Ordinal)
+                ? await _fixture.ConfirmLinePackageAsync(message, userId)
+                : await _fixture.SendHighLevelLineTextAsync(message, userId);
             CollectReplies(response.RootElement.GetProperty("data"), replies);
         }
 
@@ -671,7 +673,7 @@ public class ProjectInterviewGateTests : IClassFixture<BrokerFixture>
         await _fixture.EnableLineProductionAsync(userId);
 
         var replies = new List<string>();
-        foreach (var message in new[] { "?profile", "/建立 完整系統雛形 #portalpaths", "y" })
+        async Task<JsonElement> PortalCommand(string message)
         {
             using var command = new HttpRequestMessage(HttpMethod.Post, "/api/v1/portal/commands")
             {
@@ -681,8 +683,14 @@ public class ProjectInterviewGateTests : IClassFixture<BrokerFixture>
             using var response = await _fixture.Client.SendAsync(command);
             response.StatusCode.Should().Be(HttpStatusCode.OK);
             using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-            CollectReplies(json.RootElement.GetProperty("data").GetProperty("result"), replies);
+            var result = json.RootElement.GetProperty("data").GetProperty("result");
+            CollectReplies(result, replies);
+            return result.Clone();
         }
+        await PortalCommand("?profile");
+        var preview = await PortalCommand("/建立 完整系統雛形 #portalpaths");
+        await PortalCommand($"/工作包 {preview.GetProperty("work_package_token").GetString()} confirm");
+        await PortalCommand("y");
 
         using var results = new HttpRequestMessage(HttpMethod.Get, "/api/v1/portal/results?limit=20");
         results.Headers.Add("Cookie", cookie);

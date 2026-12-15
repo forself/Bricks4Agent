@@ -18,6 +18,9 @@ public interface IContainerManager
     /// <summary>List all managed containers</summary>
     Task<List<ManagedContainer>> ListManagedAsync(CancellationToken ct = default);
 
+    /// <summary>True only if the runtime reports an exited container.</summary>
+    Task<bool> IsExitedAsync(string containerId, CancellationToken ct = default) => Task.FromResult(false);
+
     /// <summary>Get container logs (last N lines)</summary>
     Task<string> GetLogsAsync(string containerId, int tailLines = 50, CancellationToken ct = default);
 

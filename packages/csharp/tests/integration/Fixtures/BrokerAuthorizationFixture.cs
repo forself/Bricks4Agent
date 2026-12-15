@@ -28,8 +28,8 @@ public class BrokerAuthorizationFixture : IAsyncLifetime
 {
     public const string LineWorkerType = "line-worker";
 
-    private const string LineWorkerKeyId = "authz-line-v1";
-    private const string LineWorkerSecret = "authz-regression-line-worker-credential";
+    internal const string LineWorkerKeyId = "authz-line-v1";
+    internal const string LineWorkerSecret = "authz-regression-line-worker-credential";
     private const string FileWorkerType = "file-worker";
     private const string FileWorkerKeyId = "authz-file-v1";
     private const string FileWorkerSecret = "authz-regression-file-worker-credential";

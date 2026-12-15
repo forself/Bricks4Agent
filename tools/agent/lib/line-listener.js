@@ -1,6 +1,8 @@
 'use strict';
 
 const { logInfo, logWarn, logError, colorize, bold } = require('./utils');
+const { modelToolOffer, prepareToolTurn } = require('./native-tools');
+const { serializeGovernedResponse } = require('./governed-response');
 
 /**
  * LINE Listener — 持續輪詢 LINE 訊息並透過 LLM 回應
@@ -254,7 +256,9 @@ class LineListener {
         };
 
         // 設定 agent 訊息為：system + LINE context + user history
-        this.agent.messages = [systemMsg, lineContext, ...userHistory];
+        const history = userHistory.filter(m => (m?.role === 'user' || m?.role === 'assistant')
+            && typeof m.content === 'string').map(({ role, content }) => ({ role, content }));
+        this.agent.messages = [systemMsg, lineContext, ...history];
 
         // 透過 agent 的 send 機制處理（含工具呼叫循環）
         // 但我們不能直接用 agent.send() 因為它會再加一次 user message
@@ -276,33 +280,40 @@ class LineListener {
                 stream: false, // LINE 模式不需要 streaming
             };
 
-            if (this.agent.useNativeTools && this.agent.toolDefinitions.length > 0) {
-                chatParams.tools = this.agent.toolDefinitions;
-            }
+            const executor = this.agent.governedExecutor;
+            if (!executor || executor.terminated) return serializeGovernedResponse('refusal', 'policy_denied');
+            const offer = modelToolOffer(this.agent);
+            if (offer.tools.length) chatParams.tools = offer.tools;
 
             let result;
+            let toolCalls;
             try {
                 result = await this.agent.provider.chat(chatParams);
-            } catch (e) {
-                return `LLM 錯誤: ${e.message}`;
+                toolCalls = prepareToolTurn(result, offer.names, { taskId: executor.taskId });
+            } catch (_) {
+                return serializeGovernedResponse('failure', 'invalid_response');
             }
-
-            // 檢查是否有工具呼叫：只接受模型以原生 function call 送出的呼叫。
-            // 回覆文字一律不解析成工具呼叫（JSON、<tool_call>、程式碼區塊都一樣）；
-            // 模型不支援原生工具呼叫時（useNativeTools 為 false）不提供工具，回覆只當成文字。
-            const toolCalls = this.agent.useNativeTools ? (result.toolCalls || []) : [];
+            if (!toolCalls) return serializeGovernedResponse('refusal', 'unsupported_request');
+            if (this.agent.governedExecutor !== executor || executor.terminated) {
+                return serializeGovernedResponse('refusal', 'policy_denied');
+            }
 
             // 沒有工具呼叫 → 最終回覆
             if (toolCalls.length === 0) {
-                const content = result.content || '';
+                const content = result.content ?? '';
+                if (typeof content !== 'string') return serializeGovernedResponse('failure', 'invalid_response');
                 this.agent.messages.push({ role: 'assistant', content });
                 return content;
             }
 
             // 有工具呼叫 → 執行並繼續
+            const live = modelToolOffer(this.agent);
+            if (toolCalls.some(call => !live.names.has(call.function.name))) {
+                return serializeGovernedResponse('refusal', 'policy_denied');
+            }
             this.agent.messages.push({
                 role: 'assistant',
-                content: result.content || '',
+                content: '',
                 tool_calls: toolCalls,
             });
 
@@ -316,12 +327,15 @@ class LineListener {
                 }
 
                 // 透過 governed executor 執行（走 Broker pipeline）
-                const toolResult = await this.agent.governedExecutor.executeTool(
-                    toolName, toolArgs,
-                    { projectRoot: this.agent.projectRoot, noConfirm: true, verbose: this.verbose }
-                );
-
-                const toolMsg = { role: 'tool', content: toolResult };
+                const outcome = await executor.executeTool(toolName, toolArgs, {
+                    projectRoot: this.agent.projectRoot, verbose: this.verbose, returnOutcome: true,
+                });
+                // Legacy text-only adapters return a tool observation, never a Broker decision.
+                if (outcome?.status === 'denied') return serializeGovernedResponse('refusal', 'policy_denied');
+                if (typeof outcome !== 'string' && outcome?.status !== 'succeeded') {
+                    return serializeGovernedResponse('failure', 'tool_failed');
+                }
+                const toolMsg = { role: 'tool', content: typeof outcome === 'string' ? outcome : outcome.content };
                 if (call.id) toolMsg.tool_call_id = call.id;
                 this.agent.messages.push(toolMsg);
             }

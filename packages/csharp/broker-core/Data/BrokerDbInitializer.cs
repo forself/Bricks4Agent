@@ -415,8 +415,20 @@ public class BrokerDbInitializer
 
         foreach (var role in roles)
         {
-            if (_db.Get<Role>(role.RoleId) == null)
+            var existing = _db.Get<Role>(role.RoleId);
+            if (existing == null)
                 _db.Insert(role);
+            else if (role.RoleId == "role_executor" &&
+                     existing.Version == 1 && existing.Status == EntityStatus.Active &&
+                     existing.DisplayName == role.DisplayName &&
+                     existing.DefaultCapabilityIds == role.DefaultCapabilityIds &&
+                     existing.AllowedTaskTypes == ToJson(new[] { "code_gen", "doc_gen" }))
+            {
+                // Older installations predate governed generation. Upgrade only
+                // the untouched executor seed and retain its default capabilities.
+                existing.AllowedTaskTypes = ToJson(new[] { "code_gen", "system_scaffold", "doc_gen" });
+                _db.Update(existing);
+            }
         }
     }
 

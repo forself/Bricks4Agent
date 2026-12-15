@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 
 namespace LineWorker;
@@ -90,21 +91,15 @@ public class WebhookReceiver : IDisposable
                 return;
             }
 
-            using var reader = new StreamReader(request.InputStream, Encoding.UTF8);
-            var body = await reader.ReadToEndAsync(ct);
-
-            // ── 簽章驗證 ──
-            var signature = request.Headers["X-Line-Signature"];
-            if (string.IsNullOrEmpty(signature) || !_lineApi.ValidateSignature(body, signature))
+            using var buffer = new MemoryStream();
+            await request.InputStream.CopyToAsync(buffer, ct);
+            var body = buffer.GetBuffer().AsMemory(0, checked((int)buffer.Length));
+            if (!await AcceptSignedWebhook(body, request.Headers["X-Line-Signature"], ct))
             {
                 _logger.LogWarning("Invalid webhook signature, rejecting");
                 response.StatusCode = 403;
-                response.Close();
                 return;
             }
-
-            // ── 解析事件 ──
-            await ParseAndEnqueue(body, ct);
 
             response.StatusCode = 200;
         }
@@ -121,7 +116,7 @@ public class WebhookReceiver : IDisposable
 
     private async Task ProxyArtifactDownloadAsync(HttpListenerRequest request, HttpListenerResponse response, CancellationToken ct)
     {
-        if (request.HttpMethod != "GET")
+        if (request.HttpMethod is not ("GET" or "HEAD"))
         {
             response.StatusCode = 405;
             return;
@@ -136,7 +131,10 @@ public class WebhookReceiver : IDisposable
 
         try
         {
-            using var upstream = await _httpClient.GetAsync(_brokerApiUrl + pathAndQuery, HttpCompletionOption.ResponseHeadersRead, ct);
+            using var fetch = new HttpRequestMessage(request.HttpMethod=="HEAD"?HttpMethod.Head:HttpMethod.Get,_brokerApiUrl+pathAndQuery);
+            if (System.Net.Http.Headers.RangeHeaderValue.TryParse(request.Headers["Range"],out var range))
+                fetch.Headers.Range=range;
+            using var upstream = await _httpClient.SendAsync(fetch,HttpCompletionOption.ResponseHeadersRead,ct);
             response.StatusCode = (int)upstream.StatusCode;
 
             if (upstream.Content.Headers.ContentType != null)
@@ -145,15 +143,26 @@ public class WebhookReceiver : IDisposable
                 response.Headers["Content-Disposition"] = upstream.Content.Headers.ContentDisposition.ToString();
             if (upstream.Content.Headers.ContentLength.HasValue)
                 response.ContentLength64 = upstream.Content.Headers.ContentLength.Value;
+            if(upstream.Content.Headers.ContentRange is {} cr) response.Headers["Content-Range"]=cr.ToString();
+            if(upstream.Headers.AcceptRanges.Contains("bytes")) response.Headers["Accept-Ranges"]="bytes";
 
+            if(request.HttpMethod=="HEAD")return;
             await using var upstreamStream = await upstream.Content.ReadAsStreamAsync(ct);
             await upstreamStream.CopyToAsync(response.OutputStream, ct);
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Artifact download proxy failed for {PathAndQuery}", pathAndQuery);
+            _logger.LogWarning("Artifact download proxy failed ({ErrorType})",ex.GetType().Name);
             response.StatusCode = 502;
         }
+    }
+
+    private async Task<bool> AcceptSignedWebhook(ReadOnlyMemory<byte> body, string? signature, CancellationToken ct)
+    {
+        // Verify the exact bytes LINE signed, before any decoding or normalization.
+        if (string.IsNullOrEmpty(signature) || !_lineApi.ValidateSignature(body.Span, signature)) return false;
+        await ParseAndEnqueue(Encoding.UTF8.GetString(body.Span), ct);
+        return true;
     }
 
     private async Task ParseAndEnqueue(string body, CancellationToken ct)
@@ -165,6 +174,74 @@ public class WebhookReceiver : IDisposable
         foreach (var evt in events.EnumerateArray())
         {
             var type = evt.GetProperty("type").GetString();
+            if (type == "postback"){
+                if (!evt.TryGetProperty("source", out var origin) || origin.ValueKind != JsonValueKind.Object ||
+                    !evt.TryGetProperty("postback", out var payload) || payload.ValueKind != JsonValueKind.Object ||
+                    !payload.TryGetProperty("data", out var postbackData) || postbackData.ValueKind != JsonValueKind.String)
+                    continue;
+                var data = postbackData.GetString()!;
+                if (data.StartsWith("work:", StringComparison.Ordinal))
+                {
+                    var button = Regex.Match(data, @"\Awork:(confirm|cancel):([0-9a-f]{32})\z");
+                    if (!button.Success ||
+                        (evt.TryGetProperty("deliveryContext", out var delivery) &&
+                            (delivery.ValueKind != JsonValueKind.Object || !delivery.TryGetProperty("isRedelivery", out var retry) ||
+                             retry.ValueKind != JsonValueKind.False)) ||
+                        !origin.TryGetProperty("type", out var kind) || kind.ValueKind != JsonValueKind.String || !kind.ValueEquals("user") ||
+                        !origin.TryGetProperty("userId", out var user) || user.ValueKind != JsonValueKind.String ||
+                        !WorkPackageButton.IsUser(user.GetString()!) ||
+                        !evt.TryGetProperty("timestamp", out var stamp) || stamp.ValueKind != JsonValueKind.Number ||
+                        !stamp.TryGetInt64(out var clickMs) || clickMs <= 0)
+                        continue;
+
+                    InboundQueue.Enqueue(new InboundMessage
+                    {
+                        UserId = user.GetString()!,
+                        IsDirect = true,
+                        Type = InboundMessageType.WorkPackage,
+                        WorkPackage = new WorkPackageButton(button.Groups[2].Value, button.Groups[1].Value),
+                        Timestamp = clickMs
+                    });
+                    OnMessageReceived?.Invoke();
+                    continue;
+                }
+                if (data.StartsWith("media:proposal:", StringComparison.Ordinal))
+                {
+                    var action = Regex.Match(data, @"\Amedia:proposal:([0-9a-f]{32}):(confirm|cancel|subject|scene|action)\z");
+                    if (!action.Success || origin.GetProperty("type").GetString() != "user" ||
+                        !origin.TryGetProperty("userId", out var sender) || string.IsNullOrWhiteSpace(sender.GetString()))
+                        continue;
+
+                    var clickedAt = evt.TryGetProperty("timestamp", out var time) && time.ValueKind == JsonValueKind.Number &&
+                        time.TryGetInt64(out var value) ? value : 0;
+                    if (action.Groups[2].Value == "confirm" && clickedAt <= 0)
+                        continue;
+
+                    InboundQueue.Enqueue(new InboundMessage
+                    {
+                        UserId = sender.GetString()!,
+                        IsDirect = true,
+                        Type = InboundMessageType.MediaProposal,
+                        ProposalToken = action.Groups[1].Value,
+                        Text = action.Groups[2].Value,
+                        Timestamp = clickedAt
+                    });
+                    OnMessageReceived?.Invoke();
+                    continue;
+                }
+                if(origin.GetProperty("type").GetString()=="user" && origin.TryGetProperty("userId",out var photoUser) &&
+                   System.Text.RegularExpressions.Regex.IsMatch(data,@"\Aphoto:use:[0-9a-f]{32}\z")){
+                    InboundQueue.Enqueue(new InboundMessage {UserId=photoUser.GetString()!,IsDirect=true,
+                        Type=InboundMessageType.PhotoConsent,Text=data["photo:use:".Length..]});
+                    OnMessageReceived?.Invoke();continue;
+                }
+                if(origin.GetProperty("type").GetString()=="user" && origin.TryGetProperty("userId",out var owner) &&
+                   System.Text.RegularExpressions.Regex.IsMatch(data,@"\Amedia:approve:(task_[A-F0-9]+_[A-F0-9]+)\z"))
+                    InboundQueue.Enqueue(new InboundMessage { UserId=owner.GetString()!, IsDirect=true, IsMediaApprovalPostback=true,
+                        Type=InboundMessageType.Text,Text="/確認媒體 "+data["media:approve:".Length..],
+                        Timestamp=evt.TryGetProperty("timestamp",out var buttonTime) && buttonTime.TryGetInt64(out var ms)?ms:0 });
+                continue;
+            }
             if (type != "message") continue;
 
             var message = evt.GetProperty("message");
@@ -181,18 +258,26 @@ public class WebhookReceiver : IDisposable
             {
                 case "text":
                     var text = message.GetProperty("text").GetString() ?? "";
+                    if (WorkPackageButton.IsReservedText(text)) continue;
                     InboundQueue.Enqueue(new InboundMessage
                     {
                         MessageId = messageId,
                         UserId = userId,
                         Type = InboundMessageType.Text,
+                        IsDirect = source.TryGetProperty("type",out var sourceType) && sourceType.GetString()=="user",
                         Text = text,
                         ReplyToken = replyToken,
                         Timestamp = timestamp
                     });
-                    _logger.LogInformation("Inbound text from {User}: {Text}", userId, Truncate(text, 50));
+                    _logger.LogInformation("Inbound text from {User}, messageId={Id}", userId, messageId);
                     break;
 
+                case "image":
+                    if(source.GetProperty("type").GetString()=="user" && userId.Length>0 &&
+                       message.TryGetProperty("contentProvider",out var provider) && provider.GetProperty("type").GetString()=="line")
+                        InboundQueue.Enqueue(new InboundMessage {UserId=userId,MessageId=messageId,IsDirect=true,
+                            Type=InboundMessageType.Image,Timestamp=timestamp,ReplyToken=replyToken});
+                    break;
                 case "audio":
                     // 下載音訊檔案到暫存
                     var audioPath = await DownloadAudioAsync(messageId, ct);
@@ -256,9 +341,6 @@ public class WebhookReceiver : IDisposable
         }
     }
 
-    private static string Truncate(string text, int maxLength)
-        => text.Length <= maxLength ? text : text[..maxLength] + "...";
-
     public void Dispose()
     {
         _listener.Close();
@@ -269,9 +351,13 @@ public class WebhookReceiver : IDisposable
 /// <summary>入站訊息</summary>
 public class InboundMessage
 {
+    internal WorkPackageButton? WorkPackage { get; init; }
+    public bool IsDirect { get; set; }
     public string MessageId { get; set; } = "";
     public string UserId { get; set; } = "";
     public InboundMessageType Type { get; set; }
+    public string? ProposalToken { get; set; }
+    public bool IsMediaApprovalPostback { get; set; }
     public string? Text { get; set; }
     public string? AudioFilePath { get; set; }
     public string? ReplyToken { get; set; }
@@ -282,5 +368,17 @@ public enum InboundMessageType
 {
     Text,
     Audio,
-    Other
+    Image,
+    PhotoConsent,
+    Other,
+    MediaProposal,
+    WorkPackage
+}
+
+internal sealed record WorkPackageButton(string Token, string Decision)
+{
+    public string Command => $"/工作包 {Token} {Decision}";
+    public static bool IsUser(string id) => Regex.IsMatch(id, @"\AU[0-9a-fA-F]{32}\z");
+    public static bool IsReservedText(string text) =>
+        Regex.IsMatch(text, @"\A[\s\p{Cf}\p{Cc}]*(?:[/／]\s*工作包|work:(?:confirm|cancel):)");
 }

@@ -35,6 +35,7 @@ public sealed class LineGeneratedPackageDelivery : IGeneratedPackageDelivery
     public async Task<GeneratedPackageDeliveryResult> DeliverAsync(GovernedGenerationRun run, CancellationToken cancellationToken)
     {
         var uploadToGoogleDrive = _delivery.CanUploadToGoogleDrive(run.UserId, "shared_delegated");
+        var isGame = run.Preset == GovernedGenerationLauncher.GamePreset;
         var result = await _delivery.DeliverExistingFileAsync(new LineExistingArtifactDeliveryRequest
         {
             UserId = run.UserId,
@@ -44,9 +45,9 @@ public sealed class LineGeneratedPackageDelivery : IGeneratedPackageDelivery
             IdentityMode = "shared_delegated",
             ShareMode = string.Empty,
             SendLineNotification = true,
-            NotificationTitle = "系統雛形已生成",
+            NotificationTitle = isGame ? "井字遊戲已生成" : "系統雛形已生成",
             Source = "governed_generation",
-            RelatedTaskType = "system_scaffold",
+            RelatedTaskType = isGame ? "code_gen" : "system_scaffold",
             RelatedDraftId = run.DraftId,
             RelatedTaskId = run.TaskId
         }, cancellationToken);
@@ -63,7 +64,7 @@ public sealed class LineGeneratedPackageDelivery : IGeneratedPackageDelivery
 /// <summary>
 /// 受治理生成的交付與 watchdog（hosted service；ingest 收下產物時會立即喚醒，否則依間隔輪詢）。
 ///
-/// - ingested：交付產物 → 任務 Completed → 撤銷代理的憑證與 session、停用主體 → 停止容器。
+/// - ingested：語意檢核（拒絕即結案）→ 交付產物 → 任務 Completed → 撤銷代理的憑證與 session、停用主體 → 停止容器。
 ///   交付途中丟出例外（例如逾時）只算一次嘗試，留到下一輪；用完 <see cref="GovernedGenerationOptions.MaxDeliveryAttempts"/> 次才標為失敗。
 /// - running／launching：超過期限，或代理已結束（有過 session、現在沒有有效的 session）卻沒有產物時，
 ///   停用代理、停止容器、任務標為 Failed，並以 LINE 通知使用者。
@@ -85,7 +86,9 @@ public sealed class GenerationDeliveryService : BackgroundService
     private readonly GenerationDeliverySignal _signal;
     private readonly ILogger<GenerationDeliveryService> _logger;
     private readonly TimeProvider _time;
+    private readonly ISemanticReleaseGate? _releaseGate;
     private readonly SemaphoreSlim _processing = new(1, 1);
+    private readonly SemaphoreSlim _commit = new(1, 1);
 
     public GenerationDeliveryService(
         GovernedGenerationOptions options,
@@ -98,7 +101,8 @@ public sealed class GenerationDeliveryService : BackgroundService
         GenerationDeliverySignal signal,
         ILogger<GenerationDeliveryService> logger,
         TimeProvider? timeProvider = null,
-        HighLevelCoordinatorOptions? coordinatorOptions = null)
+        HighLevelCoordinatorOptions? coordinatorOptions = null,
+        ISemanticReleaseGate? releaseGate = null)
     {
         _options = options;
         _runs = runs;
@@ -110,6 +114,7 @@ public sealed class GenerationDeliveryService : BackgroundService
         _signal = signal;
         _logger = logger;
         _time = timeProvider ?? TimeProvider.System;
+        _releaseGate = releaseGate;
         // 未提供時視為 Governed（照常輪詢）；設定值無效時 UsesGovernedPath 也是 true（fail-closed）。
         _pollWhenIdle = coordinatorOptions?.Generation.UsesGovernedPath ?? true;
     }
@@ -190,8 +195,66 @@ public sealed class GenerationDeliveryService : BackgroundService
         var current = _runs.Get(run.TaskId);
         if (current == null || current.Status != GovernedGenerationRunStatus.Ingested)
             return;
-        run = current;
+        var decision = await CheckReleaseAsync(current, cancellationToken);
 
+        // 語意檢核可能耗時，等待期間允許管理員停止。僅將最後狀態核對及交付與停止互斥。
+        await _commit.WaitAsync(cancellationToken);
+        try
+        {
+            var latest = _runs.Get(current.TaskId);
+            if (latest?.Status != GovernedGenerationRunStatus.Ingested)
+                return;
+            var task = _db.Get<BrokerTask>(latest.TaskId);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (task == null || TaskStates.IsTerminal(task.State))
+            {
+                await FailAsync(latest, "task_not_active", "任務已結束，未交付生成檔案。", cancellationToken);
+                return;
+            }
+
+            if (!decision.Allowed ||
+                !string.Equals(decision.Sha256, current.ZipSha256, StringComparison.OrdinalIgnoreCase) ||
+                latest.ZipSha256 != current.ZipSha256 || latest.RequestId != current.RequestId ||
+                latest.DeliveredFilePath != current.DeliveredFilePath || latest.DeliveredFileName != current.DeliveredFileName ||
+                latest.ReleaseRequirement != current.ReleaseRequirement || latest.UserId != current.UserId ||
+                latest.Channel != current.Channel || latest.Preset != current.Preset)
+            {
+                var explanation = decision.Code == "contract_required"
+                    ? "需求尚無可比對的驗收規則，未交付。請逐頁列出頁型、名稱及欄位，例如「表單 Orders：total(數字)」。"
+                    : "生成結果未通過發布前語意檢核，這次任務已結束，未交付檔案。";
+                await FailAsync(latest, "semantic_release_rejected", explanation, cancellationToken);
+                return;
+            }
+
+            await DeliverApprovedAsync(latest, cancellationToken);
+        }
+        finally
+        {
+            _commit.Release();
+        }
+    }
+
+    private async Task<ReleaseDecision> CheckReleaseAsync(GovernedGenerationRun run, CancellationToken cancellationToken)
+    {
+        if (_releaseGate == null || string.IsNullOrWhiteSpace(run.ReleaseRequirement) || string.IsNullOrWhiteSpace(run.ZipSha256))
+            return new ReleaseDecision(false, "missing_release_context", string.Empty);
+
+        var candidate = new ReleaseCandidate(run.TaskId,
+            run.Preset == GovernedGenerationLauncher.GamePreset ? "code_gen" : "system_scaffold",
+            run.ReleaseRequirement, run.DeliveredFileName, FilePath: run.DeliveredFilePath, ExpectedSha256: run.ZipSha256);
+        try
+        {
+            return await _releaseGate.CheckAsync(candidate, cancellationToken);
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogWarning("Release check failed for task {TaskId}: {ErrorType}", run.TaskId, ex.GetType().Name);
+            return new ReleaseDecision(false, "release_check_failed", string.Empty);
+        }
+    }
+
+    private async Task DeliverApprovedAsync(GovernedGenerationRun run, CancellationToken cancellationToken)
+    {
         GeneratedPackageDeliveryResult delivery;
         try
         {
@@ -250,7 +313,10 @@ public sealed class GenerationDeliveryService : BackgroundService
             return;
         }
 
-        if (run.Status == GovernedGenerationRunStatus.Running && AgentHasEnded(run))
+        if (run.Status == GovernedGenerationRunStatus.Running &&
+            (AgentHasEnded(run) ||
+             (_time.GetUtcNow() - run.CreatedAt >= TimeSpan.FromMinutes(1) &&
+              await _containerManager.IsExitedAsync(run.ContainerId, cancellationToken))))
         {
             await FailAsync(run, "agent_ended_without_package",
                 "系統雛形生成沒有產出結果，這次任務已結束。你可以調整需求後重新送出。", cancellationToken);
@@ -273,12 +339,12 @@ public sealed class GenerationDeliveryService : BackgroundService
     /// <summary>
     /// 管理員停止受治理生成的代理（<c>/agents/stop</c>）：仍在進行的執行標為失敗（stopped_by_admin）並通知使用者；
     /// 不論執行是否已結束，都停用代理的主體、撤銷憑證與 session，並停止它的容器。沒有這個任務的執行紀錄時回傳 false。
-    /// 與交付和 watchdog 的一輪依序執行（同一把鎖）：交付進行中時等它結束，已交付的執行只停用代理與停止容器，
+    /// 檢核期間可停止，實際交付進行中時等它結束，已交付的執行只停用代理與停止容器，
     /// 不會出現任務已失敗、產物卻仍送出，或使用者同時收到「已停止」與「已生成」的情形。
     /// </summary>
     public async Task<bool> StopByAdminAsync(string taskId, CancellationToken cancellationToken = default)
     {
-        await _processing.WaitAsync(cancellationToken);
+        await _commit.WaitAsync(cancellationToken);
         try
         {
             var run = _runs.Get(taskId);
@@ -298,7 +364,7 @@ public sealed class GenerationDeliveryService : BackgroundService
         }
         finally
         {
-            _processing.Release();
+            _commit.Release();
         }
     }
 

@@ -1,0 +1,68 @@
+{
+  "tool_id": "media.propose",
+  "display_name": "圖片與影片提案訪談",
+  "summary": "Ask one concrete follow-up or return a draft for user confirmation. Resend the original brief and all user overrides on each call.",
+  "kind": "query",
+  "status": "beta",
+  "version": "2026-12-15",
+  "tags": ["media", "proposal", "image", "video"],
+  "capability_template": {
+    "action_type": "read",
+    "resource_type": "media_proposal",
+    "risk_level": "low",
+    "approval_policy": "auto",
+    "ttl_seconds": 1800,
+    "audit_level": "full",
+    "quota": { "max_calls": 120, "per_window_seconds": 3600 }
+  },
+  "capability_bindings": [
+    {
+      "capability_id": "media.propose",
+      "route": "media_propose",
+      "purpose": "Collect observable subject, scene and, for video, action. No generation or evaluation."
+    }
+  ],
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "kind": { "type": "string", "enum": ["image", "video"] },
+      "brief": { "type": "string", "minLength": 1, "maxLength": 2000, "pattern": "\\S" },
+      "seconds": { "type": "integer", "minimum": 1, "maximum": 10, "description": "Required for video." },
+      "subject": { "type": "string", "maxLength": 100, "pattern": "^[^\\r\\n\\v\\f\\u0085\\u2028\\u2029]*$" },
+      "scene": { "type": "string", "maxLength": 100, "pattern": "^[^\\r\\n\\v\\f\\u0085\\u2028\\u2029]*$" },
+      "action": { "type": "string", "maxLength": 100, "pattern": "^[^\\r\\n\\v\\f\\u0085\\u2028\\u2029]*$", "description": "Only used for video." }
+    },
+    "required": ["kind", "brief"],
+    "if": { "properties": { "kind": { "const": "video" } } },
+    "then": { "required": ["seconds"] },
+    "additionalProperties": false
+  },
+  "output_schema": {
+    "type": "object",
+    "oneOf": [
+      {
+        "properties": {
+          "state": { "const": "clarify" },
+          "field": { "enum": ["subject", "scene", "action"] },
+          "question": { "type": "string", "minLength": 1, "maxLength": 200 }
+        },
+        "required": ["state", "field", "question"],
+        "additionalProperties": false
+      },
+      {
+        "properties": {
+          "state": { "const": "ready" },
+          "subject": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[^\\r\\n\\v\\f\\u0085\\u2028\\u2029]+$" },
+          "scene": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[^\\r\\n\\v\\f\\u0085\\u2028\\u2029]+$" },
+          "action": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[^\\r\\n\\v\\f\\u0085\\u2028\\u2029]+$" }
+        },
+        "required": ["state", "subject", "scene"],
+        "additionalProperties": false
+      }
+    ]
+  },
+  "execution_rules": { "runtime_required": "media-proposal-worker", "mediation_required": true },
+  "response_contract": {
+    "result_wording": "clarify asks for one user answer. ready is an editable draft, not authorization, generation or acceptance. Only video drafts include action."
+  }
+}

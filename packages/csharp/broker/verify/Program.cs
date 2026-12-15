@@ -410,7 +410,12 @@ try
         NullLogger<HighLevelRelationQueryService>.Instance);
     var relationAnswer = await relationQueryService.TryAnswerAsync("line", "tester", "北京市附近的行政區");
     AssertTrue(relationAnswer.Handled, "relation query service handles administrative relation queries");
-    AssertTrue(!string.IsNullOrWhiteSpace(relationAnswer.Reply), "relation query service returns a non-empty evidence-based answer");
+    AssertTrue(relationAnswer.Reply == "答案：北京市的相鄰行政區候選是未提供、未提供、未提供。\n依據：未取得可核對的候選名稱。\n來源：未提供",
+        "administrative divisions alone do not establish adjacency");
+    var districtAnswer = await relationQueryService.TryAnswerAsync("line", "tester", "北京市的行政區");
+    AssertTrue(districtAnswer.Reply == "答案：北京市的行政區候選是朝陽區、東城區、海淀區。\n依據：僅列出來源提及的候選名稱。\n" +
+        "來源：https://zh.wikipedia.org/wiki/%E5%8C%97%E4%BA%AC%E5%B8%82%E8%A1%8C%E6%94%BF%E5%8D%80%E5%8A%83",
+        "relation query uses three ordinal candidates and their original source URL");
     var mediatedRail = await mediator.SearchRailAsync("line", "tester", "台北 台中 今天 18:00");
     AssertTrue(mediatedRail.Success, "query tool mediator executes explicit rail query through broker-owned transport tool");
     AssertTrue(mediatedRail.Reply.Contains("18:30", StringComparison.OrdinalIgnoreCase), "rail query mediator reply includes candidate time information");
@@ -1209,7 +1214,7 @@ try
             executeProcessRunner,
             deploymentHealthChecks,
             sharedContextService,
-            toolSpecDb);
+            toolSpecDb, new FixtureReleaseGate());
         var actualExecution = await actualExecutionService.ExecuteAsync(
             "deploy.azure-vm-iis",
             new AzureIisDeploymentBuildInput
@@ -1728,7 +1733,7 @@ try
             coordinatorWorkspaceService,
             coordinatorGoogleDriveService,
             coordinatorDownloadService,
-            NullLogger<LineArtifactDeliveryService>.Instance);
+            NullLogger<LineArtifactDeliveryService>.Instance, new FixtureReleaseGate());
         var coordinatorScaffoldSpecStore = new HighLevelSystemScaffoldSpecStore(coordinatorDb);
         var coordinatorScaffoldIterationStore = new HighLevelSystemScaffoldIterationStore(coordinatorDb);
         var coordinatorScaffoldProgressStore = new HighLevelSystemScaffoldProgressStore(coordinatorDb);
@@ -1929,7 +1934,14 @@ try
         var promotedUser = coordinator.ReviewLineUserRegistration("line-user-a", "promote", "verify production access");
         AssertTrue(promotedUser?.AccessTier == HighLevelAccessTier.Member, "registration review promotes user to member tier");
 
-        var buildDraft = await coordinator.ProcessLineMessageAsync("line-user-a", "/build website prototype");
+        async Task<HighLevelProcessResult> ConfirmPackageAsync(HighLevelCoordinator service, string user, string input)
+        {
+            var pending = await service.ProcessLineMessageAsync(user, input);
+            AssertTrue(pending.WorkPackageToken?.Length == 32 && pending.CreatedTask == null && pending.Draft == null,
+                "request has an isolated preview before execution");
+            return await service.ProcessLineMessageAsync(user, $"/工作包 {pending.WorkPackageToken} confirm");
+        }
+        var buildDraft = await ConfirmPackageAsync(coordinator, "line-user-a", "/build website prototype");
         AssertTrue(buildDraft.Draft != null, "production command still creates draft after profile customization");
         AssertTrue(buildDraft.Draft!.ManagedPaths.UserRoot.Contains("bricks001", StringComparison.OrdinalIgnoreCase), "managed paths use preferred alphanumeric user id");
 
@@ -1971,7 +1983,7 @@ try
         }
 
         await PromoteLineUserForProductionAsync("line-inline-project-user");
-        var inlineProjectDraft = await coordinator.ProcessLineMessageAsync("line-inline-project-user", "/建立 單頁基礎計算機網頁 #proj1");
+        var inlineProjectDraft = await ConfirmPackageAsync(coordinator, "line-inline-project-user", "/建立 單頁基礎計算機網頁 #proj1");
         AssertTrue(inlineProjectDraft.Draft != null && inlineProjectDraft.Draft.TaskType == "code_gen", "inline project-name website command still resolves to code_gen draft");
         AssertTrue(inlineProjectDraft.Draft!.ProjectName == "proj1", "inline project-name token is captured into the draft");
         AssertTrue(inlineProjectDraft.FollowUpMessages != null && inlineProjectDraft.FollowUpMessages.Contains("y"), "inline project-name draft exposes short confirm follow-up");
@@ -1991,13 +2003,13 @@ try
         AssertTrue(codeArtifacts.Any(item => item.RelatedTaskType == "code_gen"), "code_gen confirm records artifact metadata");
 
         await PromoteLineUserForProductionAsync("line-doc-user");
-        var docDraft = await coordinator.ProcessLineMessageAsync("line-doc-user", "/請整理成 markdown 文件，摘要目前進度");
+        var docDraft = await ConfirmPackageAsync(coordinator, "line-doc-user", "/請整理成 markdown 文件，摘要目前進度");
         var resolvedDocDraft = docDraft.Draft ?? throw new Exception("doc_gen draft unexpectedly null");
         AssertTrue(resolvedDocDraft.TaskType == "doc_gen", "document production command creates doc_gen draft");
         AssertTrue(!resolvedDocDraft.RequiresProjectName, "doc_gen draft does not require project name");
         AssertTrue(docDraft.FollowUpMessages != null && docDraft.FollowUpMessages.Contains("y"), "doc_gen draft exposes short confirm as a follow-up message");
         await PromoteLineUserForProductionAsync("line-doc-user-create");
-        var createDocDraft = await coordinator.ProcessLineMessageAsync("line-doc-user-create", "/create 產生一份 markdown 文件，摘要目前進度");
+        var createDocDraft = await ConfirmPackageAsync(coordinator, "line-doc-user-create", "/create 產生一份 markdown 文件，摘要目前進度");
         AssertTrue(createDocDraft.Draft != null && createDocDraft.Draft.TaskType == "doc_gen", "create production alias still resolves to doc_gen draft");
         var docConfirmed = await coordinator.ProcessLineMessageAsync("line-doc-user", "confirm");
         AssertTrue(docConfirmed.CreatedTask != null && docConfirmed.CreatedTask.TaskType == "doc_gen", "confirm creates broker task for doc_gen draft");
@@ -2018,7 +2030,7 @@ try
         AssertTrue(recordedArtifact != null && recordedArtifact.FileName.EndsWith(".md", StringComparison.OrdinalIgnoreCase), "artifact detail can be read by document id");
 
         await PromoteLineUserForProductionAsync("line-scaffold-user");
-        var scaffoldDraft = await coordinator.ProcessLineMessageAsync("line-scaffold-user", "/建立 完整系統雛形 #scaffoldproj");
+        var scaffoldDraft = await ConfirmPackageAsync(coordinator, "line-scaffold-user", "/建立 完整系統雛形 #scaffoldproj");
         AssertTrue(scaffoldDraft.Draft != null && scaffoldDraft.Draft.TaskType == "system_scaffold", "system scaffold command creates system_scaffold draft");
         AssertTrue(scaffoldDraft.Draft!.ProjectName == "scaffoldproj", "system scaffold draft captures inline project name");
         AssertTrue(scaffoldDraft.Reply.Contains("scaffold_family:", StringComparison.Ordinal), "system scaffold draft reply includes structured scaffold summary");
@@ -2139,7 +2151,7 @@ try
                 governedGenerationLauncher: governedLauncher);
 
             await PromoteLineUserForProductionAsync("line-governed-user");
-            var governedDraft = await governedCoordinator.ProcessLineMessageAsync("line-governed-user", "/建立 完整系統雛形 #governedproj");
+            var governedDraft = await ConfirmPackageAsync(governedCoordinator, "line-governed-user", "/建立 完整系統雛形 #governedproj");
             AssertTrue(governedDraft.Draft?.TaskType == "system_scaffold", "governed mode still creates a system_scaffold draft");
 
             governedReadiness.Ready = false;
@@ -2172,7 +2184,7 @@ try
         }
 
         await PromoteLineUserForProductionAsync("line-site-rebuild-user");
-        var siteRebuildDraft = await coordinator.ProcessLineMessageAsync("line-site-rebuild-user", "/重製網站 https://example.edu/ 深度3 #sitecopy");
+        var siteRebuildDraft = await ConfirmPackageAsync(coordinator, "line-site-rebuild-user", "/重製網站 https://example.edu/ 深度3 #sitecopy");
         AssertTrue(siteRebuildDraft.Draft != null && siteRebuildDraft.Draft.TaskType == "site_rebuild", "site rebuild command with URL creates site_rebuild draft");
         AssertTrue(siteRebuildDraft.Draft!.ProjectName == "sitecopy", "site rebuild draft captures inline project name");
         AssertTrue(siteRebuildDraft.FollowUpMessages != null && siteRebuildDraft.FollowUpMessages.Contains("y"), "site rebuild draft exposes confirm follow-up");
@@ -2208,17 +2220,20 @@ try
         AssertTrue(!realUserSummary.IsTestAccount, "real line-style user is not marked as test account");
         AssertTrue(realUserSummary.AccountType == "line_user", "real line-style user exposes line_user account type");
 
-        var firstConversation = await coordinator.ProcessLineMessageAsync("line-user-c", "你好");
-        AssertTrue(firstConversation.Reply.Contains("目前擁有的權限：", StringComparison.Ordinal), "first interaction guide shows current permission summary");
+        var firstConversation = await ConfirmPackageAsync(coordinator, "line-user-c", "你好");
+        AssertTrue(firstConversation.Reply.StartsWith("答案：", StringComparison.Ordinal) &&
+            firstConversation.Reply.Split('\n').Length == 3, "first interaction has the same three slots as subsequent answers");
 
-        var querySuggestion = await coordinator.ProcessLineMessageAsync("line-user-d", "?中央氣象署官網");
+        var querySuggestion = await ConfirmPackageAsync(coordinator, "line-user-d", "?中央氣象署官網");
         AssertTrue(querySuggestion.FollowUpMessages != null && querySuggestion.FollowUpMessages.Any(item => item.Contains("?search", StringComparison.Ordinal)), "generic high-level query prompts controlled search as a follow-up command");
 
-        var railSuggestion = await coordinator.ProcessLineMessageAsync("line-user-e", "台北到台中最晚高鐵班次");
+        var railSuggestion = await ConfirmPackageAsync(coordinator, "line-user-e", "台北到台中最晚高鐵班次");
         AssertTrue(railSuggestion.FollowUpMessages != null && railSuggestion.FollowUpMessages.Any(item => item.Contains("?hsr", StringComparison.Ordinal)), "lookup-style transport conversation prompts controlled hsr search as a follow-up command");
 
-        var explicitSearchReply = await coordinator.ProcessLineMessageAsync("line-user-f", "?search 中央氣象署官網");
-        AssertTrue(explicitSearchReply.Reply.Contains("verify-reply", StringComparison.OrdinalIgnoreCase), "explicit search uses high-level model to synthesize broker search results");
+        var explicitSearchReply = await ConfirmPackageAsync(coordinator, "line-user-f", "?search 中央氣象署官網");
+        AssertTrue(!explicitSearchReply.Reply.Contains("verify-reply", StringComparison.OrdinalIgnoreCase) &&
+            explicitSearchReply.Reply.StartsWith("答案：目前無法確認。", StringComparison.Ordinal) &&
+            explicitSearchReply.Reply.Split('\n').Length == 3, "an unstructured model response cannot become a search answer");
     }
 
     var readmePath = Path.Combine(sandboxRoot, "README.txt");
@@ -3093,7 +3108,7 @@ file sealed class FakeExecutionDispatcher : IExecutionDispatcher
                     missingFields = Array.Empty<string>(),
                     records = new[]
                     {
-                        new { title = "自強 181", snippet = "18:30 發車 / 20:12 抵達" }
+                        new { train_type = "自強", train_no = "181", departure_time = "18:30", arrival_time = "20:12" }
                     },
                     evidence = new[]
                     {
@@ -3116,7 +3131,7 @@ file sealed class FakeExecutionDispatcher : IExecutionDispatcher
                     missingFields = Array.Empty<string>(),
                     records = new[]
                     {
-                        new { title = "車次 0615", snippet = "06:15 發車 / 07:02 抵達" }
+                        new { train_no = "0615", departure_time = "06:15", arrival_time = "07:02" }
                     },
                     evidence = new[]
                     {
@@ -3138,7 +3153,7 @@ file sealed class FakeExecutionDispatcher : IExecutionDispatcher
                     missingFields = Array.Empty<string>(),
                     records = new[]
                     {
-                        new { title = "公車 307", snippet = "捷運忠孝復興站 / 約 4 分鐘" }
+                        new { route_name = "307", stop_name = "捷運忠孝復興站", estimate_minutes = 4, direction = "去程" }
                     },
                     evidence = new[]
                     {
@@ -3442,6 +3457,13 @@ file sealed class FakeAzureIisDeploymentSecretResolver : IAzureIisDeploymentSecr
             UserName = "vm-user",
             Password = "vm-password"
         };
+}
+
+file sealed class FixtureReleaseGate : ISemanticReleaseGate
+{
+    public Task<ReleaseDecision> CheckAsync(ReleaseCandidate candidate, CancellationToken cancellationToken)
+        => Task.FromResult(new ReleaseDecision(!string.IsNullOrEmpty(candidate.ExpectedSha256),
+            "fixture_transport", candidate.ExpectedSha256 ?? ""));
 }
 
 file sealed class FakeProcessRunner : IProcessRunner

@@ -34,7 +34,7 @@ public sealed class HighLevelLineWorkspaceService
         return managedPaths;
     }
 
-    public HighLevelLineNotification QueueLineNotification(string userId, string title, string body)
+    public HighLevelLineNotification QueueLineNotification(string userId, string title, string body, string? mediaType=null, string? contentUrl=null, string? previewUrl=null,long? confirmedMs=null)
     {
         var notification = new HighLevelLineNotification
         {
@@ -43,6 +43,7 @@ public sealed class HighLevelLineWorkspaceService
             UserId = userId,
             Title = title,
             Body = body,
+            MediaType=mediaType,ContentUrl=contentUrl,PreviewUrl=previewUrl,ConfirmedMs=confirmedMs,
             DeliveryStatus = "pending",
             CreatedAt = DateTimeOffset.UtcNow
         };

@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Bricks4Agent.Requests;
 using BrokerCore;
 using BrokerCore.Data;
 using BrokerCore.Models;
@@ -8,7 +9,7 @@ using BrokerCore.Services;
 
 namespace Broker.Services;
 
-public class HighLevelCoordinator
+public partial class HighLevelCoordinator
 {
     private const string SystemPrincipalId = "system:high-level-coordinator";
     private const string ConversationDocumentPrefix = "convlog:";
@@ -23,14 +24,6 @@ public class HighLevelCoordinator
     private const string SharedReadAcl = "{\"read\":[\"*\"],\"write\":[\"system:high-level-coordinator\"]}";
     private static readonly Regex PreferredUserCodePattern = new("^[A-Za-z0-9]{3,32}$", RegexOptions.CultureInvariant);
     private static readonly Regex LineUserIdPattern = new("^U[a-fA-F0-9]{32}$", RegexOptions.CultureInvariant);
-
-    private static readonly Dictionary<string, (string mode, string synthesisLabel)> TransportModes = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["rail"] = ("rail", "rail_search"),
-        ["hsr"] = ("hsr", "hsr_search"),
-        ["bus"] = ("bus", "bus_search"),
-        ["flight"] = ("flight", "flight_search")
-    };
 
     private readonly BrokerDb _db;
     private readonly IBrokerService _brokerService;
@@ -67,6 +60,7 @@ public class HighLevelCoordinator
     private readonly PortalLineVerificationService? _lineVerification;
     private readonly GovernedGenerationLauncher? _governedGenerationLauncher;
     private readonly string _accessRoot;
+    private readonly LineMediaJobs? _mediaJobs;
 
     // 同一位使用者的 draft 確認依序執行（LINE 與 portal 可能並行送出 y）：一份 draft 只會被確認一次。
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _confirmGates = new(StringComparer.Ordinal);
@@ -100,7 +94,7 @@ public class HighLevelCoordinator
         ProjectInterviewPdfRenderService projectInterviewPdfRenderService,
         ILogger<HighLevelCoordinator> logger,
         PortalLineVerificationService? lineVerification = null,
-        GovernedGenerationLauncher? governedGenerationLauncher = null)
+        GovernedGenerationLauncher? governedGenerationLauncher = null, LineMediaJobs? mediaJobs = null)
     {
         _db = db;
         _brokerService = brokerService;
@@ -136,42 +130,51 @@ public class HighLevelCoordinator
         _logger = logger;
         _lineVerification = lineVerification;
         _governedGenerationLauncher = governedGenerationLauncher;
+        _mediaJobs = mediaJobs;
         _accessRoot = ResolveAccessRoot(_options.AccessRoot);
     }
 
     public async Task<HighLevelProcessResult> ProcessLineMessageAsync(
         string userId,
         string message,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,long? lineEventMs=null,byte[]? photo=null,bool photoPreview=false,
+        bool fromPortal = false)
     {
         const string channel = "line";
-        var envelope = BuildLineEnvelope(message);
-        var trustedParse = _inputTrustPolicy.Apply(envelope, _commandParser.Parse(message));
-        var parsed = trustedParse.Parsed;
-        var workflow = _workflowStateMachine.Evaluate(null, parsed);
-
         if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(message))
         {
-            return FinalizeResult(channel, userId, envelope, trustedParse, workflow, new HighLevelProcessResult
+            return new HighLevelProcessResult
             {
                 Mode = HighLevelRouteMode.Conversation,
                 Reply = "user_id and message are required.",
                 Error = "empty_input"
-            });
+            };
         }
 
-        var trimmed = message.Trim();
-        envelope = BuildLineEnvelope(trimmed);
-        trustedParse = _inputTrustPolicy.Apply(envelope, _commandParser.Parse(trimmed));
-        parsed = trustedParse.Parsed;
-
         var rawLineUserId = userId.Trim();
-        if (TryResolveLinePortalIdentity(rawLineUserId, trimmed, envelope, trustedParse, workflow, out var resolvedUserId, out var gateResult))
+        // Only text goes to the grammar. Neither credentials nor receipt tokens
+        // are needed to decompose a request. Never use the legacy route on failure.
+        var trimmed = message.Trim();
+        var control = trimmed.StartsWith("/工作包", StringComparison.Ordinal) ? trimmed : null;
+        if (control == null)
+        {
+            _workPackages.InvalidateSender(fromPortal, rawLineUserId);
+            try { IsolatedRequestParser.ParseSlot(trimmed); }
+            catch (FormatException) { return PackageError(new(fromPortal, rawLineUserId, rawLineUserId), "invalid_work_package"); }
+        }
+        else trimmed = "/工作包";
+        var envelope = BuildLineEnvelope(trimmed);
+        var trustedParse = _inputTrustPolicy.Apply(envelope, _commandParser.Parse(trimmed));
+        var parsed = trustedParse.Parsed;
+        var workflow = _workflowStateMachine.Evaluate(null, parsed);
+        var resolvedUserId = rawLineUserId;
+        if (!fromPortal && TryResolveLinePortalIdentity(rawLineUserId, trimmed, envelope, trustedParse, workflow, out resolvedUserId, out var gateResult))
         {
             return gateResult;
         }
 
         userId = resolvedUserId;
+        var owner = new PackageOwner(fromPortal, rawLineUserId, userId);
         var existingProfile = LoadUserProfile(channel, userId);
         var profile = existingProfile ?? new HighLevelUserProfile
         {
@@ -191,12 +194,51 @@ public class HighLevelCoordinator
 
         if (TryHandleRegistrationGate(channel, userId, trimmed, existingProfile == null, profile, draft, trustedParse, workflow, out var registrationResult))
         {
+            _workPackages.InvalidateSender(owner.Portal, owner.Sender);
             return registrationResult;
         }
+
+        if (control != null)
+            return await RespondToPackageAsync(owner, control, profile, draft, lineEventMs, cancellationToken);
 
         if (TryHandleProfileCommand(channel, userId, trimmed, profile, draft, parsed, trustedParse, workflow, out var profileResult))
         {
             return profileResult;
+        }
+
+        if (trimmed.StartsWith("/媒體提案 ", StringComparison.Ordinal))
+        {
+            if (fromPortal) return PackageError(owner, "media_unavailable");
+            var fields = trimmed.Split(' ', 4, StringSplitOptions.RemoveEmptyEntries);
+            if (fields.Length == 4 && fields[2] is "subject" or "scene" or "action" &&
+                Guid.TryParseExact(fields[1], "N", out _))
+                return OfferPackage(owner, profile, () => RequestWorkPackage.Slot(fields[2], fields[3], revision: fields[1]));
+            if (fields.Length != 3 || fields[2] is not ("confirm" or "cancel") || _mediaJobs == null)
+                return PackageError(owner, "invalid_work_package");
+            return FinalizeResult(channel,userId,envelope,trustedParse,workflow,new HighLevelProcessResult {
+                Mode=HighLevelRouteMode.Production,Reply=await _mediaJobs.RespondAsync(userId,rawLineUserId,trimmed,lineEventMs),
+                DecisionReason="LINE media proposal"
+            });
+        }
+        if(!fromPortal && trimmed.StartsWith("/確認媒體 ",StringComparison.Ordinal) && _mediaJobs!=null)
+            return FinalizeResult(channel,userId,envelope,trustedParse,workflow,new HighLevelProcessResult {
+                Mode=HighLevelRouteMode.Production,Reply=_mediaJobs.ConfirmScene(userId,rawLineUserId,trimmed.Split(' ',2)[1].Trim()),
+                DecisionReason="LINE media approval"
+            });
+        if (LineMediaCommand.Parse(trimmed) is { } media)
+        {
+            if (fromPortal) return PackageError(owner, "media_unavailable");
+            if (media.Kind == "photo" && trimmed != "/照片VR")
+                return PackageError(owner, "invalid_work_package");
+            if (media.Kind != "photo" && media.Error == null)
+                return OfferPackage(owner, profile, () => RequestWorkPackage.Slot(media.Kind, media.Prompt,
+                    media.Kind == "video" ? media.Seconds : 0));
+            var reply = _mediaJobs?.Allowed(userId,rawLineUserId)!=true ? ProductionPermissionDeniedReply :
+                media.Error ?? (!LineUserIdPattern.IsMatch(rawLineUserId) ? "請從已綁定的 LINE 私訊下指令。" :
+                await _mediaJobs.StartAsync(userId, rawLineUserId, media,photo,photoPreview));
+            return FinalizeResult(channel,userId,envelope,trustedParse,workflow,new HighLevelProcessResult {
+                Mode=HighLevelRouteMode.Production,Reply=reply,DecisionReason="explicit LINE media command"
+            });
         }
 
         if (workflow.Action == HighLevelWorkflowAction.ShowHelp)
@@ -428,12 +470,35 @@ public class HighLevelCoordinator
             }
         }
 
-        var decision = Classify(parsed);
+        if (parsed.Kind is HighLevelInputKind.Confirm or HighLevelInputKind.Cancel or HighLevelInputKind.ProjectName)
+            return PackageError(owner, "no_pending_draft");
+
+        return OfferPackage(owner, profile, () => parsed.Kind switch
+        {
+            HighLevelInputKind.Query => RequestWorkPackage.Slot(
+                string.IsNullOrEmpty(parsed.QueryCommand) ? "query" : parsed.QueryCommand, parsed.QueryArgument),
+            HighLevelInputKind.Production when IsDraftRequest(parsed.Normalized) =>
+                RequestWorkPackage.Slot(InferTaskType(parsed.Normalized), trimmed),
+            HighLevelInputKind.Production => throw new FormatException(),
+            HighLevelInputKind.Conversation => RequestWorkPackage.Parse(trimmed, value => InferTaskType(value.ToLowerInvariant())),
+            _ => throw new FormatException()
+        });
+    }
+
+    private async Task<HighLevelProcessResult> ExecuteApprovedStepAsync(
+        string userId, HighLevelUserProfile profile, HighLevelParsedInput parsed, HighLevelRouteDecision decision,
+        CancellationToken cancellationToken)
+    {
+        const string channel = "line";
+        var trimmed = parsed.Trimmed;
+        var envelope = BuildLineEnvelope(trimmed);
+        var trustedParse = _inputTrustPolicy.Apply(envelope, parsed);
+        var workflow = _workflowStateMachine.Evaluate(null, parsed);
         profile.LastDecision = decision.Mode.ToString();
         profile.LastUpdatedAt = DateTime.UtcNow;
         IncrementDecisionCount(profile, decision.Mode);
 
-        if (TryHandlePermissionGate(channel, userId, trimmed, profile, draft, parsed, trustedParse, workflow, decision, out var permissionResult))
+        if (TryHandlePermissionGate(channel, userId, trimmed, profile, null, parsed, trustedParse, workflow, decision, out var permissionResult))
         {
             return permissionResult;
         }
@@ -466,38 +531,37 @@ public class HighLevelCoordinator
             });
         }
 
+        // Do not write back a stale permissions snapshot after a slow query.
+        // The next step must see any demotion made while awaiting an answer.
+        profile.LastInteractionAt = DateTimeOffset.UtcNow;
+        SaveUserProfile(channel, userId, profile);
         if (decision.Mode == HighLevelRouteMode.Query &&
             string.Equals(parsed.QueryCommand, "search", StringComparison.OrdinalIgnoreCase))
         {
-            var searchResult = await _queryToolMediator.SearchWebAsync(channel, userId, parsed.QueryArgument, cancellationToken);
-            var searchReplyBody = searchResult.Reply;
+            var searchResult = await _queryToolMediator.SearchWebAsync(channel, userId, parsed.QueryArgument, cancellationToken, includeWikipedia: true);
+            var searchReplyBody = FixedReply.Unavailable(searchResult.Error switch
+            {
+                "search_query_missing" => "請提供搜尋關鍵字",
+                "search_no_evidence" => "查無可引用資料",
+                _ => "搜尋服務未完成查詢"
+            });
             if (searchResult.Success && searchResult.Results.Count > 0)
             {
                 _logger.LogInformation(
                     "Query synthesis: mode=web_search query={Query} resultCount={Count}",
                     parsed.QueryArgument, searchResult.Results.Count);
 
-                var synthesized = await _lineChatGateway.SummarizeQueryResultsAsync(
-                    userId,
-                    "web_search",
+                searchReplyBody = await _lineChatGateway.AnswerWebSearchAsync(
+                    channel, userId,
                     parsed.QueryArgument,
                     searchResult.Results,
                     cancellationToken);
-                if (!string.IsNullOrWhiteSpace(synthesized))
-                {
-                    _logger.LogInformation(
-                        "Query synthesis completed: mode=web_search synthesizedLength={Length}",
-                        synthesized.Length);
-                    searchReplyBody = synthesized;
-                }
             }
 
-            var searchReply = PrepareReplySafe(profile, trimmed, searchReplyBody);
-            SaveUserProfile(channel, userId, profile);
             return FinalizeResult(channel, userId, envelope, trustedParse, workflow, new HighLevelProcessResult
             {
                 Mode = HighLevelRouteMode.Query,
-                Reply = searchReply,
+                Reply = searchReplyBody,
                 Error = searchResult.Error,
                 DecisionReason = searchResult.Success
                     ? "explicit query subcommand mediated by broker tool"
@@ -506,11 +570,11 @@ public class HighLevelCoordinator
         }
 
         if (decision.Mode == HighLevelRouteMode.Query &&
-            TransportModes.TryGetValue(parsed.QueryCommand ?? "", out var transportMode))
+            parsed.QueryCommand?.ToLowerInvariant() is "rail" or "hsr" or "bus" or "flight")
         {
             return await HandleTransportQueryAsync(
-                channel, userId, parsed, profile, trimmed, envelope, trustedParse, workflow,
-                transportMode, cancellationToken);
+                channel, userId, parsed, profile, envelope, trustedParse, workflow,
+                parsed.QueryCommand.ToLowerInvariant(), cancellationToken);
         }
 
         if (decision.Mode == HighLevelRouteMode.Query &&
@@ -520,12 +584,10 @@ public class HighLevelCoordinator
             var relationResult = await _relationQueryService.TryAnswerAsync(channel, userId, parsed.Body, cancellationToken);
             if (relationResult.Handled)
             {
-                var relationReply = PrepareReplySafe(profile, trimmed, relationResult.Reply);
-                SaveUserProfile(channel, userId, profile);
                 return FinalizeResult(channel, userId, envelope, trustedParse, workflow, new HighLevelProcessResult
                 {
                     Mode = HighLevelRouteMode.Query,
-                    Reply = relationReply,
+                    Reply = relationResult.Reply,
                     DecisionReason = relationResult.DecisionReason
                 });
             }
@@ -549,8 +611,7 @@ public class HighLevelCoordinator
                 return deniedResult;
             }
 
-            var suggestedReply = PrepareReplyWithoutGuide(profile, BuildControlledSearchSuggestionReply(parsed));
-            SaveUserProfile(channel, userId, profile);
+            var suggestedReply = FixedReply.Unavailable(suggestionIsTransport ? "需指定交通查詢" : "需指定受控搜尋");
             return FinalizeResult(channel, userId, envelope, trustedParse, workflow, new HighLevelProcessResult
             {
                 Mode = decision.Mode,
@@ -566,36 +627,15 @@ public class HighLevelCoordinator
             ? parsed.Body
             : trimmed;
         var chat = await _lineChatGateway.ChatAsync(userId, chatInput, cancellationToken);
-        var replyBody = chat.Reply;
-        if (decision.Mode == HighLevelRouteMode.Query && string.IsNullOrWhiteSpace(replyBody))
-            replyBody = "目前沒有取得穩定答案。";
-
-        var followUpMessages = new List<string>();
-        if (decision.Mode == HighLevelRouteMode.Query && string.IsNullOrWhiteSpace(chat.Reply))
-        {
-            replyBody = "目前沒有取得穩定答案。";
-            if (!string.IsNullOrWhiteSpace(parsed.Body))
-            {
-                followUpMessages.Add($"?search {parsed.Body}");
-            }
-            else
-            {
-                followUpMessages.Add("?search 關鍵字");
-            }
-        }
-
-        var chatReply = PrepareReplySafe(profile, trimmed, replyBody);
-        SaveUserProfile(channel, userId, profile);
         return FinalizeResult(channel, userId, envelope, trustedParse, workflow, new HighLevelProcessResult
         {
             Mode = decision.Mode,
-            Reply = chatReply,
-            FollowUpMessages = followUpMessages.Count > 0 ? followUpMessages : null,
+            Reply = string.IsNullOrWhiteSpace(chat.Reply) ? FixedReply.Unavailable("沒有取得回答") : chat.Reply,
             Error = string.IsNullOrWhiteSpace(chat.Reply) && decision.Mode == HighLevelRouteMode.Query
                 ? "query_reply_empty"
                 : chat.Error,
             DecisionReason = string.IsNullOrWhiteSpace(chat.Reply) && decision.Mode == HighLevelRouteMode.Query
-                ? "query route returned empty high-level answer and was downgraded to explicit search guidance"
+                ? "query route returned empty high-level answer"
                 : decision.Reason,
             RagSnippets = chat.RagSnippets,
             HistoryCount = chat.HistoryCount
@@ -1575,6 +1615,36 @@ public class HighLevelCoordinator
     public HighLevelUserProfile? GetLineUserProfile(string userId)
         => LoadUserProfile("line", userId);
 
+    internal bool IsPortalUserIdReserved(string userId)
+    {
+        var paths = BuildManagedPaths("line", userId, null, null);
+        var folder = paths.UserFolderName;
+        if (LineUserIdPattern.IsMatch(folder.ToUpperInvariant()) ||
+            userId.StartsWith("line:", StringComparison.OrdinalIgnoreCase) ||
+            userId.StartsWith("system:", StringComparison.OrdinalIgnoreCase) ||
+            Directory.Exists(paths.UserRoot) || File.Exists(paths.UserRoot))
+            return true;
+
+        // Profiles, including pre-Portal ones, own their original ID. The /id command
+        // also reserves an alias used for the physical workspace and connector grants.
+        const string profilePrefix = "hlm.profile.line.";
+        var entries = _db.Query<SharedContextEntry>(
+            $@"SELECT DISTINCT document_id FROM shared_context_entries
+               WHERE document_id LIKE @prefix AND {SystemContextDocuments.TrustedGlobalCondition()}",
+            new { prefix = profilePrefix + "%" });
+        if (LoadUserCodeReservation("line", folder) != null || entries.Any(entry => string.Equals(
+                ResolveUserFolderName(null, entry.DocumentId[profilePrefix.Length..]),
+                folder, StringComparison.OrdinalIgnoreCase)))
+            return true;
+
+        // Older imported identities can have activity or delegated access without a profile.
+        if (_interactionRecorder.ReadLatest("line", userId, 1).Count > 0 || GetLineDraft(userId) != null)
+            return true;
+        return ResolvePrincipalCandidates(new HighLevelUserProfile { Channel = "line", UserId = userId })
+            .Any(principal => _browserBindingService.ListUserGrants(principal).Count > 0 ||
+                _browserBindingService.ListSiteBindings("user_delegated", principal).Count > 0);
+    }
+
     public HighLevelUserProfile EnsureLineUserProfile(string userId, string? displayName = null)
     {
         if (string.IsNullOrWhiteSpace(userId))
@@ -1816,6 +1886,7 @@ public class HighLevelCoordinator
               ) latest
                 ON latest.document_id = e.document_id AND latest.max_version = e.version
               WHERE {SystemContextDocuments.TrustedGlobalCondition("e")}
+              AND CASE WHEN json_valid(e.content_ref) THEN json_extract(e.content_ref,'$.DeliveryStatus') END = 'pending'
               ORDER BY e.created_at ASC
               LIMIT @lim",
             new { prefix = "hlm.notify.line.%", lim = Math.Max(1, limit) });
@@ -1832,15 +1903,24 @@ public class HighLevelCoordinator
             .ToArray();
     }
 
-    public HighLevelLineNotification? CompleteLineNotification(string notificationId, string deliveryStatus, string? error = null)
+    public HighLevelLineNotification? CompleteLineNotification(string notificationId, string deliveryStatus, string? error = null,long? deliveredMs=null)
     {
         var notification = LoadLatestJson<HighLevelLineNotification>(BuildLineNotificationDocumentId(notificationId));
         if (notification == null)
             return null;
 
+        if(notification.DeliveryStatus=="sent") return notification;
         notification.DeliveryStatus = NormalizeNotificationStatus(deliveryStatus);
         notification.Error = string.IsNullOrWhiteSpace(error) ? null : error.Trim();
         notification.CompletedAt = DateTimeOffset.UtcNow;
+        if(notification.DeliveryStatus=="sent" && (notification.MediaType is "image" or "video") && deliveredMs.HasValue){
+            notification.MediaAcceptedMs=deliveredMs;
+            var summaryId=notificationId+"_summary";
+            if(LoadLatestJson<HighLevelLineNotification>(BuildLineNotificationDocumentId(summaryId))==null){
+                var total=HighLevelLineNotification.FormatDeliveryTime(notification.ConfirmedMs,deliveredMs);
+                EnqueueLineNotification(notification.UserId,notification.Title,notification.Body+"\n總耗時（確認派工到交付）："+total,summaryId);
+            }
+        }
         UpsertDocument(
             BuildLineNotificationDocumentId(notificationId),
             BuildLineNotificationDocumentId(notificationId),
@@ -2112,7 +2192,7 @@ public class HighLevelCoordinator
 
         // Governed 模式：前置條件不滿足就 fail-closed，不建立任務，也不退回程序內生成。
         // 在建立專案資料夾之前檢查，使用者之後可用同一個名稱再試。
-        var governedGeneration = IsGovernedSystemScaffold(draft);
+        var governedGeneration = IsGovernedSystemScaffold(draft) || IsGovernedGame(draft);
         if (governedGeneration &&
             (_governedGenerationLauncher == null || !await _governedGenerationLauncher.IsReadyAsync(cancellationToken)))
         {
@@ -2126,7 +2206,9 @@ public class HighLevelCoordinator
             }, profile);
         }
 
-        EnsureManagedWorkspaceLayout(draft.ManagedPaths);
+        // Preset packages are written to a new task-scoped slot, not to an existing project.
+        if (!IsGovernedGame(draft))
+            EnsureManagedWorkspaceLayout(draft.ManagedPaths);
 
         var memory = ResolvePromotableMemory(channel, userId, profile, draft);
         var promotion = _executionPromotionGate.Evaluate(memory, draft);
@@ -2156,7 +2238,8 @@ public class HighLevelCoordinator
             var capacityError = _governedGenerationLauncher!.CheckCapacity(channel, userId);
             if (capacityError != null)
             {
-                TryRemoveEmptyProjectRoot(draft.ManagedPaths);
+                if (!IsGovernedGame(draft))
+                    TryRemoveEmptyProjectRoot(draft.ManagedPaths);
                 return (new HighLevelProcessResult
                 {
                     Mode = HighLevelRouteMode.Production,
@@ -2373,6 +2456,9 @@ public class HighLevelCoordinator
         => string.Equals(draft.TaskType, "system_scaffold", StringComparison.OrdinalIgnoreCase) &&
            _options.Generation.UsesGovernedPath;
 
+    private bool IsGovernedGame(HighLevelTaskDraft draft)
+        => _options.Generation.UsesGovernedPath && GovernedGenerationLauncher.IsGamePreset(draft);
+
     /// <summary>系統雛形 draft 的預覽：Governed 模式說明實際的產物（前端可操作原型），不列舊 scaffold 的技術棧。</summary>
     private string BuildSystemScaffoldDraftReply(HighLevelTaskDraft draft)
         => _systemScaffoldService.BuildDraftReply(draft, IsGovernedSystemScaffold(draft));
@@ -2396,7 +2482,8 @@ public class HighLevelCoordinator
         var launch = await _governedGenerationLauncher!.LaunchAsync(task, plan, draft, preparation, cancellationToken);
         if (!launch.Success)
         {
-            TryRemoveEmptyProjectRoot(draft.ManagedPaths);
+            if (!IsGovernedGame(draft))
+                TryRemoveEmptyProjectRoot(draft.ManagedPaths);
             var stopped = launch.ErrorCode == GovernedGenerationErrors.Stopped;
             return (new HighLevelProcessResult
             {
@@ -2440,11 +2527,14 @@ public class HighLevelCoordinator
 
     internal static string BuildGovernedGenerationAcceptedReply(HighLevelTaskDraft draft, BrokerTask task)
     {
+        var isGame = GovernedGenerationLauncher.IsGamePreset(draft);
         var lines = new List<string>
         {
             $"已確認任務：{draft.Title}",
-            $"已受理系統雛形生成（任務 {task.TaskId}）。",
-            "受控代理會依確認的需求撰寫頁面定義，經驗證後由生成服務產出多頁前端原型。",
+            isGame ? $"已受理井字遊戲生成（任務 {task.TaskId}）。" : $"已受理系統雛形生成（任務 {task.TaskId}）。",
+            isGame
+                ? "受控代理將透過 Broker 生成遊戲，通過瀏覽器實玩測試後才會打包。"
+                : "受控代理會依確認的需求撰寫頁面定義，經驗證後由生成服務產出多頁前端原型。",
             "完成後會以 LINE 通知送出下載連結，使用者入口的產物清單也看得到。"
         };
         if (!string.IsNullOrWhiteSpace(draft.ProjectFolderName))
@@ -2480,69 +2570,42 @@ public class HighLevelCoordinator
         string channel, string userId,
         HighLevelParsedInput parsed,
         HighLevelUserProfile profile,
-        string trimmed,
         HighLevelInputEnvelope envelope,
         HighLevelTrustedParseResult trustedParse,
         HighLevelWorkflowDecision workflow,
-        (string mode, string synthesisLabel) transport,
+        string mode,
         CancellationToken cancellationToken)
     {
         var query = parsed.QueryArgument;
-        var minimumQueryLength = transport.mode == "bus" ? 2 : 4;
+        var minimumQueryLength = mode == "bus" ? 2 : 4;
         if (string.IsNullOrWhiteSpace(query) || query.Trim().Length < minimumQueryLength)
         {
-            var hint = $"請提供更完整的查詢條件。\n範例：?{transport.mode} 台北 台中 今天 18:00";
-            var hintReply = PrepareReplySafe(profile, trimmed, hint);
-            SaveUserProfile(channel, userId, profile);
             return FinalizeResult(channel, userId, envelope, trustedParse, workflow, new HighLevelProcessResult
             {
                 Mode = HighLevelRouteMode.Query,
-                Reply = hintReply,
-                DecisionReason = $"transport query too short for {transport.mode}, returned usage hint"
+                Reply = FixedReply.Transport(mode, null, "請補充交通查詢的地點及時間"),
+                DecisionReason = $"transport query too short for {mode}, returned usage hint"
             });
         }
 
-        var transportResult = transport.mode switch
+        var transportResult = mode switch
         {
             "rail" => await _queryToolMediator.SearchRailAsync(channel, userId, query, cancellationToken),
             "hsr" => await _queryToolMediator.SearchHsrAsync(channel, userId, query, cancellationToken),
             "bus" => await _queryToolMediator.SearchBusAsync(channel, userId, query, cancellationToken),
             "flight" => await _queryToolMediator.SearchFlightAsync(channel, userId, query, cancellationToken),
-            _ => await _queryToolMediator.SearchRailAsync(channel, userId, query, cancellationToken)
+            _ => throw new InvalidOperationException("Unknown transport mode.")
         };
 
-        var transportReplyBody = transportResult.Reply;
-        if (transportResult.Success && transportResult.Results.Count > 0)
-        {
-            _logger.LogInformation(
-                "Query synthesis: mode={Mode} query={Query} resultCount={Count}",
-                transport.synthesisLabel, query, transportResult.Results.Count);
-
-            var synthesized = await _lineChatGateway.SummarizeQueryResultsAsync(
-                userId,
-                transport.synthesisLabel,
-                query,
-                transportResult.Results,
-                cancellationToken);
-            if (!string.IsNullOrWhiteSpace(synthesized))
-            {
-                _logger.LogInformation(
-                    "Query synthesis completed: mode={Mode} synthesizedLength={Length}",
-                    transport.synthesisLabel, synthesized.Length);
-                transportReplyBody = synthesized;
-            }
-        }
-
-        var transportReply = PrepareReplySafe(profile, trimmed, transportReplyBody);
-        SaveUserProfile(channel, userId, profile);
         return FinalizeResult(channel, userId, envelope, trustedParse, workflow, new HighLevelProcessResult
         {
             Mode = HighLevelRouteMode.Query,
-            Reply = transportReply,
+            Reply = transportResult.Success ? transportResult.Reply :
+                FixedReply.Transport(mode, null, "交通查詢服務未完成查詢"),
             Error = transportResult.Error,
             DecisionReason = transportResult.Success
-                ? $"explicit {transport.mode} query subcommand mediated by broker tool"
-                : $"explicit {transport.mode} query subcommand failed during broker tool mediation"
+                ? $"explicit {mode} query subcommand mediated by broker tool"
+                : $"explicit {mode} query subcommand failed during broker tool mediation"
         });
     }
 
@@ -2736,36 +2799,10 @@ public class HighLevelCoordinator
         return BuildFallbackMemoryState(channel, userId, profile, draft);
     }
 
-    private HighLevelRouteDecision Classify(HighLevelParsedInput parsed)
-    {
-        if (parsed.Kind == HighLevelInputKind.Production)
-        {
-            var taskType = InferTaskType(parsed.Normalized);
-            return new HighLevelRouteDecision
-            {
-                Mode = HighLevelRouteMode.Production,
-                TaskType = taskType,
-                Reason = "matched production prefix"
-            };
-        }
-
-        if (parsed.Kind == HighLevelInputKind.Query || parsed.Kind == HighLevelInputKind.Help)
-        {
-            return new HighLevelRouteDecision
-            {
-                Mode = HighLevelRouteMode.Query,
-                TaskType = "query",
-                Reason = "matched query prefix"
-            };
-        }
-
-        return new HighLevelRouteDecision
-        {
-            Mode = HighLevelRouteMode.Conversation,
-            TaskType = "analysis",
-            Reason = "default conversation route"
-        };
-    }
+    private static bool IsDraftRequest(string body) =>
+        Regex.IsMatch(body,
+            @"^(?:(?:build|create|generate|modify|update|revise|rebuild|draft)\s+|建立|建置|製作|重製|重建|產生|生成|新增|修改|更新|請|做).+",
+            RegexOptions.NonBacktracking);
 
     private string InferTaskType(string normalized)
     {
@@ -2833,7 +2870,7 @@ public class HighLevelCoordinator
         return draft;
     }
 
-    private static List<HighLevelTaskPhase> BuildProposedPhases(string taskType)
+    internal static List<HighLevelTaskPhase> BuildProposedPhases(string taskType)
     {
         if (taskType == "doc_gen")
         {
@@ -2960,28 +2997,6 @@ public class HighLevelCoordinator
             "#MySite",
             "n"
         };
-
-    private static string BuildControlledSearchSuggestionReply(HighLevelParsedInput parsed)
-    {
-        var target = parsed.Kind == HighLevelInputKind.Query && !string.IsNullOrWhiteSpace(parsed.Body)
-            ? parsed.Body
-            : parsed.Raw;
-        var normalized = Normalize(target);
-
-        if (ContainsAny(normalized, new[] { "擃", "hsr", "thsr" }))
-            return "這題較適合做高鐵查詢。";
-
-        if (ContainsAny(normalized, new[] { "?怨?", "?圈", "rail", "train" }))
-            return "這題較適合做火車查詢。";
-
-        if (ContainsAny(normalized, new[] { "?祈?", "摰ａ?", "bus" }))
-            return "這題較適合做公車查詢。";
-
-        if (ContainsAny(normalized, new[] { "?芰", "璈巨", "flight", "flights" }))
-            return "這題較適合做航班查詢。";
-
-        return "這題較適合做受控搜尋。";
-    }
 
     private List<string> BuildControlledSearchFollowUpMessages(HighLevelParsedInput parsed)
         => new()
@@ -3526,7 +3541,7 @@ public class HighLevelCoordinator
 
         var profile = LoadUserProfile(draft.Channel, draft.UserId);
         var managedPaths = BuildManagedPaths(draft.Channel, draft.UserId, profile, projectFolderName);
-        if (Directory.Exists(managedPaths.ProjectRoot))
+        if (!IsGovernedGame(draft) && Directory.Exists(managedPaths.ProjectRoot))
         {
             error = $"\u5c08\u6848\u540d\u7a31\u300c{projectName}\u300d\u5df2\u5b58\u5728\u3002\u8acb\u63db\u4e00\u500b\u4e0d\u91cd\u8907\u7684\u540d\u7a31\u3002";
             return false;
@@ -3568,7 +3583,7 @@ public class HighLevelCoordinator
     private bool EnsureProjectNameStillAvailable(HighLevelTaskDraft draft, out string reply)
     {
         reply = string.Empty;
-        if (!draft.RequiresProjectName || string.IsNullOrWhiteSpace(draft.ProjectName))
+        if (!draft.RequiresProjectName || string.IsNullOrWhiteSpace(draft.ProjectName) || IsGovernedGame(draft))
         {
             return true;
         }
@@ -3933,11 +3948,11 @@ public class HighLevelCoordinator
                 _ => HighLevelRegistrationStatus.Approved
             };
 
-    private HighLevelLineNotification EnqueueLineNotification(string userId, string title, string body)
+    private HighLevelLineNotification EnqueueLineNotification(string userId, string title, string body,string? notificationId=null)
     {
         var notification = new HighLevelLineNotification
         {
-            NotificationId = IdGen.New("hlmnoti"),
+            NotificationId = notificationId ?? IdGen.New("hlmnoti"),
             Channel = "line",
             UserId = userId,
             Title = title,
@@ -4725,6 +4740,7 @@ public class HighLevelCoordinatorOptions
 
 public class HighLevelProcessResult
 {
+    public string? WorkPackageToken { get; set; }
     public HighLevelRouteMode Mode { get; set; }
     public string EffectiveUserId { get; set; } = string.Empty;
     public string Reply { get; set; } = string.Empty;
@@ -4896,6 +4912,13 @@ public sealed class HighLevelRegistrationPolicyState
 
 public sealed class HighLevelLineNotification
 {
+    public long? ConfirmedMs {get;set;}
+    public long? MediaAcceptedMs {get;set;}
+    public static string FormatDeliveryTime(long? start,long? end) =>
+        start is >0 && end>=start ? FormattableString.Invariant($"{(end.Value-start.Value)/1000m:0.00} 秒") : "無計時資料";
+    public string? MediaType { get; set; }
+    public string? ContentUrl { get; set; }
+    public string? PreviewUrl { get; set; }
     public string NotificationId { get; set; } = string.Empty;
     public string Channel { get; set; } = "line";
     public string UserId { get; set; } = string.Empty;

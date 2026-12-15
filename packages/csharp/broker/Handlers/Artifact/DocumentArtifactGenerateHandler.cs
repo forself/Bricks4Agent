@@ -36,7 +36,9 @@ public sealed class DocumentArtifactGenerateHandler : BrokerCore.Services.IRoute
                 return ExecutionResult.Fail(request.RequestId, "HighLevelDocumentArtifactService not available.");
 
             var result = await service.GenerateAndDeliverAsync(input.Draft, input.Profile, ct);
-            return ExecutionResult.Ok(request.RequestId, JsonSerializer.Serialize(result));
+            return result.Success
+                ? ExecutionResult.Ok(request.RequestId, JsonSerializer.Serialize(result))
+                : ExecutionResult.Fail(request.RequestId, "artifact_generation_or_release_failed");
         }
         catch (ArgumentException ex)
         {

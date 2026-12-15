@@ -6,7 +6,7 @@ using BrokerCore.Models;
 
 namespace BrokerCore.Services;
 
-public class LlmProxyService : ILlmProxyService
+public partial class LlmProxyService : ILlmProxyService, IDisposable
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -15,8 +15,11 @@ public class LlmProxyService : ILlmProxyService
 
     public LlmProxyService(HttpClient httpClient, LlmProxyOptions options)
     {
+        _options = options.Snapshot();
+        _options.ValidateTransport();
+        if (_options.IsIsolated)
+            throw new InvalidOperationException("Use CreateIsolated; an injected HTTP client is not an isolated transport.");
         _httpClient = httpClient;
-        _options = options;
 
         if (!string.IsNullOrWhiteSpace(_options.BaseUrl))
         {
@@ -37,6 +40,12 @@ public class LlmProxyService : ILlmProxyService
     }
 
     public bool IsEnabled => _options.Enabled;
+
+    public void Dispose()
+    {
+        if (_options.IsIsolated)
+            _httpClient.Dispose();
+    }
 
     public AgentRuntimeSpec BuildRuntimeSpec(BrokerTask? task = null, IEnumerable<string>? capabilityIds = null)
     {
@@ -66,6 +75,12 @@ public class LlmProxyService : ILlmProxyService
     {
         EnsureEnabled();
 
+        if (_options.IsIsolated)
+        {
+            using var health = await _httpClient.GetAsync("health", cancellationToken);
+            return health.StatusCode == System.Net.HttpStatusCode.OK;
+        }
+
         if (IsOllama())
         {
             using var response = await _httpClient.GetAsync("", cancellationToken);
@@ -79,6 +94,9 @@ public class LlmProxyService : ILlmProxyService
     public async Task<IReadOnlyList<LlmModelInfo>> ListModelsAsync(CancellationToken cancellationToken = default)
     {
         EnsureEnabled();
+
+        if (_options.IsIsolated)
+            return await ListIsolatedModelsAsync(cancellationToken);
 
         if (IsOllama())
         {
@@ -94,6 +112,9 @@ public class LlmProxyService : ILlmProxyService
     {
         EnsureEnabled();
         var runtime = ResolveRuntime(task);
+
+        if (_options.IsIsolated)
+            return await SendIsolatedChatAsync(body, runtime.SupportsToolCalling, cancellationToken);
 
         var resolvedModel = ResolveModel(body.TryGetProperty("model", out var modelProp)
             ? modelProp.GetString()
@@ -621,6 +642,9 @@ public class LlmProxyService : ILlmProxyService
 
     private ResolvedRuntimeOptions ResolveRuntime(BrokerTask? task)
     {
+        if (_options.IsIsolated)
+            return ResolveIsolatedRuntime(task?.RuntimeDescriptor);
+
         var descriptor = TaskRuntimeDescriptor.Parse(task?.RuntimeDescriptor);
         return new ResolvedRuntimeOptions
         {

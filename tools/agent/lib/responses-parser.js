@@ -86,6 +86,10 @@ class ResponsesParser {
                     // ─── 新輸出項 ───
                     case 'response.output_item.added':
                         if (obj.item && obj.item.type === 'function_call') {
+                            if (!obj.item.id || this._pendingCalls.has(obj.item.id) || this._finalizedIds.has(obj.item.id)) {
+                                this.error = { message: 'Invalid function call id' };
+                                break;
+                            }
                             this._pendingCalls.set(obj.item.id, {
                                 callId: obj.item.call_id || '',
                                 name: obj.item.name || '',
@@ -96,16 +100,20 @@ class ResponsesParser {
 
                     // ─── 函式引數串流 ───
                     case 'response.function_call_arguments.delta':
-                        if (obj.item_id && this._pendingCalls.has(obj.item_id)) {
-                            this._pendingCalls.get(obj.item_id).argStr += (obj.delta || '');
+                        if (this._pendingCalls.has(obj.item_id) && typeof obj.delta === 'string') {
+                            this._pendingCalls.get(obj.item_id).argStr += obj.delta;
+                        } else {
+                            this.error = { message: 'Invalid function call fragment' };
                         }
                         break;
 
                     case 'response.function_call_arguments.done':
                         if (obj.item_id && this._pendingCalls.has(obj.item_id)) {
                             const pending = this._pendingCalls.get(obj.item_id);
-                            if (obj.arguments) pending.argStr = obj.arguments;
+                            if (obj.arguments != null) pending.argStr = obj.arguments;
                             this._finalizeCall(obj.item_id);
+                        } else {
+                            this.error = { message: 'Unknown function call' };
                         }
                         break;
 
@@ -117,7 +125,7 @@ class ResponsesParser {
                             if (this._finalizedIds.has(id)) break;
                             if (this._pendingCalls.has(id)) {
                                 const pending = this._pendingCalls.get(id);
-                                if (obj.item.arguments) pending.argStr = obj.item.arguments;
+                                if (obj.item.arguments != null) pending.argStr = obj.item.arguments;
                                 if (obj.item.name) pending.name = obj.item.name;
                                 if (obj.item.call_id) pending.callId = obj.item.call_id;
                                 this._finalizeCall(id);
@@ -126,7 +134,7 @@ class ResponsesParser {
                                 this._pendingCalls.set(id, {
                                     callId: obj.item.call_id || '',
                                     name: obj.item.name || '',
-                                    argStr: obj.item.arguments || '',
+                                    argStr: obj.item.arguments ?? '',
                                 });
                                 this._finalizeCall(id);
                             }
@@ -145,18 +153,15 @@ class ResponsesParser {
                         break;
 
                     case 'response.failed':
+                    case 'response.incomplete':
                         this.done = true;
-                        if (obj.response && obj.response.error) {
-                            this.error = obj.response.error;
-                        }
+                        this.error = obj.response?.error || { message: 'Incomplete response' };
                         break;
 
                     // ─── 串流錯誤 ───
                     case 'error':
                         this.done = true;
-                        if (obj.error) {
-                            this.error = obj.error;
-                        }
+                        this.error = obj.error || { message: 'Invalid response' };
                         break;
 
                     // ─── 推理摘要 ───
@@ -173,7 +178,7 @@ class ResponsesParser {
                         break;
                 }
             } catch (_) {
-                // JSON 解析失敗，跳過
+                this.error = { message: 'Invalid response fragment' };
             }
         }
 
@@ -188,13 +193,7 @@ class ResponsesParser {
         const pending = this._pendingCalls.get(itemId);
         if (!pending || !pending.name) return;
 
-        let args = {};
-        if (pending.argStr) {
-            try { args = JSON.parse(pending.argStr); }
-            catch (_) { args = { _raw: pending.argStr }; }
-        }
-
-        const tc = { function: { name: pending.name, arguments: args } };
+        const tc = { function: { name: pending.name, arguments: pending.argStr } };
         if (pending.callId) tc.id = pending.callId;
         this.toolCalls.push(tc);
         this._pendingCalls.delete(itemId);
@@ -206,15 +205,12 @@ class ResponsesParser {
      * @returns {Object}
      */
     getResult() {
-        // 清算剩餘 pending calls
-        for (const itemId of [...this._pendingCalls.keys()]) {
-            this._finalizeCall(itemId);
-        }
+        // Only completed calls are executable. A truncated sibling invalidates the batch.
         return {
             content: this.content,
             toolCalls: this.toolCalls,
             thinking: this.thinking,
-            done: this.done,
+            done: this.done && !this.error && !this.buffer.trim() && this._pendingCalls.size === 0,
             model: this.model,
             totalDuration: 0,
             evalCount: this.evalCount,

@@ -1,6 +1,6 @@
 'use strict';
 
-const { TOOL_DEFINITIONS, executeTool, getToolDescriptions } = require('./tool-registry');
+const { LOCAL_TOOL_NAMES, executeTool, getToolDefinitions, getToolDescriptions } = require('./tool-registry');
 const {
     buildSystemPrompt,
     isGenerationTask,
@@ -8,15 +8,16 @@ const {
     GENERATION_CONTINUE_REMINDER,
     GOVERNED_RESPONSE_REMINDER,
 } = require('./system-prompt');
-const { parseToolCalls, stripToolCalls, formatToolResult } = require('./react-parser');
+const { modelToolOffer, prepareToolTurn } = require('./native-tools');
 const { parseGovernedResponse, serializeGovernedResponse } = require('./governed-response');
 const { colorize, bold, logInfo, logWarn, logError, logTool, formatDuration } = require('./utils');
 const { GovernedExecutor } = require('./governed-executor');
+const { DEFAULT_OLLAMA_MODEL } = require('./providers/ollama-provider');
 
 class AgentLoop {
     constructor(options) {
         this.governedConfig = options.governed || null;
-        this.model = options.model || (this.governedConfig ? '' : 'llama3.1');
+        this.model = options.model || (this.governedConfig ? '' : DEFAULT_OLLAMA_MODEL);
         this.provider = options.provider || null;
         this.directProvider = options.provider || null;
         this.projectRoot = options.projectRoot;
@@ -31,12 +32,14 @@ class AgentLoop {
         this.messages = [];
         this.generationTask = false;
         this.useNativeTools = true;
-        this.toolDefinitions = TOOL_DEFINITIONS.slice();
-        this.toolDescriptions = getToolDescriptions();
+        const names = this.governedConfig ? [] : LOCAL_TOOL_NAMES;
+        this.toolDefinitions = getToolDefinitions({ names });
+        this.toolDescriptions = getToolDescriptions({ names });
         this.initialized = false;
     }
 
     async init() {
+        this.initialized = false;
         if (this.governedExecutor) {
             await this.governedExecutor.close();
             this.governedExecutor = null;
@@ -56,8 +59,8 @@ class AgentLoop {
             }
         } else {
             this.provider = this.directProvider;
-            this.toolDefinitions = TOOL_DEFINITIONS.slice();
-            this.toolDescriptions = getToolDescriptions();
+            this.toolDefinitions = getToolDefinitions({ names: LOCAL_TOOL_NAMES });
+            this.toolDescriptions = getToolDescriptions({ names: LOCAL_TOOL_NAMES });
         }
 
         if (!this.provider) {
@@ -74,14 +77,13 @@ class AgentLoop {
 
         if (this.forceStrategy === 'react') {
             this.useNativeTools = false;
-            if (this.verbose) logInfo('Using forced ReAct strategy');
+            if (this.verbose) logInfo('Using text-only strategy');
         } else if (this.forceStrategy === 'native') {
-            this.useNativeTools = true;
-            if (this.verbose) logInfo('Using forced native tool calling strategy');
+            this.useNativeTools = !this.governedExecutor || this.governedExecutor.supportsToolCalling();
         } else {
             this.useNativeTools = this.provider.supportsToolCalling(this.model);
             if (this.verbose) {
-                logInfo(`Tool strategy for ${this.model}: ${this.useNativeTools ? 'native tool calling' : 'ReAct XML'}`);
+                logInfo(`Tool strategy for ${this.model}: ${this.useNativeTools ? 'native tool calling' : 'text only'}`);
             }
         }
 
@@ -89,7 +91,7 @@ class AgentLoop {
         this.generationTask = Boolean(governedContext) && isGenerationTask(governedContext);
         const systemPrompt = buildSystemPrompt({
             projectRoot: this.projectRoot,
-            useReact: !this.useNativeTools,
+            useReact: false,
             verbose: this.verbose,
             toolDescriptions: this.toolDescriptions,
             governed: governedContext,
@@ -99,13 +101,14 @@ class AgentLoop {
         this.messages = [{ role: 'system', content: systemPrompt }];
         this.initialized = true;
 
-        const strategy = this.useNativeTools ? 'Native Tool Calling' : 'ReAct XML';
+        const strategy = this.useNativeTools ? 'Native Tool Calling' : 'Text only';
         const mode = this.governedExecutor ? ' | Mode: governed' : '';
         logInfo(`Model: ${bold(this.model)} | Provider: ${this.provider.name} | Strategy: ${strategy}${mode}`);
     }
 
     async send(userMessage) {
         if (!this.initialized) await this.init();
+        const executor = this.governedExecutor;
 
         this.messages.push({ role: 'user', content: userMessage });
 
@@ -131,9 +134,8 @@ class AgentLoop {
                 stream: this.stream,
             };
 
-            if (this.useNativeTools && this.toolDefinitions.length > 0) {
-                chatParams.tools = this.toolDefinitions;
-            }
+            const offer = modelToolOffer(this);
+            if (offer.tools.length) chatParams.tools = offer.tools;
 
             const displayStream = this.governedExecutor ? process.stderr : process.stdout;
             if (this.stream && !this.governedExecutor) {
@@ -171,11 +173,24 @@ class AgentLoop {
                 displayStream.write('\n');
             }
 
-            let toolCalls = [];
-            if (this.useNativeTools) {
-                toolCalls = result.toolCalls || [];
-            } else if (!this.governedExecutor) {
-                toolCalls = parseToolCalls(result.content);
+            if (this.governedConfig && (!executor || this.governedExecutor !== executor || executor.terminated)) {
+                return serializeGovernedResponse('refusal', 'policy_denied');
+            }
+            let toolCalls;
+            try {
+                toolCalls = prepareToolTurn(result, offer.names, {
+                    governed: Boolean(executor), generation: this.generationTask, taskId: executor?.taskId,
+                });
+            } catch (_) {
+                return serializeGovernedResponse('failure', 'invalid_response');
+            }
+            if (!toolCalls) return serializeGovernedResponse('refusal', 'unsupported_request');
+            if (executor && toolCalls.length) {
+                const live = executor.getAllowedToolNames();
+                if (!executor.supportsToolCalling() || toolCalls.some(({ function: fn }) =>
+                    offer.names.has(fn.name) && !live.includes(fn.name))) {
+                    return serializeGovernedResponse('refusal', 'policy_denied');
+                }
             }
 
             if (toolCalls.length === 0) {
@@ -192,7 +207,6 @@ class AgentLoop {
                     }
                     if (!reminded && iterations < this.maxIterations) {
                         reminded = true;
-                        this.messages.push({ role: 'assistant', content: result.content });
                         logWarn(premature
                             ? 'Generation task replied with success before generating; sending one reminder'
                             : '[Governed] reply is neither a native tool call nor the fixed JSON response; sending one reminder');
@@ -208,9 +222,7 @@ class AgentLoop {
                     logWarn('[Governed] rejected non-contract model response');
                     return serializeGovernedResponse('failure', 'invalid_response');
                 }
-                const content = this.useNativeTools
-                    ? result.content
-                    : stripToolCalls(result.content);
+                const content = result.content;
 
                 this.messages.push({ role: 'assistant', content });
 
@@ -226,17 +238,9 @@ class AgentLoop {
                 return content;
             }
 
-            if (this.useNativeTools) {
-                this.messages.push({
-                    role: 'assistant',
-                    content: result.content || '',
-                    tool_calls: toolCalls,
-                });
-            } else {
-                this.messages.push({ role: 'assistant', content: result.content });
-            }
+            this.messages.push({ role: 'assistant', content: '', tool_calls: toolCalls });
 
-            const grantedNames = this.toolDefinitions.map((definition) => definition.function?.name).filter(Boolean);
+            const grantedNames = [...offer.names];
             const turnUnsupported = new Set();
             let turnSupported = 0;
             for (const call of toolCalls) {
@@ -246,26 +250,34 @@ class AgentLoop {
 
                 // 先決定授權，再印參數：參數印不出來（例如巢狀過深）也不影響授權判斷與這一回合的進行。
                 // 生成任務中名稱沒有授予的呼叫不執行，回可照做的說明；一般代理的行為不變。
-                const unsupported = this.generationTask && !grantedNames.includes(toolName);
+                const unsupported = !offer.names.has(toolName);
 
-                if (this.verbose) {
+                if (this.verbose && !unsupported) {
                     logTool(toolName, safeStringify(toolArgs));
                 }
 
                 const modeIcon = this.governedExecutor ? '[governed]' : '[local]';
-                console.error(colorize(`  ${modeIcon} ${toolName}(${this._formatArgs(toolArgs)})`, 'gray'));
+                console.error(colorize(`  ${modeIcon} ${toolName}(${unsupported ? '' : this._formatArgs(toolArgs)})`, 'gray'));
 
                 let toolResult;
                 if (unsupported) {
                     turnUnsupported.add(toolName);
                     toolResult = generationUnsupportedToolMessage(toolName, grantedNames);
-                } else if (this.governedExecutor) {
+                } else if (executor) {
                     turnSupported += 1;
-                    toolResult = await this.governedExecutor.executeTool(toolName, toolArgs, {
+                    const outcome = await executor.executeTool(toolName, toolArgs, {
                         projectRoot: this.projectRoot,
-                        noConfirm: this.noConfirm,
                         verbose: this.verbose,
+                        returnOutcome: true,
                     });
+                    if (outcome.status === 'denied') return serializeGovernedResponse('refusal', 'policy_denied');
+                    if (outcome.status !== 'succeeded' && !this.generationTask) {
+                        return serializeGovernedResponse('failure', 'tool_failed');
+                    }
+                    toolResult = outcome.content;
+                    if (toolName === 'generate_scaffold') {
+                        generated = outcome.status === 'succeeded' && isSuccessfulGenerateResult(toolResult);
+                    }
                 } else {
                     turnSupported += 1;
                     toolResult = await executeTool(toolName, toolArgs, {
@@ -275,20 +287,7 @@ class AgentLoop {
                     });
                 }
 
-                if (toolName === 'generate_scaffold' && isSuccessfulGenerateResult(toolResult)) {
-                    generated = true;
-                }
-
-                if (this.useNativeTools) {
-                    const toolMsg = { role: 'tool', content: toolResult };
-                    if (call.id) toolMsg.tool_call_id = call.id;
-                    this.messages.push(toolMsg);
-                } else {
-                    this.messages.push({
-                        role: 'user',
-                        content: formatToolResult(toolName, toolResult),
-                    });
-                }
+                this.messages.push({ role: 'tool', content: toolResult, tool_call_id: call.id });
             }
 
             // 生成任務中呼叫全部是沒有授予的名稱：這一回合沒有進展。同一個名稱在這種回合連續出現第二次就結束
@@ -370,6 +369,7 @@ class AgentLoop {
     }
 
     async close() {
+        this.initialized = false;
         if (this.governedExecutor) {
             await this.governedExecutor.close();
             this.governedExecutor = null;
@@ -433,7 +433,7 @@ function isSuccessfulGenerateResult(result) {
     }
     try {
         const parsed = JSON.parse(result);
-        return parsed?.ok === true && typeof parsed?.zip?.sha256 === 'string' && parsed.zip.sha256.length > 0;
+        return parsed?.ok === true && typeof parsed?.zip?.sha256 === 'string' && /^[a-f0-9]{64}$/i.test(parsed.zip.sha256);
     } catch (_) {
         return false;
     }

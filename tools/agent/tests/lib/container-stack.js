@@ -107,11 +107,13 @@ async function inspectStack(engine, composeFile, profileArgs, env) {
     return JSON.parse(inspected.stdout);
 }
 
-function hasCapDropAll(container) {
+function hasCapDropAll(container, capDropAllArgVerified) {
     const capDrop = (container.HostConfig && container.HostConfig.CapDrop) || [];
     if (capDrop.some((cap) => /^(CAP_)?ALL$/i.test(cap))) return true;
     // podman may expand ALL into the individual capabilities and report what is left.
-    return Array.isArray(container.EffectiveCaps) && container.EffectiveCaps.length === 0;
+    if (Array.isArray(container.EffectiveCaps)) return container.EffectiveCaps.length === 0;
+    // Podman can report null for empty cap sets and list expanded drops.
+    return capDropAllArgVerified === true && capDrop.length > 0 && container.EffectiveCaps === null && container.BoundingCaps === null;
 }
 
 /** A namespace mode that shares the host's or another container's namespace. */
@@ -125,6 +127,7 @@ function sharesNamespace(mode) {
  * options.pidsLimit:    expected pids limit (default 256)
  * options.readOnlyBinds: every bind mount must be read-only
  * options.noMounts:      no bind or volume mount at all (the agent)
+ * options.capDropAllArgVerified: caller checked --cap-drop ALL in the runtime options
  */
 function assertContainerHardened(service, container, options = {}) {
     const where = `inspect ${service}`;
@@ -135,7 +138,7 @@ function assertContainerHardened(service, container, options = {}) {
     const expectedPids = options.pidsLimit || 256;
 
     assert.strictEqual(host.ReadonlyRootfs, true, `${where}: ReadonlyRootfs`);
-    assert(hasCapDropAll(container), `${where}: CapDrop must be ALL (${JSON.stringify(host.CapDrop)})`);
+    assert(hasCapDropAll(container, options.capDropAllArgVerified), `${where}: CapDrop must be ALL (${JSON.stringify(host.CapDrop)})`);
     assert.strictEqual((host.CapAdd || []).length, 0, `${where}: CapAdd must be empty (${JSON.stringify(host.CapAdd)})`);
     assert(securityOpt.some((opt) => /^no-new-privileges(:true)?$/.test(opt)), `${where}: SecurityOpt ${JSON.stringify(securityOpt)}`);
     assert(!securityOpt.some((opt) => /unconfined/i.test(opt)), `${where}: SecurityOpt must not be unconfined (${JSON.stringify(securityOpt)})`);

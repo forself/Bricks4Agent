@@ -101,11 +101,15 @@ function buildSystemPrompt(options) {
     } = options;
 
     const generationTask = Boolean(governed) && isGenerationTask(governed);
-    const parts = [generationTask ? GENERATION_BASE_PROMPT : BASE_PROMPT];
+    const gamePreset = (governed?.allowedCapabilities || []).some(capability =>
+        capability.capabilityId === GENERATION_SCAFFOLD_CAPABILITY_ID && capability.scopeOverride?.preset === 'tic-tac-toe');
+    const parts = [gamePreset
+        ? 'You are a governed generation agent. For this approved game preset only, call generate_scaffold with {"template":{"preset":"tic-tac-toe"}}. The worker builds and browser-tests the site. Do not write code, invent a DefinitionTemplate, or claim completion before tool success.'
+        : generationTask ? GENERATION_BASE_PROMPT : BASE_PROMPT];
 
     if (governed) {
         parts.push(buildGovernedSection(governed));
-        if (generationTask) {
+        if (generationTask && !gamePreset) {
             parts.push(buildGenerationSection(governed, maxIterations));
         }
     } else {

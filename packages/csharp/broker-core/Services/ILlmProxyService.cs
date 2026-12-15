@@ -18,7 +18,7 @@ public class AgentRuntimeSpec
     public string Source { get; set; } = "broker_default";
     public string Provider { get; set; } = "ollama";
     public string ApiFormat { get; set; } = "chat";
-    public string DefaultModel { get; set; } = "llama3.1";
+    public string DefaultModel { get; set; } = LlmProxyOptions.DefaultOllamaModel;
     public bool AllowModelOverride { get; set; }
     public bool SupportsToolCalling { get; set; } = true;
     public bool StreamingEnabled { get; set; }

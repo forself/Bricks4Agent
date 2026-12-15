@@ -277,6 +277,65 @@ npm run validate:agent-container-config
 
 worker 的契約見 [packages/csharp/workers/generation-worker/README.md](../../packages/csharp/workers/generation-worker/README.md)。端到端(compose 生成堆疊、主機 broker 完整入口)另行驗證。
 
+### 9.2 Windows Worker 設定驗收（第一階段「修正」R1）
+
+**現況**：[容器設定測試](../../tools/agent/tests/test-agent-container-config.js)分別讀取兩份 PowerShell 腳本。清單可重排或增加項目，但下表的必要名稱必須完整相符，不能以近似名稱代替。
+
+| [run-worker.ps1](../../packages/csharp/workers/run-worker.ps1) 的 `-Worker` 選項 | 同一腳本的 `$workerMap` 對應型別，也是 [sidecar](../../packages/csharp/workers/line-worker/start-sidecar-stack.ps1) 的 `$workerAuthTypes` 必要項目 |
+|---|---|
+| `file` | `file-worker` |
+| `browser` | `browser-worker` |
+| `transport-tdx` | `transport-tdx` |
+| `site-crawler` | `site-crawler-worker` |
+| `generation` | `generation-worker` |
+| `media` | `media-worker` |
+| `media-proposal` | `media-proposal-worker` |
+
+sidecar 另須列出 `line-worker`，手動啟動的 `ValidateSet` 不要求 `line`。列入憑證清單不代表 sidecar 會自動啟動該 Worker。
+
+**測試**：在專案根目錄的 PowerShell 重跑：
+
+```powershell
+npm.cmd run validate:agent-container-config
+```
+
+[驗收命令](../../package.json)依序執行代理容器設定、執行配接器設定、Containerfile 檢查與映像工具測試。任一步失敗即停止，四步全過且結束碼為 0 才算通過。若出現 `missing`，先查錯誤指出的清單；若出現 `expected … to map to …`，核對該選項的 `Type`。
+
+**限制與計畫**：這是靜態檢查，只辨識目前的引號字串清單及內嵌雜湊表寫法，不執行 PowerShell 腳本。未來若新增必要 Worker 或改用動態設定，須同步更新測試與本表。實際啟動、向 Broker 註冊、派工與交付須另做端到端驗收，不在 R1 範圍內。
+
+### 9.3 llama.cpp 無網路推論與工作包綁定
+
+這是獨立的一次性驗收入口，與前述 Compose、常駐 sidecar 及正式 LINE 分開。操作者在命令列指定並確認一個元件名稱；模型只能填這一格。未連接自然語言提案或 LINE 確認按鈕，不能用它寫檔、發訊息或發布。
+
+**執行**：從倉庫根目錄使用 Node.js 22 或更新版本、已啟動的 rootless Podman（Linux x64，Windows 使用 WSL）。首次建置要有網路以抓取固定摘要的 llama.cpp CPU server 和相依項目。預設使用本機 Ollama 模型庫中已驗證的 Qwen4-35B-A3B GGUF（先執行 `ollama pull qwen4:35b-a3b-q4_K_M`），不呼叫 Ollama API，不會自動下載模型。
+
+```powershell
+npm.cmd run test:agent:isolated
+npm.cmd run smoke:agent:isolated -- --build --component TextInput
+npm.cmd run smoke:agent:isolated -- --component BasicButton
+```
+
+- 第一行不啟動容器。第二行重建三個本機 `:isolated` 映像並執行；更新程式後須重新建置。第三行重用映像，仍會建立全新任務、金鑰、資料庫和容器。
+- [啟動器](../../tools/agent/container/isolated-llama.mjs)預設從 `OLLAMA_MODELS` 或家目錄的 `.ollama/models` 讀取 `blobs/sha256-daea797ee6a0390bb39e5326cc8655400d2adaff038a9ef663991723546af1f5`。換模型必須同時傳 `--model`（絕對檔名）與 `--sha256`（由可信來源獨立核對的 64 位小寫十六進位摘要），可用 `--memory 48` 指定推論容器的記憶體 GiB，預設 48。CPU 推論最多使用 16 執行緒，固定填欄關閉思考輸出。檔頭或摘要不符即停止，不會改走雲端。請勿在執行期間替換模型檔。
+- 這是固定格式測試，模型不一定遵守要求。只接受已完成且無工具呼叫、移除兩端空白後與確認名稱一致的回覆。若失敗，檢查權重版本、記憶體、Worker 註冊與映像是否更新，不能放寬授權來讓測試通過。
+
+| 執行者 | 可連到的目標 | 隔離條件 |
+| --- | --- | --- |
+| llama.cpp | 只提供 `/run/b4a-model/llama.sock` | 無網路、單一唯讀 GGUF，沒有 Agent socket、Broker 憑證、容器引擎或業務工具。 |
+| Agent | 只掛載 Broker 端的 `/run/b4a-agent/broker.sock` 目錄，唯讀 | 無網路、無 GGUF、無模型金鑰。仍須註冊、加密與取得限次授權。 |
+| Broker | 兩個獨立 socket 及內部 Function Pool | `AgentIngress:SocketOnly=true` 不提供管理介面；`llama-isolated` 只走固定 socket，禁代理、轉址及切換模型。嚴格派工，禁止本機替代執行。 |
+| Generation Worker | 僅與 Broker 共用內部網路 | 以自己的憑證註冊；沒有模型或 Agent 的 socket。 |
+
+所有容器使用非 root、唯讀根檔案系統、移除 capabilities、禁止新增特權，沒有發布主機連接埠。Broker 以 `scope.confirmed_payload` 綁定完整 `route`、`args` 與 `project_root`，由 [PolicyEngine](../../packages/csharp/broker-core/Services/PolicyEngine.cs) 比對 JSON 結構。欄位順序無關，修改、增減、重複欄位或換根目錄一律拒絕，不改送審。相符仍須通過既有政策。沒有此欄位的舊授權仍走原本規則，不代表全系統都已綁定。
+
+**驗收**：[受限 Agent](../../tools/agent/container/isolated-catalog.js) 檢查管理頁與管理 API 皆回 404、拒絕讀取任意檔案，再故意請求另一個元件。必須由 Broker 回報工作包不符；之後才由模型填值、使用唯一額度、取得真正的元件目錄回覆。用新的冪等鍵重送同一筆請求必須因額度用完而遭拒。啟動器再依本機元件目錄比對 `component`、`category`、`kind`、`catalog_sha256`，四欄均相符才輸出結果。
+
+正常結束或可捕捉錯誤時會移除本輪容器、兩個磁碟區及內網；映像保留。強制中斷後，以 `podman ps -a --filter name=b4a-iso-`、`podman volume ls`、`podman network ls` 核對本輪名稱，勿清除其他工作。
+
+隔離目錄任務讓模型依範例保留英文大小寫，使用文法限制單一識別字（英文字母起頭，之後限英數或底線，共 1 至 64 字元）。文法不含預期答案；即使輸出符合文法，Agent 和 Broker 仍須分別比對。一般對話與網站生成不套用這條單欄文法。
+
+此測試驗證權限邊界，不證明模型不會被誘導，也不驗證容器核心或模型載入器不存在漏洞。一般受治理 Agent 只會考慮本輪提供、且仍在授權內的原生工具，模型輸出的文字、XML 和程式碼區塊不轉成指令。若舊模型只支援 ReAct 文字格式，現在只能回覆文字。
+
 ## 10. 範圍界線(對照規格 §13/§18;2026-09-26 核對)
 
 **已實作**:
@@ -292,7 +351,7 @@ worker 的契約見 [packages/csharp/workers/generation-worker/README.md](../../
 - file-worker 與 execution-adapter 的 hostPath 改為 named volume
 - sidecar 的 agent 專用網路(目前以 `AllowAgentDefaultNetwork` 明確例外,§8.2),以及在 Windows Podman sidecar 上實測新的加固旗標
 - Node 24 升級(Node 22 於 2027-04-30 EOL)
-- 以任務為單位的 quota(註冊憑證可重複使用,每次註冊都會建立新的 grants)
+- 尚未全面啟用任務累計額度。§9.3 明確指定 `quota_scope: "task"`，未指定的授權不應假設跨 session 共用額度。
 - 在 Windows Podman sidecar(podman remote)上實測 `-e NAME` 能把註冊密鑰帶進容器
 
 重點:容器加固與危險動作的人工放行都已做到;「尚未實作」所列項目仍待後續。

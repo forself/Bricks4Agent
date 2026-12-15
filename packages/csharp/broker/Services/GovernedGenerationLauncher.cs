@@ -62,6 +62,7 @@ public sealed class GovernedGenerationPreparation
     public string PackageName { get; init; } = string.Empty;
     public string OutputSlot { get; init; } = string.Empty;
     public GovernedGenerationRequest Request { get; init; } = new();
+    internal string ReleaseRequirement { get; init; } = string.Empty;
 }
 
 /// <summary>受治理生成回給使用者的錯誤碼。</summary>
@@ -204,6 +205,11 @@ public sealed class GovernedGenerationLauncher
     public static string BuildPrincipalId(string taskId)
         => "prn_" + (taskId.StartsWith("task_", StringComparison.Ordinal) ? taskId[5..] : taskId);
 
+    public const string GamePreset = "tic-tac-toe";
+
+    internal static bool IsGamePreset(HighLevelTaskDraft draft)
+        => draft.TaskType == "code_gen" && HighLevelCodeArtifactService.ContainsTicTacToeIntent(draft.OriginalMessage);
+
     /// <summary>
     /// 受治理任務的 scope：沿用 promoted scope，但拿掉代理用不到的主機路徑（path_scope）、發起使用者的識別資料
     /// （origin_user_id）與 hlm 文件 id（execution_intent_document），因為 scope 會隨 token 與 runtime spec 交給代理。
@@ -245,6 +251,7 @@ public sealed class GovernedGenerationLauncher
         var principalId = BuildPrincipalId(task.TaskId);
         var packageName = SanitizePackageName(draft.ProjectFolderName ?? draft.ProjectName);
         var maxPages = _options.ResolveMaxPages();
+        var isGame = IsGamePreset(draft);
 
         if (_db.Get<Principal>(principalId) == null)
         {
@@ -287,6 +294,13 @@ public sealed class GovernedGenerationLauncher
             }
         };
 
+        if (isGame && descriptor["capability_grants"] is JsonArray grants)
+        {
+            grants.RemoveAt(0);
+            grants.RemoveAt(0);
+            grants[0]!["scope"]!["preset"] = GamePreset;
+        }
+
         var llm = ResolveServableLlm(promotedRuntimeDescriptor);
         if (llm != null)
             descriptor["llm"] = llm;
@@ -307,6 +321,7 @@ public sealed class GovernedGenerationLauncher
             PrincipalId = principalId,
             PackageName = packageName,
             OutputSlot = task.TaskId,
+            ReleaseRequirement = FreezeReleaseRequirement(draft, accessRoot),
             Request = BuildRequest(draft, maxPages, accessRoot)
         };
     }
@@ -334,6 +349,8 @@ public sealed class GovernedGenerationLauncher
             ProjectName = draft.ProjectName ?? string.Empty,
             ProjectFolderName = draft.ProjectFolderName ?? string.Empty,
             PackageName = preparation.PackageName,
+            Preset = preparation.Request.Kind == GamePreset ? GamePreset : null,
+            ReleaseRequirement = preparation.ReleaseRequirement,
             OutputSlot = preparation.OutputSlot,
             PrincipalId = preparation.PrincipalId,
             AgentWorkerId = workerId,
@@ -448,6 +465,12 @@ public sealed class GovernedGenerationLauncher
     /// </summary>
     public static string BuildAgentRun(string taskId, GovernedGenerationRequest request)
     {
+        if (request.Kind == GamePreset)
+            return "Build the approved Tic-Tac-Toe site now. Call generate_scaffold once with " +
+                "{\"template\":{\"preset\":\"tic-tac-toe\"}}. The worker will verify gameplay before packaging. " +
+                "After success reply exactly {\"type\":\"final\",\"code\":\"completed\"}. " +
+                "If generation fails reply exactly {\"type\":\"failure\",\"code\":\"generation_failed\"}.";
+
         var copy = JsonSerializer.Deserialize<GovernedGenerationRequest>(JsonSerializer.Serialize(request))!;
         string Compose() =>
             $"Governed generation for task {taskId}. Build the front-end prototype described by the work item with the " +
@@ -484,6 +507,30 @@ public sealed class GovernedGenerationLauncher
         return text;
     }
 
+    // 發布基準獨立於代理的 AGENT_RUN 長度限制；只取需求欄位，不序列化含帳號與路徑的 draft。
+    internal static string FreezeReleaseRequirement(HighLevelTaskDraft draft, string accessRoot)
+    {
+        var spec = draft.ScaffoldSpec;
+        // 訪談模式的 OriginalMessage 是「/proj approved vN」，不是使用者提出的功能。
+        var original = draft.SourceInterviewVersion.HasValue ? null : draft.OriginalMessage;
+        // Do not turn a generated summary into an additional approved requirement.
+        var lines = new[] { original }
+            .Concat(spec?.ConfirmedRequirements ?? [])
+            .Concat(spec?.RequirementNotes ?? []);
+        string Sanitize(string? line)
+        {
+            var text = HighLevelReplyRedactor.RedactRoot(line, draft.ManagedPaths?.UserRoot);
+            text = HighLevelReplyRedactor.SanitizeDetail(CleanText(text, int.MaxValue, accessRoot));
+            if (!string.IsNullOrWhiteSpace(draft.ManagedPaths?.UserFolderName))
+                text = text.Replace(draft.ManagedPaths.UserFolderName, "[user]", StringComparison.OrdinalIgnoreCase);
+            if (!string.IsNullOrWhiteSpace(draft.UserId))
+                text = text.Replace(draft.UserId, "[user]", StringComparison.Ordinal);
+            return text;
+        }
+
+        return string.Join('\n', lines.Select(Sanitize).Where(line => line.Length > 0).Distinct(StringComparer.Ordinal));
+    }
+
     private GovernedGenerationRequest BuildRequest(HighLevelTaskDraft draft, int maxPages, string accessRoot)
     {
         var spec = draft.ScaffoldSpec;
@@ -514,6 +561,7 @@ public sealed class GovernedGenerationLauncher
         var summary = !string.IsNullOrWhiteSpace(spec?.RequestSummary) ? spec!.RequestSummary : draft.Summary;
         return new GovernedGenerationRequest
         {
+            Kind = IsGamePreset(draft) ? GamePreset : "system_scaffold_generation",
             Title = CleanText(string.IsNullOrWhiteSpace(draft.ProjectName) ? draft.Title : draft.ProjectName, 120, accessRoot),
             RequestSummary = CleanText(summary, 1200, accessRoot),
             ConfirmedRequirements = requirements,

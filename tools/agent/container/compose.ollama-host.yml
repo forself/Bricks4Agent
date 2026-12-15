@@ -22,7 +22,7 @@ services:
       LlmProxy__Provider: "ollama"
       LlmProxy__BaseUrl: "${OLLAMA_BASE_URL:-http://host.containers.internal:11434}"
       LlmProxy__ApiFormat: "chat"
-      LlmProxy__DefaultModel: "${STACK_MODEL:-qwen3.6:latest}"
+      LlmProxy__DefaultModel: "${STACK_MODEL:-qwen4:35b-a3b-q4_K_M}"
       LlmProxy__AllowModelOverride: "false"
       LlmProxy__SupportsToolCalling: "true"
       LlmProxy__StreamingEnabled: "false"
@@ -41,7 +41,7 @@ services:
       # Once the broker has run longer than this, registrations are refused until it restarts.
       DevelopmentSeed__RegistrationSecretLifetimeHours: "${BROKER_REGISTRATION_SECRET_LIFETIME_HOURS:-24}"
       DevelopmentSeed__RuntimeDescriptor: >-
-        {"llm":{"default_model":"${STACK_MODEL:-qwen3.6:latest}","allow_model_override":false,"supports_tool_calling":true,"streaming_enabled":false},"capability_grants":[{"capability_id":"file.read","scope":{"paths":["/workspace"],"routes":["read_file"]},"quota":-1}]}
+        {"llm":{"default_model":"${STACK_MODEL:-qwen4:35b-a3b-q4_K_M}","allow_model_override":false,"supports_tool_calling":true,"streaming_enabled":false},"capability_grants":[{"capability_id":"file.read","scope":{"paths":["/workspace"],"routes":["read_file"]},"quota":-1}]}
     ports:
       - "127.0.0.1:${BROKER_PORT:-5002}:5000"
     volumes:
@@ -80,7 +80,7 @@ services:
       BROKER_WAIT_FOR_HEALTH: "1"
       BROKER_WAIT_TIMEOUT_SECONDS: "90"
       AGENT_PROJECT_ROOT: "/workspace"
-      AGENT_MODEL: "${STACK_MODEL:-qwen3.6:latest}"
+      AGENT_MODEL: "${STACK_MODEL:-qwen4:35b-a3b-q4_K_M}"
       AGENT_MAX_ITERATIONS: "4"
       AGENT_NO_CONFIRM: "1"
       AGENT_VERBOSE: "${AGENT_VERBOSE:-1}"

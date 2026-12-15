@@ -17,6 +17,7 @@ class SSEParser {
         this.toolCalls = [];
         this.thinking = '';
         this.done = false;
+        this.invalid = false;
         this.model = '';
         // 追蹤串流中的 tool call 組裝（OpenAI 分多個 chunk 傳送）
         this._pendingToolCalls = new Map(); // index → { id, name, argStr }
@@ -53,6 +54,7 @@ class SSEParser {
 
             try {
                 const obj = JSON.parse(payload);
+                if (obj.error) this.invalid = true;
                 parsed.push(obj);
 
                 if (obj.model) this.model = obj.model;
@@ -69,9 +71,12 @@ class SSEParser {
                 }
 
                 // 累積 tool_calls（串流中分段傳送）
-                if (delta.tool_calls) {
+                if (delta.tool_calls != null) {
+                    if (!Array.isArray(delta.tool_calls) || this.done) this.invalid = true;
                     for (const tc of delta.tool_calls) {
                         const idx = tc.index != null ? tc.index : 0;
+                        if (!Number.isSafeInteger(idx) || idx < 0 || (tc.type != null && tc.type !== 'function')
+                            || (tc.id != null && typeof tc.id !== 'string')) this.invalid = true;
                         if (!this._pendingToolCalls.has(idx)) {
                             this._pendingToolCalls.set(idx, {
                                 id: tc.id || '',
@@ -80,6 +85,9 @@ class SSEParser {
                             });
                         }
                         const pending = this._pendingToolCalls.get(idx);
+                        if ((tc.id && pending.id && tc.id !== pending.id)
+                            || (tc.function?.name && pending.name && tc.function.name !== pending.name)
+                            || (tc.function?.arguments != null && typeof tc.function.arguments !== 'string')) this.invalid = true;
                         if (tc.id) pending.id = tc.id;
                         if (tc.function) {
                             if (tc.function.name) pending.name = tc.function.name;
@@ -90,11 +98,12 @@ class SSEParser {
 
                 // 完成原因
                 if (choice.finish_reason) {
+                    if (!['stop', 'tool_calls'].includes(choice.finish_reason)) this.invalid = true;
                     this.done = true;
                     this._finalizePendingToolCalls();
                 }
             } catch (_) {
-                // JSON 解析失敗，跳過
+                this.invalid = true;
             }
         }
 
@@ -111,7 +120,7 @@ class SSEParser {
             content: this.content,
             toolCalls: this.toolCalls,
             thinking: this.thinking,
-            done: this.done,
+            done: this.done && !this.invalid && !this.buffer.trim(),
             model: this.model,
             totalDuration: 0,
             evalCount: 0,
@@ -125,6 +134,7 @@ class SSEParser {
         this.toolCalls = [];
         this.thinking = '';
         this.done = false;
+        this.invalid = false;
         this.model = '';
         this._pendingToolCalls.clear();
     }
@@ -137,18 +147,8 @@ class SSEParser {
         if (this._pendingToolCalls.size === 0) return;
 
         for (const [, pending] of this._pendingToolCalls) {
-            if (!pending.name) continue; // 不完整的 tool call
-
-            let args = {};
-            if (pending.argStr) {
-                try {
-                    args = JSON.parse(pending.argStr);
-                } catch (_) {
-                    args = { _raw: pending.argStr }; // 容錯：保留原始字串
-                }
-            }
-
-            const tc = { function: { name: pending.name, arguments: args } };
+            // Leave incomplete calls visible to the whole-turn validator.
+            const tc = { function: { name: pending.name, arguments: pending.argStr } };
             if (pending.id) tc.id = pending.id;
             this.toolCalls.push(tc);
         }

@@ -5,13 +5,15 @@
       "project": "packages/csharp/broker/Broker.csproj",
       "allowedProjectReferences": [
         "packages/csharp/broker-core/BrokerCore.csproj",
+        "packages/csharp/request-parser/RequestParser.csproj",
         "packages/csharp/function-pool/FunctionPool.csproj",
         "packages/csharp/security/RateLimiting/RateLimiting.csproj",
         "packages/csharp/logging/BaseLogger/BaseLogger.csproj",
         "packages/csharp/workers/site-crawler-worker/SiteCrawlerWorker.csproj"
       ],
       "allowedPackageReferences": [
-        "Microsoft.AspNetCore.Authentication.JwtBearer"
+        "Microsoft.AspNetCore.Authentication.JwtBearer",
+        "Microsoft.Bcl.Cryptography"
       ],
       "allowedFrameworkReferences": []
     },
@@ -23,7 +25,8 @@
       ],
       "allowedPackageReferences": [
         "System.IdentityModel.Tokens.Jwt",
-        "Microsoft.IdentityModel.Tokens"
+        "Microsoft.IdentityModel.Tokens",
+        "Microsoft.Bcl.Cryptography"
       ],
       "allowedFrameworkReferences": []
     },

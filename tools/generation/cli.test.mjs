@@ -32,6 +32,26 @@ test('usage errors exit 64 with a JSON error on stdout', () => {
     }
 });
 
+test('build-game rejects a path-like title without starting a browser', () => {
+    const outDir = path.join(tempRoot, 'invalid-game');
+    const { status, json } = run(['build-game'], { title: '../game1', out_dir: outDir });
+    assert.equal(status, 0);
+    assert.equal(json.errors[0].code, 'GAME_TITLE_INVALID');
+    assert(!existsSync(outDir));
+});
+
+test('build-game opens and plays the generated site before reporting success', {
+    skip: !process.env.B4A_TEST_GAME_BROWSER
+}, () => {
+    const { status, json, stderr } = run(['build-game'], {
+        title: 'game1', out_dir: path.join(tempRoot, 'game1')
+    });
+    assert.equal(status, 0, stderr);
+    assert.equal(json.ok, true);
+    assert.match(stderr, /browser QA passed/);
+    assert(json.files.some(file => file.path === 'site/game.js'));
+});
+
 test('input that is not JSON exits 65', () => {
     const { status, json } = run(['validate'], '{ not json');
     assert.equal(status, 65);

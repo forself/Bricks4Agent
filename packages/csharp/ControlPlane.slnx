@@ -4,6 +4,7 @@
   </Folder>
   <Folder Name="/broker/">
     <Project Path="broker/Broker.csproj" />
+    <Project Path="request-parser/RequestParser.csproj" />
   </Folder>
   <Folder Name="/rag-service/">
     <Project Path="rag-service/RagService.csproj" />
@@ -52,6 +53,9 @@
   </Folder>
   <Folder Name="/workers/generation-worker/">
     <Project Path="workers/generation-worker/GenerationWorker.csproj" />
+  </Folder>
+  <Folder Name="/workers/media-proposal-worker/">
+    <Project Path="workers/media-proposal-worker/MediaProposalWorker.csproj" />
   </Folder>
   <Folder Name="/workers/browser-worker/">
     <Project Path="workers/browser-worker/BrowserWorker.csproj" />

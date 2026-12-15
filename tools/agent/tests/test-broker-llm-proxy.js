@@ -297,6 +297,8 @@ async function startBroker(brokerPort, upstreamPort, brokerPrivateKeyBase64) {
             ...process.env,
             ASPNETCORE_URLS: `http://127.0.0.1:${brokerPort}`,
             Database__Path: dbPath,
+            HighLevelCoordinator__AccessRoot: path.join(tempDir, 'workspaces'),
+            LineChatGateway__Enabled: 'false',
             Broker__ScopedToken__Secret: 'THIS_IS_A_TEST_SECRET_WITH_32_BYTES_MIN',
             Broker__Encryption__MasterKeyBase64: crypto.randomBytes(32).toString('base64'),
             Broker__Encryption__EcdhPrivateKeyBase64: brokerPrivateKeyBase64,

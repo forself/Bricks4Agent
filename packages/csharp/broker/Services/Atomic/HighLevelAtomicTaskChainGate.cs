@@ -103,17 +103,23 @@ public sealed class HighLevelAtomicTaskChainGate
             }));
 
         var validation = _validator.Validate(compiled);
-        if (!validation.IsValid)
+        if (!validation.IsValid || compiled.AtomicSteps.Count != 1 || compiled.PlanNodes.Count != 1 ||
+            compiled.PlanNodes[0].RequestPayload != compiled.AtomicSteps[0].Payload ||
+            compiled.PlanNodes[0].CapabilityId != compiled.AtomicSteps[0].Capability.CapabilityId)
         {
             _store.UpdateState(candidate.ChainId, AtomicTaskChainState.DeterministicallyDenied);
             return HighLevelAtomicTaskChainGateResult.Denied(
                 candidate.ChainId,
                 AtomicTaskChainState.DeterministicallyDenied,
                 "atomic_validation_denied",
-                string.Join("; ", validation.Errors));
+                validation.IsValid ? "Expected a single matching atomic plan node." : string.Join("; ", validation.Errors));
         }
 
-        var preVerification = await VerifyPreDispatchAsync(candidate.ChainId, draft, compiled, cancellationToken);
+        var step = compiled.AtomicSteps.Single();
+        var evidence = new AtomicEvidence(draft.TaskType, step.Capability.CapabilityId, step.PayloadRoute,
+            compiled.Scope.Root, principalId, userConfirmed, JsonSerializer.SerializeToElement(draft, JsonOptions), step.Payload);
+        var preVerification = await VerifyPreDispatchAsync(candidate.ChainId, draft, compiled,
+            JsonSerializer.Serialize(evidence), cancellationToken);
         _store.AddVerificationRecord(preVerification.ToRecord(candidate.ChainId));
         if (preVerification.Decision != AtomicVerificationDecision.Allow)
         {
@@ -169,23 +175,20 @@ public sealed class HighLevelAtomicTaskChainGate
             _ => AtomicTaskChainState.Running
         };
 
-        _store.UpdateState(candidate.ChainId, chainState);
+        if (chainState != AtomicTaskChainState.Completed)
+            _store.UpdateState(candidate.ChainId, chainState);
 
         string? reply = null;
         ArtifactReply? artifactReply = null;
         if (executedPlan.State == PlanState.Completed)
         {
-            var payloads = CollectExecutionResultPayloads(executedPlan.PlanId);
-            var evidence = JsonSerializer.Serialize(new
-            {
-                plan_id = executedPlan.PlanId,
-                result_payloads = payloads
-            }, JsonOptions);
+            var completion = executedPlan.PlanId == planId && executedPlan.TaskId == taskId
+                ? CollectCompletion(planId, taskId, sessionId, evidence) : null;
             var postVerification = await VerifyPostCompletionAsync(
                 candidate.ChainId,
                 draft,
                 compiled,
-                evidence,
+                JsonSerializer.Serialize(evidence with { Completion = completion }),
                 cancellationToken);
             _store.AddVerificationRecord(postVerification.ToRecord(candidate.ChainId));
 
@@ -199,7 +202,8 @@ public sealed class HighLevelAtomicTaskChainGate
                 _store.UpdateState(candidate.ChainId, chainState);
             }
 
-            artifactReply = TryBuildArtifactReply(payloads);
+            if (postVerification.Decision == AtomicVerificationDecision.Allow && completion != null)
+                artifactReply = TryBuildArtifactReply([completion.Result]);
             reply = postVerification.Decision == AtomicVerificationDecision.Allow && artifactReply is not null
                 ? artifactReply.Reply
                 : _responseComposer.ComposeFinalResponse(postVerification);
@@ -266,6 +270,7 @@ public sealed class HighLevelAtomicTaskChainGate
         string chainId,
         HighLevelTaskDraft draft,
         AtomicTaskChainDraft compiled,
+        string evidence,
         CancellationToken cancellationToken)
     {
         try
@@ -275,12 +280,7 @@ public sealed class HighLevelAtomicTaskChainGate
                 ChainId = chainId,
                 Proposition = string.Join("\n", compiled.AtomicSteps.Select(step => step.Proposition)),
                 Purpose = ResolvePurpose(draft),
-                Evidence = JsonSerializer.Serialize(new
-                {
-                    task_type = draft.TaskType,
-                    route = compiled.AtomicSteps.Select(step => step.PayloadRoute).ToArray(),
-                    scope_root = compiled.Scope.Root
-                }, JsonOptions)
+                Evidence = evidence
             }, cancellationToken);
         }
         catch (Exception ex)
@@ -320,17 +320,19 @@ public sealed class HighLevelAtomicTaskChainGate
         }
     }
 
-    private List<string> CollectExecutionResultPayloads(string planId)
+    private AtomicCompletion? CollectCompletion(string planId, string taskId, string sessionId, AtomicEvidence evidence)
     {
         var nodes = _planService.GetNodes(planId);
-        return nodes
-            .Where(node => !string.IsNullOrWhiteSpace(node.RequestId))
-            .Select(node => _brokerService.GetExecutionRequest(node.RequestId!))
-            .Where(request => request is not null)
-            .Select(request => request!.ResultPayload)
-            .Where(payload => !string.IsNullOrWhiteSpace(payload))
-            .Select(payload => Truncate(payload, 12000)!)
-            .ToList();
+        if (nodes.Count != 1) return null;
+        var node = nodes[0];
+        if (node.PlanId != planId || node.State != NodeState.Succeeded || string.IsNullOrWhiteSpace(node.RequestId) ||
+            node.CapabilityId != evidence.CapabilityId || node.RequestPayload != evidence.Payload) return null;
+        var request = _brokerService.GetExecutionRequest(node.RequestId);
+        if (request == null || request.RequestId != node.RequestId || request.TaskId != taskId ||
+            request.SessionId != sessionId || request.PrincipalId != evidence.Principal ||
+            request.CapabilityId != evidence.CapabilityId || request.RequestPayload != evidence.Payload ||
+            request.ExecutionState != ExecutionState.Succeeded || string.IsNullOrWhiteSpace(request.ResultPayload)) return null;
+        return new AtomicCompletion(planId, taskId, request.RequestId, request.ExecutionState, request.ResultPayload);
     }
 
     internal static ArtifactReply? TryBuildArtifactReply(IReadOnlyList<string> payloads)
@@ -440,12 +442,6 @@ public sealed class HighLevelAtomicTaskChainGate
         return "sha256:" + Convert.ToHexString(hash).ToLowerInvariant();
     }
 
-    private static string? Truncate(string? value, int maxLength)
-    {
-        if (string.IsNullOrEmpty(value) || value.Length <= maxLength)
-            return value;
-        return value[..maxLength] + "...[truncated]";
-    }
 }
 
 public sealed class HighLevelAtomicTaskChainGateResult

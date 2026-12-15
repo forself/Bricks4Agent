@@ -17,15 +17,13 @@ public class EmbeddingService
     private readonly EmbeddingOptions _options;
     private readonly Action<string>? _log;
 
-    public EmbeddingService(EmbeddingOptions options, Action<string>? log = null)
+    public EmbeddingService(EmbeddingOptions options, Action<string>? log = null, HttpClient? httpClient = null)
     {
         _options = options;
         _log = log;
-        _httpClient = new HttpClient
-        {
-            BaseAddress = new Uri(options.BaseUrl),
-            Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds)
-        };
+        _httpClient = httpClient ?? new HttpClient();
+        _httpClient.BaseAddress = new Uri(options.BaseUrl);
+        _httpClient.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
     }
 
     public bool IsEnabled => _options.Enabled;

@@ -17,6 +17,10 @@
     <!-- JWT 驗證 -->
     <PackageReference Include="Microsoft.IdentityModel.Tokens" Version="8.21.0" />
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.21.0" />
+    <!-- GHSA-jhxf-6qff-p2jg: Microsoft.IdentityModel.Tokens 8.21.0 (and every 8.x up to 8.25.0) pulls in
+         Microsoft.Bcl.Cryptography 10.0.2, which is vulnerable through 10.0.15. Pin the patched version of that
+         same package; remove this line once IdentityModel depends on 10.0.16 or later. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
 
     <!-- ASP.NET Core (用於 Controller) -->
     <FrameworkReference Include="Microsoft.AspNetCore.App" />

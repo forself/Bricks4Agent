@@ -211,6 +211,14 @@ Broker startup 的主要組成：
 
 17. Optional Drive、Azure IIS、browser runtime、RAG/embedding services。
 
+### 單卡推論與媒體排程
+
+- Broker 的 [GpuScheduler](../../packages/csharp/broker/Services/GpuScheduler.cs) 統一協調 Agent 模型代理、LINE 問答、程式與文件、RAG 改寫與重排，以及媒體檢閱。一般模型為本機 Ollama 的 `qwen4:35b-a3b-q4_K_M`。向量嵌入使用 CPU 上的原嵌入模型，不更動既有向量維度。無需模型的 Worker 不增加模型呼叫。
+- 排程作用於單一 Broker 程序的共用 HTTP 用戶端與媒體派工入口，不是整台主機的 GPU 鎖。不可同時執行其他直接使用 GPU 的 Ollama、ComfyUI 工作或獨立 RAG 程序。隔離容器的 UDS 測試保持原網路限制。
+- `media.generate` 等候進行中的推論結束、清空 Qwen4 GPU 駐留、確認 GPU 0 至少空出 20 GiB 才提交。這是此機型的准入條件，不是顯存配額。H3 的專用文字編碼器、擴散模型與 VAE 留在 ComfyUI；產圖也走媒體排程。提交成功不代表完成，排程持續檢查執行中與待處理佇列。佇列空時呼叫非同步 `/free`，再確認顯存回收並卸載 CPU 版 Qwen4，下次呼叫才可用 GPU。
+- 媒體佔用期間把文字推論限制為 `num_gpu=0`。推論按次序執行至完整回應，非模型路徑不持有此鎖。初次查詢佇列異常時限制為 CPU，媒體派工無法確認狀態則拒絕或等候；不嘗試重送已提交的生成命令。LINE Worker 按佇列逐筆處理，單筆慢問答仍可能延遲其後的收件。
+- 檢閱由 Worker 擷取原檔首、中、尾三幀（圖片一幀），透過同帳號具名管線交給固定格式的推論介面。不可指定指令、模型或路徑。不把原請求提供給描述模型；Worker 核對三個欄位，Broker 的發布決策只看規則及證據。沒有通過內容閾值不能取得連結。詳見[操作設定](line-sidecar-runbook.zh-TW.md)及[實測結果](../reports/qwen4-h3-concurrency.zh-TW.md)。
+
 ## 5. Core Data Models
 
 核心模型位於 `packages/csharp/broker-core/Models`。
@@ -566,7 +574,9 @@ High / `require_approval` remains single-approver. Critical / `require_dual_appr
 
 ### 9.1 Input grammar
 
-Parser rules are implemented in `HighLevelCommandParser`。
+LINE 的簽章入口和 Portal 的登入入口在同一 ASP.NET 行程收件。先把單行文字送入 [RequestParser](../../packages/csharp/request-parser/README.md) 的 WebAssembly 文法，控制訊息由 `HighLevelCommandParser` 處理。解析模組沒有 host imports、WASI 或工具；主機本身仍有權限，兩者不可混稱。入口不需 Ollama、模型金鑰或 worker session。若無法載入 Wasmtime 或文法失敗，絕不可重試為原文執行。
+
+一般新請求走 [工作包契約](../designs/fixed-replies.zh-TW.md#工作包)。`HighLevelCoordinator.WorkPackages.cs` 先驗樹、檢查可用權限並回傳預覽；只有確認後才進入 `ExecuteApprovedStepAsync`、媒體提案或 VR 流程。Web 端的 `result.work_package_token` 與 LINE 的 `data.work_package_token` 不能互換，不能從歷史紀錄復原。帳號綁定、名稱／代碼、說明、結構化訪談、已開啟的草稿與照片卡沿用專用狀態機，並非新自然語言派工入口。管理端測試對話與模型代理 API 不提供這套派工功能。
 
 | Kind | Prefix/token | Example |
 |---|---|---|
@@ -615,6 +625,8 @@ Project interview commands:
 ### 9.2 Workflow states
 
 High-level workflow separates：
+
+- 工作包預覽、一次性確認或取消（在下列執行狀態之前）。
 
 - conversation。
 
@@ -1152,7 +1164,7 @@ Common setup:
 ollama serve
 ollama pull bge-m3
 ollama pull nomic-embed-text
-ollama pull qwen3.6:latest
+ollama pull qwen4:35b-a3b-q4_K_M
 ```
 
 If not using RAG/local LLM:
@@ -1176,27 +1188,13 @@ The checked-in local broker defaults use host Ollama for both paths:
 
 - `HighLevelLlm.ApiFormat`: `chat`
 
-- `HighLevelLlm.DefaultModel`: `qwen3.6:latest`
+- `HighLevelLlm.DefaultModel`: `qwen4:35b-a3b-q4_K_M`
 
 - `HighLevelLlm.MaxOutputTokens`: `256`
 
-- `LlmProxy.DefaultModel`: `qwen3.6:latest`
+- `LlmProxy.DefaultModel`: `qwen4:35b-a3b-q4_K_M`
 
-`HighLevelLlm.ApiKey` should stay empty for this local default. Set a key only when deliberately overriding the high-level path to Anthropic or an OpenAI-compatible provider.
-
-When `ANTHROPIC_API_KEY` is available to `start-sidecar-stack.ps1`, sidecar writes runtime overrides for:
-
-- `Provider`: `anthropic`
-
-- `BaseUrl`: `https://api.anthropic.com`
-
-- `ApiFormat`: `messages`
-
-- `DefaultModel`: `claude-sonnet-4-6`
-
-- `MaxOutputTokens`: `4096`
-
-This is the preferred current sidecar path for Claude. The key stays in the user environment and is not committed to the repo.
+LINE sidecar uses Ollama for both paths. It checks local model availability before stopping the previous process. Ambient Anthropic or OpenAI credentials do not select a provider. The OpenAI and Anthropic adapters remain available in separately configured stacks.
 
 Typical OpenAI responses config:
 
@@ -1339,7 +1337,7 @@ Honest boundary:
 | `BROKER_TASK_ID` | governed agent task |
 | `BROKER_ROLE_ID` | governed agent role |
 | `OPENAI_API_KEY` | OpenAI-compatible provider key |
-| `ANTHROPIC_API_KEY` | Anthropic Claude provider key; sidecar prefers this over `Api.txt` when present |
+| `ANTHROPIC_API_KEY` | Anthropic provider key for separately configured stacks; ignored by LINE sidecar |
 | `OPENAI_BASE_URL` | provider base URL in stack scripts |
 | `OPENAI_API_FORMAT` | `chat` or `responses` |
 | `STACK_MODEL` | Podman stack model override |

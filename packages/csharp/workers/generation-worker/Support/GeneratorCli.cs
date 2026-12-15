@@ -46,7 +46,7 @@ public interface IGeneratorCli
 /// </summary>
 public sealed class NodeGeneratorCli : IGeneratorCli
 {
-    private static readonly HashSet<string> AllowedCommands = new(StringComparer.Ordinal) { "catalog", "validate", "build" };
+    private static readonly HashSet<string> AllowedCommands = new(StringComparer.Ordinal) { "catalog", "validate", "build", "build-game", "build-landmark", "build-photo" };
 
     private readonly GenerationWorkerOptions _options;
     private readonly ILogger _logger;

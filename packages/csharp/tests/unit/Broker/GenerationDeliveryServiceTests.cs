@@ -1,4 +1,6 @@
+using System.IO.Compression;
 using System.Net;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Broker.Services;
@@ -24,6 +26,7 @@ public sealed class GenerationDeliveryServiceTests : IDisposable
     private readonly GovernedGenerationTestSupport _env = new();
     private readonly IContainerManager _containers = Substitute.For<IContainerManager>();
     private readonly FakeDelivery _delivery = new();
+    private readonly ISemanticReleaseGate _gate = Substitute.For<ISemanticReleaseGate>();
     private readonly ManualTimeProvider _time = new(DateTimeOffset.UtcNow);
     private readonly SessionService _sessions;
     private readonly AgentSpawnService _spawnService;
@@ -33,6 +36,8 @@ public sealed class GenerationDeliveryServiceTests : IDisposable
         _sessions = new SessionService(_env.Db);
         _spawnService = new AgentSpawnService(_env.Db, new RegistrationCredentialService(_env.Db), _sessions);
         _containers.ListManagedAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult(new List<ManagedContainer>()));
+        _gate.CheckAsync(Arg.Any<ReleaseCandidate>(), Arg.Any<CancellationToken>())
+            .Returns(call => Task.FromResult(new ReleaseDecision(true, "matched", call.Arg<ReleaseCandidate>().ExpectedSha256!)));
     }
 
     public void Dispose() => _env.Dispose();
@@ -65,7 +70,7 @@ public sealed class GenerationDeliveryServiceTests : IDisposable
         }
     }
 
-    private GenerationDeliveryService Service(IGeneratedPackageDelivery? delivery = null) => new(
+    private GenerationDeliveryService Service(IGeneratedPackageDelivery? delivery = null, ISemanticReleaseGate? gate = null) => new(
         _env.Options,
         _env.Runs,
         delivery ?? _delivery,
@@ -75,7 +80,7 @@ public sealed class GenerationDeliveryServiceTests : IDisposable
         _env.Db,
         _env.Signal,
         NullLogger<GenerationDeliveryService>.Instance,
-        _time);
+        _time, releaseGate: gate ?? _gate);
 
     private BrokerTask TaskOf(string taskId) => _env.Db.Get<BrokerTask>(taskId)!;
 
@@ -90,10 +95,12 @@ public sealed class GenerationDeliveryServiceTests : IDisposable
             .Select(entry => JsonSerializer.Deserialize<HighLevelLineNotification>(entry.ContentRef)!)
             .ToList();
 
-    private void Ingested(string taskId)
+    private void Ingested(string taskId, string? sha256 = null)
         => _env.Runs.TryUpdate(taskId, "system:test", run =>
         {
             run.Status = GovernedGenerationRunStatus.Ingested;
+            run.ReleaseRequirement = "表單 Contacts：Search(文字)";
+            run.ZipSha256 = sha256 ?? new string('a', 64);
             run.DeliveredFileName = "ContactsDemo-scaffold.zip";
             run.DeliveredFilePath = Path.Combine(_env.DocumentsRoot, "ContactsDemo-scaffold.zip");
             return true;
@@ -120,6 +127,93 @@ public sealed class GenerationDeliveryServiceTests : IDisposable
         // 再處理一次不會重複交付。
         await Service().ProcessPendingAsync();
         _delivery.Delivered.Should().HaveCount(1);
+    }
+
+    [Fact]
+    public void FrozenRequirement_UsesOriginalAndRefinementsWithoutWorkspaceOrAccount()
+    {
+        var draft = new HighLevelTaskDraft
+        {
+            UserId = GovernedGenerationTestSupport.UserId,
+            ManagedPaths = _env.Workspace.GetManagedPaths(GovernedGenerationTestSupport.UserId, ensureExists: true)!,
+            OriginalMessage = $"Build Contacts in {_env.DocumentsRoot}",
+            ScaffoldSpec = new HighLevelSystemScaffoldSpec
+            {
+                ConfirmedRequirements = ["Search"],
+                RequirementNotes = ["Sort", "Search"]
+            }
+        };
+        var requirement = GovernedGenerationLauncher.FreezeReleaseRequirement(draft, _env.AccessRoot);
+        draft.ScaffoldSpec.RequirementNotes.Clear();
+        requirement.Should().Contain("Build Contacts").And.Contain("Search\nSort")
+            .And.NotContain(_env.Root).And.NotContain(draft.UserId);
+    }
+
+    [Fact]
+    public async Task MissingRequestedSearch_RealGateRejectsOnce_BeforeDriveArtifactOrLineDelivery()
+    {
+        var drive = new DriveHarness(_env, "network");
+        var taskId = _env.SeedRun();
+        var path = Path.Combine(_env.DocumentsRoot, "ContactsDemo-scaffold.zip");
+        using (var zip = ZipFile.Open(path, ZipArchiveMode.Create))
+        {
+            var repo = new DirectoryInfo(AppContext.BaseDirectory);
+            while (!File.Exists(Path.Combine(repo.FullName, "templates", "definition-site", "boot.js")))
+                repo = repo.Parent ?? throw new DirectoryNotFoundException("Missing templates/definition-site.");
+            foreach (var name in new[] { "index.html", "boot.js" })
+                zip.CreateEntryFromFile(Path.Combine(repo.FullName, "templates", "definition-site", name), "site/" + name);
+            using (var manifest = new StreamWriter(zip.CreateEntry("site/site.json").Open()))
+                manifest.Write("""{"format":"definition-site-v1","pages":["contacts"]}""");
+            using var writer = new StreamWriter(zip.CreateEntry("site/definitions/contacts.json").Open());
+            writer.Write("""{"name":"Contacts","type":"form","fields":[{"name":"Other","type":"text","label":"Other"}]}""");
+        }
+        var sha = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path)));
+        Ingested(taskId, sha);
+        var audit = Substitute.For<IAuditService>();
+        var gate = new SemanticReleaseGate(audit, NullLogger<SemanticReleaseGate>.Instance);
+        var service = Service(new LineGeneratedPackageDelivery(drive.Delivery), gate);
+
+        await service.ProcessPendingAsync();
+        await service.ProcessPendingAsync();
+
+        var auditArgs = audit.ReceivedCalls().Single().GetArguments();
+        auditArgs[1].Should().Be("SEMANTIC_RELEASE_CHECK");
+        auditArgs[3].Should().Be(taskId);
+        var details = JsonSerializer.Deserialize<JsonElement>((string)auditArgs[6]!);
+        details.GetProperty("code").GetString().Should().Be("missing_requirement");
+        details.GetProperty("artifactSha256").GetString().Should().BeEquivalentTo(sha);
+        var run = _env.Runs.Get(taskId)!;
+        run.Status.Should().Be(GovernedGenerationRunStatus.Failed);
+        run.FailureReason.Should().Be("semantic_release_rejected");
+        run.DeliveryAttempts.Should().Be(0);
+        TaskOf(taskId).State.Should().Be(TaskState.Failed);
+        Principal(taskId).Status.Should().Be(EntityStatus.Disabled);
+        drive.UploadAttempts.Should().Be(0);
+        _env.Workspace.ListArtifacts(GovernedGenerationTestSupport.UserId).Should().BeEmpty();
+        Notifications().Single().Body.Should().Contain("未交付").And.NotContain("http").And.NotContain(_env.Root);
+    }
+
+    [Fact]
+    public async Task AdminStopWhileChecking_DiscardsLateApproval()
+    {
+        var taskId = _env.SeedRun();
+        Ingested(taskId);
+        var service = Service();
+        var pending = new TaskCompletionSource<ReleaseDecision>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _gate.CheckAsync(Arg.Any<ReleaseCandidate>(), Arg.Any<CancellationToken>()).Returns(pending.Task);
+        var pass = service.ProcessPendingAsync();
+        try
+        {
+            (await service.StopByAdminAsync(taskId).WaitAsync(TimeSpan.FromSeconds(5))).Should().BeTrue();
+        }
+        finally
+        {
+            pending.SetResult(new ReleaseDecision(true, "matched", new string('a', 64)));
+            await pass;
+        }
+        _env.Runs.Get(taskId)!.FailureReason.Should().Be("stopped_by_admin");
+        _delivery.Delivered.Should().BeEmpty();
+        Notifications().Should().ContainSingle();
     }
 
     [Fact]
@@ -572,7 +666,8 @@ public sealed class GenerationDeliveryServiceTests : IDisposable
         _env.Signal,
         NullLogger<GenerationDeliveryService>.Instance,
         _time,
-        new HighLevelCoordinatorOptions { Generation = new HighLevelGenerationOptions { SystemScaffoldMode = mode } });
+        new HighLevelCoordinatorOptions { Generation = new HighLevelGenerationOptions { SystemScaffoldMode = mode } },
+        _gate);
 
     [Fact]
     public async Task LegacyMode_WithoutOpenRuns_StopsPolling()

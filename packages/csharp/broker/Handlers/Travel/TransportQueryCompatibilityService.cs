@@ -60,6 +60,7 @@ internal static class TransportQueryCompatibilityService
         {
             ResultTypeValue = resultType,
             Answer = answer,
+            Records = ReadRecords(normalizedMode, rawTdxResult),
             NormalizedQuery = ToObjectDictionary(normalizedQuery),
             MissingFields = missingDate ? ["date"] : [],
             Evidence =
@@ -88,6 +89,18 @@ internal static class TransportQueryCompatibilityService
         }
 
         return response;
+    }
+
+    // The public formatter reads named values, never the provider's prose Answer.
+    internal static List<Dictionary<string, object?>> ReadRecords(string mode, object? raw)
+    {
+        if (raw == null) return [];
+        var key = mode switch { "flight" => "flights", "bus" => "buses", _ => "trains" };
+        var root = JsonSerializer.SerializeToElement(raw);
+        if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty(key, out var rows) ||
+            rows.ValueKind != JsonValueKind.Array) return [];
+        return rows.EnumerateArray().Where(row => row.ValueKind == JsonValueKind.Object)
+            .Select(row => row.Deserialize<Dictionary<string, object?>>()!).ToList();
     }
 
     private static Dictionary<string, string?> BuildNormalizedQuery(

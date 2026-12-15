@@ -67,7 +67,7 @@ public class HighLevelAtomicTaskChainGateTests
     }
 
     [Theory]
-    [InlineData("""{"decision":"allow","score":0.49,"evidence_digest":"digest","reason":"weak"}""", "score")]
+    [InlineData("""{"decision":"allow","score":1,"reason":"missing evidence"}""", "digest")]
     [InlineData("""{"decision":"allow","score":0.92,"evidence_digest":"digest","reason":"scope","overreach":true}""", "overreach")]
     [InlineData("""{"decision":"allow","score":0.92,"evidence_digest":"digest","reason":"purpose","missing_purpose":true}""", "purpose")]
     public async Task VerifyPreDispatchAsync_RiskyPreconditions_Deny(string responseJson, string reasonFragment)

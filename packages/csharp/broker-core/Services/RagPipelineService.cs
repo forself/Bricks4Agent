@@ -24,14 +24,17 @@ public class RagPipelineService
     private const int MaxEmbeddingCacheSize = 200;
 
     public RagPipelineService(RagPipelineOptions options, Action<string>? log = null)
+        : this(options, log, new HttpClient())
+    {
+    }
+
+    public RagPipelineService(RagPipelineOptions options, Action<string>? log, HttpClient httpClient)
     {
         _options = options;
         _log = log;
-        _httpClient = new HttpClient
-        {
-            BaseAddress = new Uri(options.OllamaBaseUrl),
-            Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds)
-        };
+        _httpClient = httpClient;
+        _httpClient.BaseAddress = new Uri(options.OllamaBaseUrl);
+        _httpClient.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
     }
 
     public bool QueryRewriteEnabled => _options.QueryRewriteEnabled;
@@ -233,6 +236,7 @@ public class RagPipelineService
             model,
             prompt,
             stream = false,
+            think = false,
             options = new { temperature = 0.1, num_predict = 500 }
         });
 
@@ -335,15 +339,15 @@ public class RagPipelineOptions
     // ── Query Rewrite ──
     public bool QueryRewriteEnabled { get; set; } = true;
     /// <summary>查詢改寫用的模型（輕量模型即可）</summary>
-    public string QueryRewriteModel { get; set; } = "glm-4.7-flash";
+    public string QueryRewriteModel { get; set; } = LlmProxyOptions.DefaultOllamaModel;
 
     // ── Re-ranking ──
     public bool RerankEnabled { get; set; } = true;
     /// <summary>重排序用的模型</summary>
-    public string RerankModel { get; set; } = "glm-4.7-flash";
+    public string RerankModel { get; set; } = LlmProxyOptions.DefaultOllamaModel;
 
     /// <summary>備用模型（主模型不可用時使用）</summary>
-    public string FallbackModel { get; set; } = "glm-4.7-flash";
+    public string FallbackModel { get; set; } = LlmProxyOptions.DefaultOllamaModel;
 
     // ── Cache ──
     public bool CacheEnabled { get; set; } = true;

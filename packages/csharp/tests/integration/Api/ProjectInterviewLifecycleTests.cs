@@ -91,7 +91,7 @@ public class ProjectInterviewLifecycleTests : IClassFixture<BrokerFixture>
         await _fixture.SendHighLevelLineTextAsync("/proj", userId);
         await _fixture.AgeProjectInterviewRequirementsAsync("line", userId, TimeSpan.FromHours(2));
 
-        using var response = await _fixture.SendHighLevelLineTextAsync("hello", userId);
+        using var response = await _fixture.ConfirmLinePackageAsync("hello", userId);
         var data = response.RootElement.GetProperty("data");
 
         data.GetProperty("mode").GetString().Should().Be("conversation");

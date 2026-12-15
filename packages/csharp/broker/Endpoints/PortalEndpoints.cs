@@ -102,7 +102,7 @@ public static class PortalEndpoints
             if (!RequestBodyHelper.TryGetRequired(body, "message", out var message, out var error))
                 return error!;
 
-            var result = await coordinator.ProcessLineMessageAsync(session.UserId, message, cancellationToken);
+            var result = await coordinator.ProcessLineMessageAsync(session.UserId, message, cancellationToken, fromPortal: true);
             var artifacts = workspace.ListArtifacts(session.UserId, 20)
                 .Select(item => ToArtifactDto(item, downloads))
                 .ToArray();
@@ -110,7 +110,7 @@ public static class PortalEndpoints
             return Results.Ok(ApiResponseHelper.Success(new
             {
                 user_id = session.UserId,
-                message,
+                message = message.TrimStart().StartsWith("/工作包", StringComparison.Ordinal) ? "工作包操作" : message,
                 effective_user_id = result.EffectiveUserId,
                 result = ToProcessResultDto(result),
                 artifacts
@@ -227,6 +227,7 @@ public static class PortalEndpoints
             mode = result.Mode.ToString().ToLowerInvariant(),
             effective_user_id = result.EffectiveUserId,
             reply = result.Reply,
+            work_package_token = result.WorkPackageToken,
             follow_up_messages = result.FollowUpMessages ?? [],
             error = result.Error,
             decision_reason = result.DecisionReason,

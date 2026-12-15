@@ -21,16 +21,23 @@ public static class HighLevelEndpoints
                 return err!;
             }
 
+            byte[]? photo=null;
+            if(body.TryGetProperty("photo",out var image)&&image.ValueKind!=JsonValueKind.Null){
+                if(values["message"]!="/照片VR"||image.ValueKind!=JsonValueKind.String||image.GetString()!.Length>819200||
+                   !image.TryGetBytesFromBase64(out photo)||photo.Length is <12 or >614400)
+                    return Results.BadRequest(ApiResponseHelper.Error("Invalid LINE photo.",400));
+            }
             var result = await coordinator.ProcessLineMessageAsync(
                 values["user_id"],
                 values["message"],
-                cancellationToken);
+                cancellationToken, ReadMillis(body,"event_ms"),photo,body.TryGetProperty("preview",out var preview)&&preview.ValueKind==JsonValueKind.True);
 
             return Results.Ok(ApiResponseHelper.Success(new
             {
                 mode = result.Mode.ToString().ToLowerInvariant(),
                 effective_user_id = result.EffectiveUserId,
                 reply = result.Reply,
+                work_package_token = result.WorkPackageToken,
                 follow_up_messages = result.FollowUpMessages,
                 error = result.Error,
                 decision_reason = result.DecisionReason,
@@ -188,7 +195,7 @@ public static class HighLevelEndpoints
             var error = body.TryGetProperty("error", out var errorProp) && errorProp.ValueKind == JsonValueKind.String
                 ? errorProp.GetString()
                 : null;
-            var completed = coordinator.CompleteLineNotification(values["notification_id"], values["status"], error);
+            var completed = coordinator.CompleteLineNotification(values["notification_id"], values["status"], error,ReadMillis(body,"delivered_ms"));
             if (completed == null)
             {
                 return Results.NotFound(ApiResponseHelper.Error("Notification not found.", 404));
@@ -197,4 +204,6 @@ public static class HighLevelEndpoints
             return Results.Ok(ApiResponseHelper.Success(completed));
         }).WithBrokerAuthPolicy(BrokerAuthPolicy.WorkerSignature);
     }
+    private static long? ReadMillis(JsonElement body,string key) =>
+        body.TryGetProperty(key,out var value) && value.ValueKind==JsonValueKind.Number && value.TryGetInt64(out var ms) && ms>0 ? ms:null;
 }

@@ -9,6 +9,7 @@ const { StateMachine } = require('./lib/state-machine');
 const { buildCrudPipeline } = require('./lib/pipelines/crud-pipeline');
 const { runPipelines } = require('./lib/pipelines/pipeline-runner');
 const { createProvider, listProviders } = require('./lib/providers/provider-factory');
+const { DEFAULT_OLLAMA_MODEL } = require('./lib/providers/ollama-provider');
 const { resolveProjectRoot, bold, logInfo, logError, logWarn, parseMaxIterations, DEFAULT_MAX_ITERATIONS } = require('./lib/utils');
 
 function parseArgs(argv) {
@@ -22,7 +23,7 @@ function parseArgs(argv) {
         dryRun: false,
         validateOnly: false,
         force: false,
-        model: 'llama3.1',
+        model: DEFAULT_OLLAMA_MODEL,
         modelExplicit: false,
         host: null,
         provider: null,
@@ -164,12 +165,12 @@ Usage:
 
 General:
   --run, -r "<prompt>"     Run a single prompt
-  --model, -m <name>       Model name (default: llama3.1)
+  --model, -m <name>       Model name (local default: ${DEFAULT_OLLAMA_MODEL})
   --provider, -P <type>    Provider: ${providers}
   --api-key, -k <key>      Provider API key
   --host, -H <url>         Custom provider base URL
   --no-stream              Disable streaming output
-  --force-react            Force ReAct XML tool mode
+  --force-react            Text only (legacy flag; XML is not executed)
   --force-native           Force native tool calling mode
   --max-iterations <n>     Max agent iterations, 1-100 (default: AGENT_MAX_ITERATIONS or 20)
   --no-confirm             Skip confirmation prompts

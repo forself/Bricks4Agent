@@ -15,6 +15,8 @@ using Microsoft.Extensions.FileProviders;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
+var registrationOnly = builder.Configuration.GetValue<bool>("PublicRegistration:Only");
+var agentIngressPort = registrationOnly ? 0 : AgentIngress.Configure(builder);
 
 Console.InputEncoding = new UTF8Encoding(false);
 Console.OutputEncoding = new UTF8Encoding(false);
@@ -204,10 +206,21 @@ builder.Services.AddSingleton<IPolicyEngine>(sp =>
     new PolicyEngine(sp.GetRequiredService<ISchemaValidator>(), policyOptions));
 var llmProxyOptions = builder.Configuration.GetSection("LlmProxy").Get<LlmProxyOptions>()
     ?? new LlmProxyOptions();
+llmProxyOptions.ValidateTransport();
 builder.Services.AddSingleton(llmProxyOptions);
+var gpuScheduling = !registrationOnly && !llmProxyOptions.IsIsolated &&
+    (builder.Configuration.GetValue<bool?>("GpuScheduling:Enabled") ??
+        (builder.Configuration.GetValue<bool>("LineMedia:Enabled") && !builder.Environment.IsEnvironment("Testing")));
+if (gpuScheduling)
+{
+    builder.Services.AddGpuScheduling(builder.Configuration, llmProxyOptions);
+}
 // [MONITORING EXTRACTION] LLM 觀測：raw LlmProxyService 用 typed HttpClient，外面包 Metered 裝飾器
 builder.Services.AddSingleton<BrokerCore.Services.LlmProxyMetrics>();
-builder.Services.AddHttpClient<LlmProxyService>();
+if (llmProxyOptions.IsIsolated)
+    builder.Services.AddSingleton(_ => LlmProxyService.CreateIsolated(llmProxyOptions));
+else
+    builder.Services.AddHttpClient<LlmProxyService>().ScheduleLocalInference(gpuScheduling);
 builder.Services.AddSingleton<ILlmProxyService>(sp =>
     new BrokerCore.Services.MeteredLlmProxyService(
         sp.GetRequiredService<LlmProxyService>(),
@@ -274,6 +287,9 @@ builder.Services.AddSingleton<Broker.Services.SidecarPublicUrlResolver>();
 builder.Services.AddSingleton<Broker.Services.BrokerArtifactDownloadService>();
 builder.Services.AddSingleton<Broker.Services.ApprovalLinkService>();
 builder.Services.AddSingleton<Broker.Services.LineArtifactDeliveryService>();
+builder.Services.AddSingleton<ISemanticReleaseGate, SemanticReleaseGate>();
+builder.Services.AddSingleton<Broker.Services.LineMediaJobs>();
+builder.Services.AddHostedService(sp=>sp.GetRequiredService<Broker.Services.LineMediaJobs>());
 builder.Services.AddSingleton<Broker.Services.HighLevelSystemScaffoldSpecStore>();
 builder.Services.AddSingleton<Broker.Services.HighLevelSystemScaffoldIterationStore>();
 builder.Services.AddSingleton<Broker.Services.HighLevelSystemScaffoldProgressStore>();
@@ -326,7 +342,7 @@ builder.Services.AddSingleton<BrokerCore.Services.IAtomicTaskChainMaterializer, 
 builder.Services.AddSingleton<BrokerCore.Services.IPlanApprovalResumeService, BrokerCore.Services.PlanApprovalResumeService>();
 builder.Services.AddSingleton<Broker.Services.Atomic.AtomicIntentOntologyProvider>();
 builder.Services.AddSingleton<Broker.Services.Atomic.HighLevelPropositionDecomposer>();
-builder.Services.AddSingleton<Broker.Services.Atomic.IAtomicVerificationClient, Broker.Services.Atomic.LlmAtomicVerificationClient>();
+builder.Services.AddSingleton<Broker.Services.Atomic.IAtomicVerificationClient, Broker.Services.Atomic.DeterministicAtomicVerificationClient>();
 builder.Services.AddSingleton<Broker.Services.Atomic.AtomicTaskChainVerifier>();
 builder.Services.AddSingleton<Broker.Services.Atomic.AtomicTaskChainResponseComposer>();
 builder.Services.AddSingleton<Broker.Services.Atomic.HighLevelAtomicTaskChainGate>();
@@ -532,7 +548,8 @@ builder.Services.AddSingleton(embeddingConfig);
 builder.Services.AddSingleton<BrokerCore.Services.EmbeddingService>(sp =>
     new BrokerCore.Services.EmbeddingService(
         sp.GetRequiredService<BrokerCore.Services.EmbeddingOptions>(),
-        msg => sp.GetRequiredService<ILogger<BrokerCore.Services.EmbeddingService>>().LogInformation(msg)));
+        msg => sp.GetRequiredService<ILogger<BrokerCore.Services.EmbeddingService>>().LogInformation(msg),
+        sp.GetRequiredService<IHttpClientFactory>().CreateClient("local-embedding")));
 startupLogger.LogInformation("Embedding service: enabled={Enabled}, model={Model}",
     embeddingConfig.Enabled, embeddingConfig.Model);
 
@@ -546,7 +563,8 @@ builder.Services.AddSingleton(ragPipelineConfig);
 builder.Services.AddSingleton<BrokerCore.Services.RagPipelineService>(sp =>
     new BrokerCore.Services.RagPipelineService(
         sp.GetRequiredService<BrokerCore.Services.RagPipelineOptions>(),
-        msg => sp.GetRequiredService<ILogger<BrokerCore.Services.RagPipelineService>>().LogInformation(msg)));
+        msg => sp.GetRequiredService<ILogger<BrokerCore.Services.RagPipelineService>>().LogInformation(msg),
+        sp.GetRequiredService<IHttpClientFactory>().CreateClient("local-rag")));
 startupLogger.LogInformation(
     "RAG Pipeline: queryRewrite={QR}, rerank={RR}, cache={C}",
     ragPipelineConfig.QueryRewriteEnabled, ragPipelineConfig.RerankEnabled, ragPipelineConfig.CacheEnabled);
@@ -568,7 +586,7 @@ builder.Services.AddHttpClient("high-level-llm", client =>
         client.DefaultRequestHeaders.Authorization =
             new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", highLevelLlmOptions.ApiKey);
     }
-});
+}).ScheduleLocalInference(gpuScheduling);
 builder.Services.AddSingleton<Broker.Services.LineChatGateway>();
 builder.Services.AddSingleton<Broker.Services.HighLevelQueryToolMediator>();
 builder.Services.AddSingleton<Broker.Services.HighLevelRelationQueryService>();
@@ -626,7 +644,9 @@ builder.Services.AddSingleton<IBrokerService>(sp =>
         // generate_scaffold 的結果先經 broker 驗證並收下產物（路徑、sha256、證據）才算成功；
         // 包在註冊的分派器外層，不論分派器是 pool、strict 或 in-process（測試替換的也一樣）。
         new Broker.Services.GenerationIngestingDispatcher(
-            sp.GetRequiredService<IExecutionDispatcher>(),
+            gpuScheduling
+                ? new ScheduledMediaDispatcher(sp.GetRequiredService<IExecutionDispatcher>(), sp.GetRequiredService<GpuScheduler>())
+                : sp.GetRequiredService<IExecutionDispatcher>(),
             sp.GetRequiredService<Broker.Services.GenerationPackageIngestor>()),
         sp.GetRequiredService<IToolSpecStatusChecker>(),
         sp.GetRequiredService<IApprovalNotifier>()));
@@ -642,6 +662,8 @@ builder.Services.AddSingleton<IPlanEngine>(sp =>
 var app = builder.Build();
 
 app.Logger.LogInformation("Broker database path: {DbPath}", dbPath);
+if (agentIngressPort != 0)
+    AgentIngress.Protect(app, agentIngressPort);
 
 app.Use(async (context, next) =>
 {

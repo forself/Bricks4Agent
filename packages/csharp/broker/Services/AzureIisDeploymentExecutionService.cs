@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Security.Cryptography;
 using System.Text.Json;
 using BrokerCore.Contracts;
 using BrokerCore.Data;
@@ -15,6 +16,7 @@ public sealed class AzureIisDeploymentExecutionService
     private readonly AzureIisDeploymentHealthCheckService _healthChecks;
     private readonly ISharedContextService _sharedContextService;
     private readonly BrokerDb _db;
+    private readonly ISemanticReleaseGate? _releaseGate;
 
     public AzureIisDeploymentExecutionService(
         IAzureIisDeploymentRequestBuilder builder,
@@ -22,7 +24,8 @@ public sealed class AzureIisDeploymentExecutionService
         IProcessRunner processRunner,
         AzureIisDeploymentHealthCheckService healthChecks,
         ISharedContextService sharedContextService,
-        BrokerDb db)
+        BrokerDb db,
+        ISemanticReleaseGate? releaseGate = null)
     {
         _builder = builder;
         _secretResolver = secretResolver;
@@ -30,6 +33,7 @@ public sealed class AzureIisDeploymentExecutionService
         _healthChecks = healthChecks;
         _sharedContextService = sharedContextService;
         _db = db;
+        _releaseGate = releaseGate;
     }
 
     public async Task<AzureIisDeploymentExecutionEnvelope> ExecuteAsync(
@@ -70,10 +74,10 @@ public sealed class AzureIisDeploymentExecutionService
         ZipFile.CreateFromDirectory(request.PublishOutputPath, request.PackagePath, CompressionLevel.Optimal, includeBaseDirectory: false);
         var scriptPath = Path.Combine(requestRoot, "deploy.ps1");
         var scriptPreview = AzureIisPowerShellScriptBuilder.Build(request);
-        File.WriteAllText(scriptPath, scriptPreview);
 
         if (dryRun)
         {
+            File.WriteAllText(scriptPath, scriptPreview);
             return OkWithEvidence(
                 request,
                 AzureIisDeploymentResult.Ok(
@@ -93,6 +97,33 @@ public sealed class AzureIisDeploymentExecutionService
                     })));
         }
 
+        if (_releaseGate is null)
+            return RejectRelease(request, "semantic_release_unavailable");
+
+        // Keep the ZIP read-shared through PowerShell's copy on Windows.
+        using var package = File.OpenRead(request.PackagePath);
+        string sha256;
+        ReleaseDecision decision;
+        try
+        {
+            sha256 = Convert.ToHexString(await SHA256.HashDataAsync(package, cancellationToken));
+            // Only the approved target mode enters the contract, never host paths or credentials.
+            var candidate = new ReleaseCandidate(
+                request.TaskId, "deployment", $".NET publish ZIP for IIS ({request.DeploymentMode}).",
+                Path.GetFileName(request.PackagePath), FilePath: request.PackagePath, ExpectedSha256: sha256);
+            decision = await _releaseGate.CheckAsync(candidate, cancellationToken);
+        }
+        catch (Exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            return RejectRelease(request, "semantic_release_unavailable");
+        }
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!decision.Allowed)
+            return RejectRelease(request, decision.Code);
+        if (!string.Equals(sha256, decision.Sha256, StringComparison.OrdinalIgnoreCase))
+            return RejectRelease(request, "semantic_release_hash_mismatch");
+
+        File.WriteAllText(scriptPath, scriptPreview);
         var secret = _secretResolver.Resolve(request.SecretRef);
         if (secret == null)
         {
@@ -260,6 +291,10 @@ public sealed class AzureIisDeploymentExecutionService
             ? (true, "rolled back to the previous deployment")
             : (false, $"rollback also failed: {rollbackRun.StandardError}");
     }
+
+    private AzureIisDeploymentExecutionEnvelope RejectRelease(AzureIisDeploymentRequest request, string code)
+        => FailWithEvidence(request, "deployment_semantic_rejected",
+            AzureIisDeploymentResult.Fail(request.RequestId, request.TargetId, "semantic_release", code));
 
     private AzureIisDeploymentExecutionEnvelope OkWithEvidence(AzureIisDeploymentRequest request, AzureIisDeploymentResult result)
     {

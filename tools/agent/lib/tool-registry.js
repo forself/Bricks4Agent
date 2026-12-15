@@ -600,6 +600,23 @@ const TOOL_HANDLERS = {
     search_content: searchContent,
 };
 
+// A catalog entry (or even a grant) is not permission to expose a new operation
+// to the model. Agent lifecycle, approvals and unrestricted shell stay out.
+const GOVERNED_TOOLS = new Set([
+    'read_file', 'write_file', 'list_directory', 'search_files', 'search_content',
+    'send_line_message', 'send_line_notification', 'send_line_audio', 'read_line_messages',
+    'conv_log_append', 'conv_log_read',
+    'memory_store', 'memory_retrieve', 'memory_delete', 'memory_fulltext_search', 'memory_semantic_search',
+    'rag_retrieve', 'rag_import', 'rag_import_web', 'web_search', 'web_fetch', 'list_agents',
+    'apply_patch', 'run_build_test', 'query_component_catalog', 'validate_definition', 'generate_scaffold',
+]);
+
+function isGovernedTool(name) {
+    return GOVERNED_TOOLS.has(name);
+}
+
+const LOCAL_TOOL_NAMES = Object.freeze(Object.keys(TOOL_HANDLERS));
+
 /**
  * 執行工具呼叫
  * @param {string} name - 工具名稱
@@ -608,13 +625,12 @@ const TOOL_HANDLERS = {
  * @returns {Promise<string>} 執行結果
  */
 async function executeTool(name, args, context) {
-    const handler = TOOL_HANDLERS[name];
-    if (!handler) {
-        return `❌ 未知工具: ${name}。可用工具: ${Object.keys(TOOL_HANDLERS).join(', ')}`;
+    if (!LOCAL_TOOL_NAMES.includes(name)) {
+        return `❌ 未知工具。可用工具: ${LOCAL_TOOL_NAMES.join(', ')}`;
     }
 
     try {
-        return await handler(args || {}, context);
+        return await TOOL_HANDLERS[name](args || {}, context);
     } catch (e) {
         return `❌ 工具執行錯誤 [${name}]: ${e.message}`;
     }
@@ -641,6 +657,7 @@ function getToolNamesForCapabilities(capabilityIds = []) {
     return TOOL_DEFINITIONS
         .map((def) => def.function.name)
         .filter((toolName) => {
+            if (!isGovernedTool(toolName)) return false;
             const capabilityId = TOOL_TO_CAPABILITY[toolName];
             if (!capabilityId || !allowedCapabilities.has(capabilityId) || seen.has(toolName)) {
                 return false;
@@ -651,7 +668,7 @@ function getToolNamesForCapabilities(capabilityIds = []) {
 }
 
 function capabilityIdForTool(name) {
-    return TOOL_TO_CAPABILITY[name] || null;
+    return typeof name === 'string' && Object.hasOwn(TOOL_TO_CAPABILITY, name) ? TOOL_TO_CAPABILITY[name] : null;
 }
 
 /**
@@ -677,6 +694,8 @@ function getToolDescriptions(options = {}) {
 }
 
 module.exports = {
+    LOCAL_TOOL_NAMES,
+    isGovernedTool,
     GENERATION_CAPABILITY_IDS,
     GENERATION_SCAFFOLD_CAPABILITY_ID,
     TOOL_DEFINITIONS,

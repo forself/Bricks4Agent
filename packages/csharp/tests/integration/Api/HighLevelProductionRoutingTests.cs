@@ -19,7 +19,7 @@ public class HighLevelProductionRoutingTests : IClassFixture<BrokerFixture>
         var userId = $"line-production-creative-doc-{Guid.NewGuid():N}";
         await _fixture.EnableLineProductionAsync(userId);
 
-        using var response = await _fixture.SendHighLevelLineTextAsync("/建立 童話故事", userId);
+        using var response = await _fixture.ConfirmLinePackageAsync("/建立 童話故事", userId);
         var data = response.RootElement.GetProperty("data");
         var draft = data.GetProperty("draft");
 
@@ -35,7 +35,7 @@ public class HighLevelProductionRoutingTests : IClassFixture<BrokerFixture>
         var userId = $"line-production-creative-site-{Guid.NewGuid():N}";
         await _fixture.EnableLineProductionAsync(userId);
 
-        using var response = await _fixture.SendHighLevelLineTextAsync("/建立 童話故事網站", userId);
+        using var response = await _fixture.ConfirmLinePackageAsync("/建立 童話故事網站", userId);
         var draft = response.RootElement.GetProperty("data").GetProperty("draft");
 
         draft.GetProperty("taskType").GetString().Should().Be("code_gen");

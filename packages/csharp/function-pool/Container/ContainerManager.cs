@@ -134,6 +134,15 @@ public class ContainerManager : IContainerManager
         return Task.FromResult(_containers.Values.ToList());
     }
 
+    public async Task<bool> IsExitedAsync(string containerId, CancellationToken ct = default)
+    {
+        if (!Regex.IsMatch(containerId, @"\A[0-9a-f]{12,64}\z", RegexOptions.CultureInvariant))
+            return false;
+        var (exitCode, stdout, _) = await RunCommandAsync(
+            _config.Runtime, new[] { "inspect", "--format", "{{.State.Status}}", containerId }, TimeSpan.FromSeconds(5), ct);
+        return exitCode == 0 && (stdout.Trim() is "exited" or "dead");
+    }
+
     public async Task<string> GetLogsAsync(string containerId, int tailLines = 50, CancellationToken ct = default)
     {
         var (_, stdout, stderr) = await RunCommandAsync(

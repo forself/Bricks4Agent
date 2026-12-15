@@ -142,9 +142,10 @@ class OpenAIProvider extends BaseProvider {
             const msg = choice && choice.message || {};
             return {
                 content: msg.content || '',
-                toolCalls: this._normalizeToolCalls(msg.tool_calls || []),
+                toolCalls: msg.tool_calls ?? [],
                 thinking: '',
-                done: true,
+                done: !res.data.error && (choice?.finish_reason == null
+                    || ['stop', 'tool_calls'].includes(choice.finish_reason)),
                 model: res.data.model || model,
                 totalDuration: 0,
                 evalCount: res.data.usage ? res.data.usage.completion_tokens : 0,
@@ -531,17 +532,8 @@ class OpenAIProvider extends BaseProvider {
         if (data.output && Array.isArray(data.output)) {
             for (const item of data.output) {
                 if (item.type === 'function_call') {
-                    let args = {};
-                    if (item.arguments) {
-                        if (typeof item.arguments === 'string') {
-                            try { args = JSON.parse(item.arguments); }
-                            catch (_) { args = { _raw: item.arguments }; }
-                        } else {
-                            args = item.arguments;
-                        }
-                    }
-                    const tc = { function: { name: item.name, arguments: args } };
-                    if (item.call_id) tc.id = item.call_id;
+                    if (item.status != null && item.status !== 'completed') throw new Error('Incomplete function call');
+                    const tc = { id: item.call_id, function: { name: item.name, arguments: item.arguments } };
                     toolCalls.push(tc);
                 }
             }
@@ -551,27 +543,11 @@ class OpenAIProvider extends BaseProvider {
             content: textContent,
             toolCalls,
             thinking: '',
-            done: true,
+            done: !data.error && (data.status == null || data.status === 'completed'),
             model: data.model || fallbackModel,
             totalDuration: 0,
             evalCount: data.usage ? (data.usage.output_tokens || 0) : 0,
         };
-    }
-
-    /**
-     * 正規化 tool_calls（Chat Completions 格式）
-     */
-    _normalizeToolCalls(toolCalls) {
-        return toolCalls.map(tc => {
-            const fn = tc.function || {};
-            let args = fn.arguments || {};
-            if (typeof args === 'string') {
-                try { args = JSON.parse(args); } catch (_) { args = { _raw: args }; }
-            }
-            const result = { function: { name: fn.name, arguments: args } };
-            if (tc.id) result.id = tc.id;
-            return result;
-        });
     }
 
     // ─── 模型管理 ───

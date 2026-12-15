@@ -553,16 +553,11 @@ assertIncludes('podman stack forces utf8 compose output', podmanStackTest, "PYTH
 assertNotIncludes('podman stack avoids compose build flag', podmanStackTest, "'--build'");
 
 const ollamaHostCompose = read('tools/agent/container/compose.ollama-host.yml');
-assertIncludes('ollama host compose defaults to qwen3.6', ollamaHostCompose, 'qwen3.6:latest');
-assertNotIncludes('ollama host compose does not default qwen3-coder', ollamaHostCompose, 'qwen3-coder:30b');
-
-const ollamaHostStackTest = read('tools/agent/tests/test-podman-ollama-host-stack.js');
-assertIncludes('ollama host auto-selection prefers qwen3.6', ollamaHostStackTest, "const preferredModels = ['qwen3.6:latest', 'qwen3.6'];");
-
-const sidecarStartScript = read('packages/csharp/workers/line-worker/start-sidecar-stack.ps1');
-assertIncludes('sidecar can read Anthropic API key', sidecarStartScript, 'ANTHROPIC_API_KEY');
-assertIncludes('sidecar can select Anthropic high-level provider', sidecarStartScript, 'Provider = "anthropic"');
-assertIncludes('sidecar defaults Anthropic model to Claude Sonnet 4.6', sidecarStartScript, 'claude-sonnet-4-6');
+const ollamaModel = 'qwen4:35b-a3b-q4_K_M';
+const stackModel = '"${STACK_MODEL:-' + ollamaModel + '}"';
+assertIncludes('ollama host broker default', ollamaHostCompose, 'LlmProxy__DefaultModel: ' + stackModel);
+assertIncludes('ollama host runtime descriptor default', ollamaHostCompose, '"default_model":' + stackModel);
+assertIncludes('ollama host agent default', ollamaHostCompose, 'AGENT_MODEL: ' + stackModel);
 
 const packageJson = read('package.json');
 assertIncludes('package exposes Anthropic provider smoke validation', packageJson, '"validate:anthropic-provider-smoke"');
@@ -773,25 +768,70 @@ for (const docPath of [
         assertIncludes(`generation worker registers ${handler}`, generationProgram, `new ${handler}(`);
     }
 
-    // sidecar 與手動啟動：generation-worker 有憑證；只有 -GenerationMode Governed 才啟動它並切換 broker 的模式。
-    assertIncludes('sidecar provisions a generation worker credential', sidecarScript, '"site-crawler-worker", "generation-worker")');
+    // 只讀取指定宣告中的字串常值，允許新增或重排 worker，不從註解或其他清單補足缺項。
+    function assertWorkerList(name, match, required) {
+        assert(match, name + ': missing worker list');
+        const workers = match[1].split(',').map(item => {
+            const literal = item.trim().match(/^(['"])([\w-]+)\1$/);
+            assert(literal, name + ': expected a quoted worker name');
+            return literal[2];
+        });
+        for (const worker of required) {
+            assert(workers.includes(worker), name + ': missing ' + worker);
+        }
+    }
+
+    const requiredWorkers = {
+        file: 'file-worker',
+        browser: 'browser-worker',
+        'transport-tdx': 'transport-tdx',
+        'site-crawler': 'site-crawler-worker',
+        generation: 'generation-worker',
+        media: 'media-worker',
+        'media-proposal': 'media-proposal-worker',
+    };
+    assertWorkerList('sidecar $workerAuthTypes',
+        sidecarScript.match(/^\s*\$workerAuthTypes\s*=\s*@\(([^)]*)\)/m),
+        ['line-worker', ...Object.values(requiredWorkers)]);
+    const runWorker = read('packages/csharp/workers/run-worker.ps1');
+    assertWorkerList('run-worker -Worker ValidateSet',
+        runWorker.match(/^\s*\[ValidateSet\(([^)]*)\)\]\s*\[string\]\$Worker\b/m),
+        Object.keys(requiredWorkers));
+    const workerMap = runWorker.match(/^\s*\$workerMap\s*=\s*@\{([\s\S]*?)^\s*\}/m);
+    assert(workerMap, 'run-worker: missing $workerMap');
+    const types = new Map();
+    for (const [, worker, type] of workerMap[1].matchAll(/^\s*"([\w-]+)"\s*=\s*@\{[^{}]*?\bType\s*=\s*"([\w-]+)"/gm)) {
+        types.set(worker, type);
+    }
+    for (const [worker, type] of Object.entries(requiredWorkers)) {
+        assert.strictEqual(types.get(worker), type, `run-worker: expected ${worker} to map to ${type}`);
+    }
+
+    // 只有 -GenerationMode Governed 才啟動 generation-worker 並切換 broker 的模式。
     assertIncludes('sidecar has a generation mode switch', sidecarScript, '[ValidateSet("Legacy", "Governed")]');
     assertIncludes('sidecar defaults to the legacy generation mode', sidecarScript, '[string]$GenerationMode = "Legacy"');
     assertIncludes('sidecar switches the broker to governed generation', sidecarScript, 'SystemScaffoldMode = "Governed"');
     assertIncludes('sidecar shares the output root with the broker', sidecarScript, 'OutputRoot = $generationOutputRoot');
-    // 沒有供應者金鑰時 LlmProxy 沿用 appsettings 的 Ollama：Governed 啟動前先確認 Ollama 可達且有該模型。
-    assertIncludes('sidecar checks the Ollama model for governed generation without a key', sidecarScript,
-        'if ($governedGeneration -and [string]::IsNullOrWhiteSpace($anthropicApiKey) -and [string]::IsNullOrWhiteSpace($openAiApiKey)) {\n    Assert-GovernedLlmProxyModel');
-    assertIncludes('the Ollama check reads LlmProxy:BaseUrl', sidecarScript, '-Section "LlmProxy" -Name "BaseUrl"');
-    assertIncludes('the Ollama check reads LlmProxy:DefaultModel', sidecarScript, '-Section "LlmProxy" -Name "DefaultModel"');
-    assertIncludes('the Ollama check lists the models', sidecarScript, '"/api/tags"');
-    assert(sidecarScript.indexOf('Assert-GovernedLlmProxyModel `') < sidecarScript.indexOf('$productionOverrideMap = @{'),
-        'the Ollama check runs before the broker configuration is written');
+    const localModel = 'qwen4:35b-a3b-q4_K_M';
+    const sidecarCheck = sidecarScript.indexOf('Assert-GovernedLlmProxyModel -ConfigPath');
+    assert(sidecarCheck >= 0 && sidecarCheck < sidecarScript.indexOf('Stop-RecordedProcess -PidFile $brokerPidFile'),
+        'the local model must be checked before stopping a working broker');
+    assertIncludes('sidecar checks installed capabilities', sidecarScript, '$baseUrl/api/show');
+    assertIncludes('sidecar requires the pinned local model', sidecarScript, localModel);
+    assert(!/ANTHROPIC_API_KEY|openAiApiKey|anthropicApiKey/i.test(sidecarScript),
+        'ambient provider keys cannot switch LINE away from local inference');
+    const baseSettings = JSON.parse(read('packages/csharp/broker/appsettings.json'));
+    for (const section of [baseSettings.LlmProxy, baseSettings.HighLevelLlm]) {
+        assert.strictEqual(section.Provider, 'ollama');
+        assert.strictEqual(section.DefaultModel, localModel);
+        assert.strictEqual(section.AllowModelOverride, false);
+    }
+    for (const item of baseSettings.HighLevelExecutionModelPolicy.Catalog.filter(item => item.Enabled))
+        assert.strictEqual(item.Model, localModel);
+    for (const key of ['QueryRewriteModel', 'RerankModel', 'FallbackModel'])
+        assert.strictEqual(baseSettings.RagPipeline[key], localModel);
     const generationWorkerSettings = JSON.parse(read('packages/csharp/workers/generation-worker/appsettings.json'));
     assert.strictEqual(generationWorkerSettings.Generation.RetentionHours, 24, 'generation worker keeps packages for 24 hours by default');
-    const runWorker = read('packages/csharp/workers/run-worker.ps1');
-    assertIncludes('run-worker can start the generation worker', runWorker, '"site-crawler", "generation")]');
-    assertIncludes('run-worker maps the generation worker type', runWorker, 'Type = "generation-worker"');
 
     // 代理工具：三個工具對應三個生成能力；能力只由 tool-spec 定義。
     const registry = read('tools/agent/lib/tool-registry.js');
@@ -844,7 +884,26 @@ async function validateSecretsGenerator() {
     assert.strictEqual(path.basename(generator.defaultSecretsPath({})), 'agent-stack.env');
 }
 
-validateSecretsGenerator()
+async function validateOllamaDefaults() {
+    const { AgentLoop } = require('../lib/agent-loop');
+    const { OllamaProvider } = require('../lib/providers/ollama-provider');
+    const { resolveHostModel } = require('./test-podman-ollama-host-stack');
+    const provider = new OllamaProvider();
+    const agent = new AgentLoop({ provider });
+    assert.strictEqual(agent.model, ollamaModel);
+    assert(provider.supportsToolCalling(agent.model), 'the local default must enable native tool calls');
+    assert.strictEqual(new AgentLoop({ provider, model: 'custom:Explicit' }).model, 'custom:Explicit');
+
+    const tags = (...names) => async () => ({
+        ok: true, json: async () => ({ models: names.map(name => ({ name })) }),
+    });
+    assert.strictEqual(await resolveHostModel(undefined, tags('other', ollamaModel)), ollamaModel);
+    await assert.rejects(resolveHostModel('', tags('other', 'qwen4', ollamaModel.toLowerCase())), /missing/);
+    assert.strictEqual(await resolveHostModel('custom:Explicit', () => assert.fail('unexpected lookup')), 'custom:Explicit');
+}
+
+validateOllamaDefaults()
+    .then(validateSecretsGenerator)
     .then(() => {
         console.log('Agent container config validation passed.');
     })

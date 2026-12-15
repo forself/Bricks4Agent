@@ -94,6 +94,15 @@ public sealed class ScaffoldGenerateHandler : ICapabilityHandler
             if (!GenerationRequest.TryGetString(args, "title", 120, out var title))
                 return Fail("title must be a string of at most 120 characters.");
 
+            if (generationScope!.Preset is { } preset)
+            {
+                if (template.Count != 1 || template["preset"] is not JsonValue value ||
+                    !value.TryGetValue<string>(out var name) || name != preset || pageIds != null)
+                    return Fail("template must select only the preset authorized by this task.");
+            }
+            else if (template.ContainsKey("preset"))
+                return Fail("This task has no game preset grant.");
+
             await _gate.WaitAsync(ct);
             try
             {
@@ -170,7 +179,20 @@ public sealed class ScaffoldGenerateHandler : ICapabilityHandler
             input["title"] = title;
         input["out_dir"] = workDirectory;
 
-        var cli = await _cli.RunAsync("build", input, _options.BuildTimeout, ct);
+        if (scope.Preset != null)
+            input = new JsonObject { ["title"] = scope.PackageName, ["out_dir"] = workDirectory };
+        if (scope.Landmark != null) input["landmark"] = scope.Landmark;
+        if(scope.PhotoDigest!=null){
+            var path=Path.Combine(slotDirectory,"photo.input");
+            if(!File.Exists(path)||IsLink(path))return FailAndClean(requestDirectory,"Missing scoped photo.");
+            await using var source=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete);
+            if(source.Length is <12 or >614400)return FailAndClean(requestDirectory,"Invalid photo size.");
+            var bytes=new byte[checked((int)source.Length)];await source.ReadExactlyAsync(bytes,ct);
+            if(!string.Equals(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)),scope.PhotoDigest,StringComparison.OrdinalIgnoreCase))return FailAndClean(requestDirectory,"Scoped photo changed.");
+            input["photo"]=Convert.ToBase64String(bytes);
+        }
+        var command = scope.Preset switch { "lumiere-photo"=>"build-photo", "lumiere-landmark" => "build-landmark", "tic-tac-toe" => "build-game", _ => "build" };
+        var cli = await _cli.RunAsync(command, input, _options.BuildTimeout, ct);
         if (!cli.Succeeded)
             return FailAndClean(requestDirectory, cli.Failure ?? "Generator failed.");
 

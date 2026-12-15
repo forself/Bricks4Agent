@@ -6,11 +6,13 @@ const { URL } = require('url');
 const { BaseProvider } = require('./base-provider');
 const { StreamParser } = require('../streaming');
 
+const DEFAULT_OLLAMA_MODEL = 'qwen4:35b-a3b-q4_K_M';
+
 // ─── 模型工具呼叫能力偵測 ───
 
 const TOOL_CAPABLE_FAMILIES = [
     'llama3.1', 'llama3.2', 'llama3.3', 'llama4',
-    'qwen2.5', 'qwen3',
+    'qwen2.5', 'qwen3', 'qwen4',
     'mistral-nemo', 'mistral-small', 'mistral-large',
     'command-r', 'command-r-plus',
     'granite4', 'granite-4',
@@ -25,7 +27,7 @@ const TOOL_CAPABLE_FAMILIES = [
  * Ollama Provider — 本地端 Ollama 伺服器
  *
  * 功能：
- * - 原生 tool calling + ReAct XML 回退
+ * - 僅使用原生 tool_calls，回覆文字不作為工具呼叫
  * - NDJSON 串流
  * - 雙層心跳：L1 資源監控（20s），L2 主動驗證（3 次無回應）
  * - 自動重試（3 次，指數退避）
@@ -124,9 +126,9 @@ class OllamaProvider extends BaseProvider {
             }
             return {
                 content: res.data.message?.content || '',
-                toolCalls: res.data.message?.tool_calls || [],
+                toolCalls: res.data.message?.tool_calls ?? [],
                 thinking: res.data.message?.thinking || '',
-                done: true,
+                done: !res.data.error && res.data.done === true && res.data.done_reason !== 'length',
                 model: res.data.model,
                 totalDuration: res.data.total_duration || 0,
                 evalCount: res.data.eval_count || 0,
@@ -336,4 +338,4 @@ class OllamaProvider extends BaseProvider {
     }
 }
 
-module.exports = { OllamaProvider };
+module.exports = { OllamaProvider, DEFAULT_OLLAMA_MODEL };

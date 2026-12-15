@@ -54,6 +54,43 @@ public class PolicyEngineScopeFailClosedTests
         ScopeDescriptor = scope,
     };
 
+    private const string Frozen = """{"routes":["lookup"],"confirmed_payload":{"route":"lookup","args":{"name":"TextInput"}}}""";
+
+    [Fact]
+    public void FrozenPayload_IgnoresObjectOrder_ButStillAppliesApprovalPolicy()
+    {
+        var input = Request("""{"args":{"name":"TextInput"},"route":"lookup"}""");
+        _sut.Evaluate(input, Capability("lookup", "auto"), Grant(Frozen), Task(), 1, 1)
+            .Decision.Should().Be(PolicyDecision.Allow);
+        _sut.Evaluate(input, Capability("lookup", "deny"), Grant(Frozen), Task(), 1, 1)
+            .Decision.Should().Be(PolicyDecision.Deny);
+    }
+
+    [Theory]
+    [InlineData("""{"route":"lookup","args":{"name":"Button"}}""")]
+    [InlineData("""{"route":"lookup","args":{"name":"Button","name":"TextInput"}}""")]
+    [InlineData("""{"route":"lookup","args":{"name":"TextInput"},"extra":true}""")]
+    [InlineData("""{"route":"lookup","args":{"name":"TextInput","other":"1"}}""")]
+    [InlineData("""{"route":"lookup","args":{}}""")]
+    [InlineData("""{"route":"lookup","args":{"name":"TextInput"},"project_root":"/tmp"}""")]
+    [InlineData("""{"route":"lookup","args":""")]
+    public void FrozenPayload_EditsNeverReachApproval(string json)
+    {
+        _sut.Evaluate(Request(json), Capability("lookup", "auto_if_task_scope_match", RiskLevel.High),
+            Grant(Frozen), Task(), 1, 1).Decision.Should().Be(PolicyDecision.Deny);
+    }
+
+    [Theory]
+    [InlineData("""{"confirmed_payload":null}""")]
+    [InlineData("""{"confirmed_payload":{"route":"lookup"}}""")]
+    [InlineData("""{"confirmed_payload":null,"confirmed_payload":{"route":"lookup","args":{"name":"TextInput"}}}""")]
+    public void InvalidFrozenPayload_NeverReachesApproval(string scope)
+    {
+        var input = Request("""{"route":"lookup","args":{"name":"TextInput"}}""");
+        _sut.Evaluate(input, Capability("lookup", "auto_if_task_scope_match", RiskLevel.High),
+            Grant(scope), Task(), 1, 1).Decision.Should().Be(PolicyDecision.Deny);
+    }
+
     public static TheoryData<string> MalformedScopes => new()
     {
         """{"routes":"read_file"}""",

@@ -11,6 +11,7 @@ class StreamParser {
         this.toolCalls = [];
         this.thinking = '';
         this.done = false;
+        this.invalid = false;
         this.doneReason = '';
         this.model = '';
         this.totalDuration = 0;
@@ -36,6 +37,7 @@ class StreamParser {
 
             try {
                 const obj = JSON.parse(trimmed);
+                if (this.done || obj.error) this.invalid = true;
                 parsed.push(obj);
 
                 if (obj.message) {
@@ -51,21 +53,23 @@ class StreamParser {
                     }
 
                     // 累積 tool_calls
-                    if (obj.message.tool_calls && obj.message.tool_calls.length > 0) {
-                        this.toolCalls.push(...obj.message.tool_calls);
+                    const calls = obj.message.tool_calls;
+                    if (calls != null) {
+                        if (!Array.isArray(calls)) this.invalid = true;
+                        else this.toolCalls.push(...calls);
                     }
                 }
 
                 if (obj.model) this.model = obj.model;
 
-                if (obj.done) {
+                if (obj.done === true) {
                     this.done = true;
                     this.doneReason = obj.done_reason || '';
                     this.totalDuration = obj.total_duration || 0;
                     this.evalCount = obj.eval_count || 0;
                 }
             } catch (e) {
-                // JSON 解析失敗，跳過此行
+                this.invalid = true;
             }
         }
 
@@ -81,7 +85,7 @@ class StreamParser {
             content: this.content,
             toolCalls: this.toolCalls,
             thinking: this.thinking,
-            done: this.done,
+            done: this.done && !this.invalid && !this.buffer.trim() && this.doneReason !== 'length',
             doneReason: this.doneReason,
             model: this.model,
             totalDuration: this.totalDuration,
@@ -96,6 +100,7 @@ class StreamParser {
         this.toolCalls = [];
         this.thinking = '';
         this.done = false;
+        this.invalid = false;
         this.doneReason = '';
         this.totalDuration = 0;
         this.evalCount = 0;

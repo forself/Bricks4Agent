@@ -56,6 +56,9 @@ public sealed class GovernedGenerationFixture : BrokerAuthorizationFixture, IAsy
                 services.AddSingleton<IExecutionDispatcher>(new FakeGenerationDispatcher(Path.Combine(generationRoot, "out")));
                 services.RemoveAll<IHighLevelExecutionModelPlanner>();
                 services.AddSingleton<IHighLevelExecutionModelPlanner>(planner);
+                // This fixture simulates workers (including ZIPs without a runnable UI).
+                // SemanticReleaseGateTests exercise the real verifier against actual bytes.
+                services.AddSingleton<ISemanticReleaseGate, FixtureReleaseGate>();
             },
             hostSettings: new Dictionary<string, string?>
             {
@@ -112,6 +115,7 @@ public sealed class RecordingContainerManager : IContainerManager
 
     public List<ContainerSpawnRequest> Spawned { get; } = new();
     public List<string> Stopped { get; } = new();
+    public string? ExitedContainerId { get; set; }
     public bool RuntimeAvailable { get; set; } = true;
     public bool RefuseSpawns { get; set; }
 
@@ -148,6 +152,9 @@ public sealed class RecordingContainerManager : IContainerManager
 
     public Task<List<ManagedContainer>> ListManagedAsync(CancellationToken ct = default)
         => Task.FromResult(new List<ManagedContainer>());
+
+    public Task<bool> IsExitedAsync(string containerId, CancellationToken ct = default)
+        => Task.FromResult(containerId == ExitedContainerId);
 
     public Task<string> GetLogsAsync(string containerId, int tailLines = 50, CancellationToken ct = default)
         => Task.FromResult(string.Empty);

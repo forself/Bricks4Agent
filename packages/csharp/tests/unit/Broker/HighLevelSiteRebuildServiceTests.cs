@@ -29,8 +29,13 @@ public sealed class HighLevelSiteRebuildServiceTests : IDisposable
         }
     }
 
-    [Fact]
-    public async Task GenerateAndDeliverAsync_CrawlsPackagesUploadsAndReturnsDriveLink()
+    [Theory]
+    [InlineData("site_rebuild", true)]
+    [InlineData("site_rebuild", false)]
+    [InlineData("doc_gen", false)]
+    [InlineData("code_gen", false)]
+    [InlineData("system_scaffold", false)]
+    public async Task GenerateAndDeliverAsync_RequiresApprovalBeforePublication(string kind, bool allow)
     {
         Directory.CreateDirectory(tempRoot);
         var dbPath = Path.Combine(tempRoot, "broker.db");
@@ -39,7 +44,8 @@ public sealed class HighLevelSiteRebuildServiceTests : IDisposable
 
         WriteProfile(db, "line-site-user");
         var googleClientPath = WriteOAuthClient();
-        var googleHttp = new HttpClient(new FakeGoogleDriveHandler());
+        var handler = new FakeGoogleDriveHandler();
+        using var googleHttp = new HttpClient(handler);
         var driveOptions = new GoogleDriveDeliveryOptions
         {
             OAuthClientJsonPath = googleClientPath,
@@ -63,7 +69,9 @@ public sealed class HighLevelSiteRebuildServiceTests : IDisposable
         var downloadOptions = new BrokerArtifactDownloadOptions { SigningSecret = "test-secret" };
         var downloadService = new BrokerArtifactDownloadService(
             workspace, new SidecarPublicUrlResolver(downloadOptions), downloadOptions);
-        var delivery = new LineArtifactDeliveryService(workspace, drive, downloadService, NullLogger<LineArtifactDeliveryService>.Instance);
+        var gate = new RecordingGate(allow);
+        var delivery = new LineArtifactDeliveryService(workspace, drive, downloadService,
+            NullLogger<LineArtifactDeliveryService>.Instance, gate);
         var service = new HighLevelSiteRebuildService(
             workspace,
             delivery,
@@ -74,25 +82,111 @@ public sealed class HighLevelSiteRebuildServiceTests : IDisposable
             DraftId = "draft-site",
             Channel = "line",
             UserId = "line-site-user",
-            TaskType = "site_rebuild",
+            TaskType = kind,
             ProjectName = "SiteCopy",
             ProjectFolderName = "sitecopy",
-            OriginalMessage = "/重製網站 https://example.edu/ 深度3 #SiteCopy",
-            Summary = "重製網站 https://example.edu/",
+            OriginalMessage = kind == "site_rebuild" ? "/重製網站 https://example.edu/ 深度3 #SiteCopy" : "計算機",
+            Summary = $"summary line-site-user {tempRoot}",
+            ScaffoldSpec = new HighLevelSystemScaffoldSpec
+            {
+                Channel = "line",
+                UserId = "line-site-user",
+                DraftId = "draft-site",
+                ConfirmedRequirements = ["confirmed"],
+                RequirementNotes = ["additional"]
+            },
             ManagedPaths = new HighLevelManagedPaths
             {
+                AccessRoot = tempRoot,
                 ProjectRoot = Path.Combine(tempRoot, "managed", "line", "line-site-user", "projects", "sitecopy"),
                 DocumentsRoot = Path.Combine(tempRoot, "managed", "line", "line-site-user", "documents"),
             },
         };
 
-        var result = await service.GenerateAndDeliverAsync(draft, new HighLevelUserProfile
+        var profile = new HighLevelUserProfile
         {
             Channel = "line",
             UserId = "line-site-user",
-        }, "task-site");
+        };
+        if (!allow)
+        {
+            var documents = workspace.GetManagedPaths(profile.UserId, ensureExists: true)!.DocumentsRoot;
+            draft.ManagedPaths.DocumentsRoot = documents;
+            var project = draft.ManagedPaths.ProjectRoot;
+            var previous = new[]
+            {
+                Path.Combine(project, "index.html"),
+                Path.Combine(project, "generated-site", "site", "index.html"),
+                Path.Combine(project, "frontend", "index.html"),
+                Path.Combine(documents, "sitecopy-site-package.zip"),
+                Path.Combine(documents, "sitecopy-scaffold.zip"),
+                Path.Combine(documents, "sitecopy.html"),
+                Path.Combine(documents, "SiteCopy.txt")
+            };
+            foreach (var file in previous)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+                File.WriteAllText(file, "previous");
+            }
+
+            var factory = new ClientFactory(googleHttp);
+            switch (kind)
+            {
+                case "doc_gen":
+                    var doc = await new HighLevelDocumentArtifactService(new HighLevelLlmOptions(), drive,
+                        oauth, delivery, factory, NullLogger<HighLevelDocumentArtifactService>.Instance)
+                        .GenerateAndDeliverAsync(draft, profile);
+                    doc.Success.Should().BeFalse();
+                    doc.Content.Should().BeEmpty();
+                    break;
+                case "code_gen":
+                    var code = await new HighLevelCodeArtifactService(new HighLevelLlmOptions(), drive,
+                        delivery, factory, NullLogger<HighLevelCodeArtifactService>.Instance)
+                        .GenerateAndDeliverAsync(draft, profile, "task-site");
+                    code.Success.Should().BeFalse();
+                    code.Content.Should().BeEmpty();
+                    break;
+                case "system_scaffold":
+                    var scaffold = await new HighLevelSystemScaffoldService(workspace, delivery,
+                        new HighLevelSystemScaffoldSpecStore(db), new HighLevelSystemScaffoldIterationStore(db),
+                        new HighLevelSystemScaffoldProgressStore(db), NullLogger<HighLevelSystemScaffoldService>.Instance)
+                        .GenerateAndDeliverAsync(draft, profile, "task-site");
+                    scaffold.Success.Should().BeFalse();
+                    scaffold.PackageFilePath.Should().BeEmpty();
+                    break;
+                default:
+                    var site = await service.GenerateAndDeliverAsync(draft, profile, "task-site");
+                    site.Success.Should().BeFalse();
+                    site.PackageFilePath.Should().BeEmpty();
+                    break;
+            }
+            var candidate = gate.Candidates.Should().ContainSingle().Which;
+            candidate.TaskId.Should().Be(kind == "doc_gen" ? draft.DraftId : "task-site");
+            candidate.Kind.Should().Be(kind);
+            candidate.Requirement.Should().Contain(draft.OriginalMessage).And.Contain("confirmed")
+                .And.Contain("additional").And.NotContain(tempRoot).And.NotContain(profile.UserId);
+            if (kind is "site_rebuild" or "system_scaffold")
+            {
+                gate.SawArchive.Should().BeTrue();
+                File.Exists(candidate.FilePath).Should().BeFalse();
+            }
+            else
+                candidate.Text.Should().NotBeNullOrWhiteSpace();
+            handler.UploadCount.Should().Be(0);
+            workspace.ListArtifacts(profile.UserId).Should().BeEmpty();
+            db.Query<SharedContextEntry>("SELECT * FROM shared_context_entries WHERE document_id LIKE 'hlm.notify.line.%'")
+                .Should().BeEmpty();
+            foreach (var file in previous)
+                File.ReadAllText(file).Should().Be("previous");
+            return;
+        }
+
+        var result = await service.GenerateAndDeliverAsync(draft, profile, "task-site");
 
         result.Success.Should().BeTrue(result.Message);
+        gate.Candidates.Should().ContainSingle();
+        handler.UploadCount.Should().Be(1);
+        File.Exists(Path.Combine(result.GeneratedSiteRoot, "index.html")).Should().BeTrue();
         result.PagesCrawled.Should().Be(FakeLinkedPageCount + 1);
         result.RoutesGenerated.Should().Be(FakeLinkedPageCount + 1);
         result.QualityReport.IsPassed.Should().BeTrue();
@@ -198,8 +292,41 @@ public sealed class HighLevelSiteRebuildServiceTests : IDisposable
         }
     }
 
+    [Fact]
+    public async Task MissingGate_FailsClosed()
+    {
+        var delivery = new LineArtifactDeliveryService(null!, null!, null!, NullLogger<LineArtifactDeliveryService>.Instance);
+        var draft = new HighLevelTaskDraft { DraftId = "draft", OriginalMessage = "document", TaskType = "doc_gen" };
+        var error = await delivery.CheckLocalReleaseAsync(draft, "", "a.txt", CancellationToken.None, text: "body");
+        error.Should().Be("semantic_release_unavailable");
+    }
+
+    private sealed class ClientFactory(HttpClient client) : IHttpClientFactory
+    {
+        public HttpClient CreateClient(string name) => client;
+    }
+
+    private sealed class RecordingGate(bool allow) : ISemanticReleaseGate
+    {
+        public List<ReleaseCandidate> Candidates { get; } = [];
+        public bool SawArchive { get; private set; }
+
+        public Task<ReleaseDecision> CheckAsync(ReleaseCandidate candidate, CancellationToken cancellationToken)
+        {
+            Candidates.Add(candidate);
+            SawArchive = File.Exists(candidate.FilePath);
+            var bytes = candidate.FilePath == null
+                ? Encoding.UTF8.GetBytes(candidate.Text!)
+                : File.ReadAllBytes(candidate.FilePath);
+            return Task.FromResult(new ReleaseDecision(allow, allow ? "matched" : "mismatch",
+                Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes))));
+        }
+    }
+
     private sealed class FakeGoogleDriveHandler : HttpMessageHandler
     {
+        public int UploadCount { get; private set; }
+
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             var url = request.RequestUri?.AbsoluteUri ?? string.Empty;
@@ -220,6 +347,7 @@ public sealed class HighLevelSiteRebuildServiceTests : IDisposable
 
             if (url.Contains("/upload/drive/v3/files", StringComparison.OrdinalIgnoreCase))
             {
+                UploadCount++;
                 return Json(new
                 {
                     id = "drive-site-package",

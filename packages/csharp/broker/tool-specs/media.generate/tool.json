@@ -1,0 +1,9 @@
+{
+  "tool_id":"media.generate","display_name":"本機文字生成圖片或短片","summary":"Queue a local text-to-image or text-to-video job. Poll media.status with the returned job ID.","kind":"generator","status":"beta","version":"2026-12-10","tags":["media","local","image","video"],
+  "capability_template":{"action_type":"write","resource_type":"media_artifact","risk_level":"medium","approval_policy":"require_approval","ttl_seconds":1800,"audit_level":"full","quota":{"max_calls":6,"per_window_seconds":3600}},
+  "capability_bindings":[{"capability_id":"media.generate","route":"media_generate","purpose":"Submit bounded GPU inference to the local media worker."}],
+  "input_schema":{"type":"object","properties":{"prompt":{"type":"string","minLength":1,"maxLength":2000},"kind":{"enum":["image","video"]},"seconds":{"type":"integer","minimum":1,"maximum":10,"description":"Video only; default 3. The last partial four-frame block rounds down."}},"required":["prompt","kind"],"additionalProperties":false},
+  "output_schema":{"type":"object","required":["job_id","status","kind","frames","duration_seconds"]},
+  "execution_rules":{"runtime_required":"media-worker","mediation_required":true},
+  "response_contract":{"result_wording":"Queued does not mean completed. Use media.status before reporting an artifact."}
+}

@@ -53,6 +53,11 @@ public sealed class HighLevelDocumentArtifactService
         if (string.IsNullOrWhiteSpace(content))
             content = BuildFallbackContent(draft, format);
 
+        var denied = await _artifactDeliveryService.CheckLocalReleaseAsync(
+            draft, null, fileName, cancellationToken, text: content);
+        if (denied != null)
+            return Fail(denied);
+
         var identityMode = _googleDriveShareService.ResolveIdentityMode(null);
         var uploadToGoogleDrive = _googleDriveShareService.CanUpload(identityMode, draft.Channel, draft.UserId);
 
@@ -148,6 +153,7 @@ public sealed class HighLevelDocumentArtifactService
         var request = new JsonObject
         {
             ["model"] = _highLevelLlmOptions.DefaultModel,
+            ["think"] = false,
             ["messages"] = new JsonArray
             {
                 new JsonObject

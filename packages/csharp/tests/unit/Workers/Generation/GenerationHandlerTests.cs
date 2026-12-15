@@ -78,6 +78,24 @@ public sealed class GenerationHandlerTests : IDisposable
     private static ScaffoldGenerateHandler Generate(FakeGeneratorCli fixture)
         => new(fixture.Options, fixture.Cli, NullLogger.Instance);
 
+    [Fact]
+    public async Task Generate_GamePresetMustMatchTheBrokerGrant()
+    {
+        var handler = Generate(NewFixture());
+        var template = new JsonObject { ["preset"] = "tic-tac-toe" };
+        var withoutGrant = await handler.ExecuteAsync(RequestId, ScaffoldGenerateHandler.Route,
+            GeneratePayload(template), Scope(), CancellationToken.None);
+        withoutGrant.Success.Should().BeFalse();
+        withoutGrant.Error.Should().Contain("no game preset grant");
+
+        var scope = JsonNode.Parse(Scope())!.AsObject();
+        scope["preset"] = "tic-tac-toe";
+        var withWrongTemplate = await handler.ExecuteAsync(RequestId, ScaffoldGenerateHandler.Route,
+            GeneratePayload(), scope.ToJsonString(), CancellationToken.None);
+        withWrongTemplate.Success.Should().BeFalse();
+        withWrongTemplate.Error.Should().Contain("preset authorized");
+    }
+
     // ── catalog ──
 
     [Fact]

@@ -1,9 +1,69 @@
 'use strict';
 
 const crypto = require('crypto');
+const http = require('node:http');
+
+const BROKER_SOCKET = '/run/b4a-agent/broker.sock';
+const LOGICAL_URL = 'http://broker:5000';
+const MAX_REPLY_BYTES = 8 * 1024 * 1024;
+
+// No URL resolution, proxy agent or redirect handling on the isolated transport.
+function socketRequest(path, json, timeoutMs) {
+    const health = json === undefined;
+    const limit = health ? 64 * 1024 : MAX_REPLY_BYTES;
+    const headers = { Host: 'broker:5000', Accept: 'application/json' };
+    if (!health) {
+        headers['Content-Type'] = 'application/json';
+        headers['Content-Length'] = Buffer.byteLength(json);
+    }
+    return new Promise((resolve, reject) => {
+        const req = http.request({
+            socketPath: BROKER_SOCKET,
+            agent: false,
+            method: health ? 'GET' : 'POST',
+            path,
+            headers,
+            signal: AbortSignal.timeout(timeoutMs),
+        }, (res) => {
+            const status = res.statusCode;
+            const fail = (message) => {
+                reject(brokerError(status, message));
+                res.destroy();
+            };
+            res.on('error', reject);
+            if (status >= 300 && status < 400) return fail('Broker redirect refused');
+            if (Number(res.headers['content-length']) > limit) return fail('Broker response too large');
+
+            const chunks = [];
+            let bytes = 0;
+            res.on('data', (chunk) => {
+                bytes += chunk.length;
+                if (bytes > limit) return fail('Broker response too large');
+                chunks.push(chunk);
+            });
+            res.on('end', () => {
+                resolve({ status, ok: status >= 200 && status < 300, text: Buffer.concat(chunks).toString('utf8') });
+            });
+        });
+        req.on('error', reject);
+        req.end(json);
+    });
+}
 
 class BrokerClient {
+    #socketOnly;
+
+    static async socketHealth(timeoutMs = 2000) {
+        return (await socketRequest('/api/v1/health', undefined, timeoutMs)).ok;
+    }
+
     constructor(brokerUrl, brokerPubKeyBase64) {
+        const mode = process.env.BROKER_SOCKET_ONLY || '0';
+        if (mode !== '0' && mode !== '1') throw new Error('BROKER_SOCKET_ONLY must be 0 or 1');
+        this.#socketOnly = mode === '1';
+        if (this.#socketOnly && brokerUrl !== LOGICAL_URL) {
+            throw new Error('Socket-only mode requires BROKER_URL=' + LOGICAL_URL);
+        }
         this.brokerUrl = brokerUrl.replace(/\/$/, '');
         this.brokerPubKeyBase64 = brokerPubKeyBase64;
         this.sessionId = null;
@@ -295,14 +355,20 @@ class BrokerClient {
     }
 
     async _postRaw(path, body) {
-        const url = `${this.brokerUrl}${path}`;
-        const response = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body),
-        });
-
-        const text = await response.text();
+        const json = JSON.stringify(body);
+        let response;
+        let text;
+        if (this.#socketOnly) {
+            response = await socketRequest(path, json, 10 * 60 * 1000);
+            text = response.text;
+        } else {
+            response = await fetch(`${this.brokerUrl}${path}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: json,
+            });
+            text = await response.text();
+        }
         let parsed = null;
         try {
             parsed = JSON.parse(text);

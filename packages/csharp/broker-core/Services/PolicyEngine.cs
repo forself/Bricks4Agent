@@ -48,6 +48,9 @@ public class PolicyEngine : IPolicyEngine
         }
 
         // ── 硬安全檢查（一律 Deny） ──
+        if (ViolatesConfirmedPayload(grant.ScopeOverride, request.RequestPayload))
+            return PolicyResult.Deny("Request does not match the confirmed work package.");
+
         if (!IsPathSandboxed(request.RequestPayload))
         {
             return PolicyResult.Deny("File path violates sandbox restrictions.");
@@ -114,6 +117,33 @@ public class PolicyEngine : IPolicyEngine
                 return inScope
                     ? PolicyResult.Allow()
                     : PolicyResult.Deny("Request resource is outside the granted scope.");
+        }
+    }
+
+    // Only the issuing Broker can freeze a complete payload in a grant. Unlike
+    // ordinary out-of-scope requests, edits cannot be escalated to an approver.
+    private static bool ViolatesConfirmedPayload(string? scope, string payload)
+    {
+        if (string.IsNullOrWhiteSpace(scope)) return false;
+        var strict = new JsonDocumentOptions { AllowDuplicateProperties = false };
+        try
+        {
+            using var grant = JsonDocument.Parse(scope, strict);
+            if (grant.RootElement.ValueKind != JsonValueKind.Object ||
+                !grant.RootElement.TryGetProperty("confirmed_payload", out var frozen)) return false;
+            if (frozen.ValueKind != JsonValueKind.Object ||
+                !frozen.TryGetProperty("route", out var route) || route.ValueKind != JsonValueKind.String ||
+                string.IsNullOrWhiteSpace(route.GetString()) ||
+                !frozen.TryGetProperty("args", out var args) || args.ValueKind != JsonValueKind.Object)
+                return true;
+            using var actual = JsonDocument.Parse(payload, strict);
+            return !JsonElement.DeepEquals(frozen, actual.RootElement);
+        }
+        catch (JsonException)
+        {
+            // A broken legacy scope already fails IsScopeValid (deny or admin review).
+            // Duplicate fields in parseable grants and invalid pinned requests are hard failures.
+            return IsScopeJsonValid(scope);
         }
     }
 

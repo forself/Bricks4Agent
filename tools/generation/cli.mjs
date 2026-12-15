@@ -18,7 +18,7 @@
 import process from 'node:process';
 import { loadCatalogSummary, queryCatalog } from './catalog-summary.mjs';
 import { validateRequest } from './validate-definition.mjs';
-import { buildSite } from './build-site.mjs';
+import { buildGame, buildSite, buildLandmark, buildPhoto } from './build-site.mjs';
 
 const EXIT_OK = 0;
 const EXIT_USAGE = 64;
@@ -26,7 +26,7 @@ const EXIT_INPUT = 65;
 const EXIT_INTERNAL = 70;
 const MAX_STDIN_BYTES = 1024 * 1024;
 
-const COMMANDS = ['catalog', 'validate', 'build'];
+const COMMANDS = ['catalog', 'validate', 'build', 'build-game', 'build-landmark','build-photo'];
 
 function writeResult(result) {
     process.stdout.write(`${JSON.stringify(result)}\n`);
@@ -86,7 +86,7 @@ async function main(argv) {
         return EXIT_OK;
     }
     const started = Date.now();
-    const result = await buildSite(request);
+    const result = await (command==='build-photo'?buildPhoto(request):command === 'build-game' ? buildGame(request) : command === 'build-landmark' ? buildLandmark(request) : buildSite(request));
     process.stderr.write(`build ${result.ok ? 'completed' : 'rejected'} in ${Date.now() - started} ms\n`);
     writeResult(result);
     return EXIT_OK;

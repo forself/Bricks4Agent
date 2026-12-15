@@ -55,18 +55,15 @@ public sealed class HighLevelCodeArtifactService
         if (string.IsNullOrWhiteSpace(draft.ManagedPaths.ProjectRoot))
             return Fail("project root is not available.");
 
-        Directory.CreateDirectory(draft.ManagedPaths.ProjectRoot);
-
         if (IsWebsiteReplicaRequest(draft))
         {
-            var replica = await TryGenerateStaticWebsiteReplicaAsync(draft, cancellationToken);
+            using var stage = new LocalArtifactStage();
+            var replica = await TryGenerateStaticWebsiteReplicaAsync(draft, stage, cancellationToken);
             if (!replica.Success)
                 return Fail(replica.Message);
 
-            return await DeliverStaticWebsiteReplicaAsync(draft, profile, relatedTaskId, replica, cancellationToken);
+            return await DeliverStaticWebsiteReplicaAsync(draft, profile, relatedTaskId, replica, stage, cancellationToken);
         }
-
-        CopyCustomComponentRuntimeIfAvailable(draft.ManagedPaths.ProjectRoot);
 
         var html = TryBuildDeterministicHtml(draft) ?? await GenerateProjectHtmlAsync(draft, cancellationToken);
         if (string.IsNullOrWhiteSpace(html))
@@ -74,10 +71,17 @@ public sealed class HighLevelCodeArtifactService
 
         html = NormalizeHtml(html, draft);
 
+        var deliveredFileName = BuildDeliveredFileName(draft);
+        var denied = await _artifactDeliveryService.CheckLocalReleaseAsync(
+            draft, relatedTaskId, deliveredFileName, cancellationToken, text: html);
+        if (denied != null)
+            return Fail(denied);
+
+        Directory.CreateDirectory(draft.ManagedPaths.ProjectRoot);
+        CopyCustomComponentRuntimeIfAvailable(draft.ManagedPaths.ProjectRoot);
         var entryFilePath = Path.Combine(draft.ManagedPaths.ProjectRoot, "index.html");
         await File.WriteAllTextAsync(entryFilePath, html, new UTF8Encoding(false), cancellationToken);
 
-        var deliveredFileName = BuildDeliveredFileName(draft);
         var identityMode = _googleDriveShareService.ResolveIdentityMode(null);
         var uploadToGoogleDrive = _googleDriveShareService.CanUpload(identityMode, draft.Channel, draft.UserId);
 
@@ -134,6 +138,7 @@ public sealed class HighLevelCodeArtifactService
 
     private async Task<StaticWebsiteReplicaResult> TryGenerateStaticWebsiteReplicaAsync(
         HighLevelTaskDraft draft,
+        LocalArtifactStage stage,
         CancellationToken cancellationToken)
     {
         var startUrl = ExtractFirstHttpUrl(draft.OriginalMessage);
@@ -149,7 +154,7 @@ public sealed class HighLevelCodeArtifactService
         if (!File.Exists(crawlScript) || !File.Exists(generatorScript))
             return StaticWebsiteReplicaResult.Fail("site_replica_generator_scripts_missing");
 
-        var outputRoot = draft.ManagedPaths.ProjectRoot;
+        var outputRoot = stage.ProjectRoot;
         var crawlRoot = Path.Combine(Path.GetTempPath(), "bricks4agent-site-crawl", Guid.NewGuid().ToString("N"));
         var options = ResolveStaticReplicaOptions(draft, startUrl);
 
@@ -209,11 +214,7 @@ public sealed class HighLevelCodeArtifactService
             if (pageCount <= 1)
                 return StaticWebsiteReplicaResult.Fail($"site_replica_page_count_too_low: {pageCount}");
 
-            var packagePath = Path.Combine(
-                Path.GetDirectoryName(outputRoot) ?? outputRoot,
-                $"{SanitizeFileStem(draft.ProjectFolderName, "site-replica")}.zip");
-            if (File.Exists(packagePath))
-                File.Delete(packagePath);
+            var packagePath = stage.ArchivePath;
             ZipFile.CreateFromDirectory(outputRoot, packagePath, CompressionLevel.Optimal, includeBaseDirectory: false);
 
             return StaticWebsiteReplicaResult.Ok(
@@ -240,7 +241,7 @@ public sealed class HighLevelCodeArtifactService
             }
             catch
             {
-                // Best effort cleanup only; the generator output is already in the managed project root.
+                // Best effort cleanup of the separate crawl cache.
             }
         }
     }
@@ -250,16 +251,25 @@ public sealed class HighLevelCodeArtifactService
         HighLevelUserProfile profile,
         string relatedTaskId,
         StaticWebsiteReplicaResult replica,
+        LocalArtifactStage stage,
         CancellationToken cancellationToken)
     {
         var deliveredFileName = $"{SanitizeFileStem(draft.ProjectFolderName, "site-replica")}.zip";
+        var denied = await _artifactDeliveryService.CheckLocalReleaseAsync(
+            draft, relatedTaskId, deliveredFileName, cancellationToken, archivePath: replica.PackageFilePath);
+        if (denied != null)
+            return Fail(denied);
+
+        var projectRoot = draft.ManagedPaths.ProjectRoot;
+        var packagePath = stage.Publish(projectRoot,
+            Path.Combine(Path.GetDirectoryName(projectRoot) ?? projectRoot, deliveredFileName));
         var identityMode = _googleDriveShareService.ResolveIdentityMode(null);
         var uploadToGoogleDrive = _googleDriveShareService.CanUpload(identityMode, draft.Channel, draft.UserId);
 
         var delivery = await _artifactDeliveryService.DeliverExistingFileAsync(new LineExistingArtifactDeliveryRequest
         {
             UserId = profile.UserId,
-            FilePath = replica.PackageFilePath,
+            FilePath = packagePath,
             FileName = deliveredFileName,
             UploadToGoogleDrive = uploadToGoogleDrive,
             IdentityMode = identityMode,
@@ -280,9 +290,9 @@ public sealed class HighLevelCodeArtifactService
                 ? (uploadToGoogleDrive ? "static_site_created_and_uploaded" : "static_site_created_locally_only")
                 : delivery.Message,
             ProjectRoot = draft.ManagedPaths.ProjectRoot,
-            EntryFilePath = replica.EntryFilePath,
+            EntryFilePath = Path.Combine(projectRoot, "index.html"),
             EntryFileName = "index.html",
-            PackageFilePath = replica.PackageFilePath,
+            PackageFilePath = packagePath,
             DeliveredFileName = deliveredFileName,
             Content = replica.Content,
             UploadedToGoogleDrive = uploadToGoogleDrive && delivery.Success,
@@ -484,6 +494,7 @@ public sealed class HighLevelCodeArtifactService
         var request = new JsonObject
         {
             ["model"] = _highLevelLlmOptions.DefaultModel,
+            ["think"] = false,
             ["messages"] = new JsonArray
             {
                 new JsonObject
@@ -1120,7 +1131,7 @@ public sealed class HighLevelCodeArtifactService
         => message.Contains("計算機", StringComparison.OrdinalIgnoreCase)
            || message.Contains("calculator", StringComparison.OrdinalIgnoreCase);
 
-    private static bool ContainsTicTacToeIntent(string message)
+    internal static bool ContainsTicTacToeIntent(string message)
         => message.Contains("井字", StringComparison.OrdinalIgnoreCase)
            || message.Contains("圈叉", StringComparison.OrdinalIgnoreCase)
            || message.Contains("圈圈叉叉", StringComparison.OrdinalIgnoreCase)

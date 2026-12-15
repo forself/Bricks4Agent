@@ -1,7 +1,38 @@
+using System.Security.Cryptography;
 using System.Text;
 using BrokerCore.Contracts;
 
 namespace Broker.Services;
+
+// Build outside the managed workspace: even an old signed link must not see an unapproved ZIP.
+internal sealed class LocalArtifactStage : IDisposable
+{
+    private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory("b4a-release-");
+    public string ProjectRoot => Path.Combine(_root.FullName, "project");
+    public string ArchivePath => Path.Combine(_root.FullName, "candidate.zip");
+
+    public string Publish(string projectRoot, string packagePath)
+    {
+        // Keep previously issued download links bound to their original bytes.
+        Directory.CreateDirectory(Path.GetDirectoryName(packagePath)!);
+        if (File.Exists(packagePath))
+            packagePath = Path.Combine(Path.GetDirectoryName(packagePath)!, $"{Guid.NewGuid():N}.zip");
+        File.Move(ArchivePath, packagePath);
+        Directory.CreateDirectory(projectRoot);
+        foreach (var file in Directory.EnumerateFiles(ProjectRoot, "*", SearchOption.AllDirectories))
+        {
+            var target = Path.Combine(projectRoot, Path.GetRelativePath(ProjectRoot, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(file, target, overwrite: true);
+        }
+        return packagePath;
+    }
+
+    public void Dispose()
+    {
+        _root.Delete(recursive: true);
+    }
+}
 
 public sealed class LineArtifactDeliveryRequest
 {
@@ -64,17 +95,56 @@ public sealed class LineArtifactDeliveryService
     private readonly GoogleDriveShareService _googleDriveShareService;
     private readonly BrokerArtifactDownloadService _brokerArtifactDownloadService;
     private readonly ILogger<LineArtifactDeliveryService> _logger;
+    private readonly ISemanticReleaseGate? _releaseGate;
 
     public LineArtifactDeliveryService(
         HighLevelLineWorkspaceService workspaceService,
         GoogleDriveShareService googleDriveShareService,
         BrokerArtifactDownloadService brokerArtifactDownloadService,
-        ILogger<LineArtifactDeliveryService> logger)
+        ILogger<LineArtifactDeliveryService> logger,
+        ISemanticReleaseGate? releaseGate = null)
     {
         _workspaceService = workspaceService;
         _googleDriveShareService = googleDriveShareService;
         _brokerArtifactDownloadService = brokerArtifactDownloadService;
         _logger = logger;
+        _releaseGate = releaseGate;
+    }
+
+    // Only local generators call this. Governed delivery and manual transfers have separate entry points.
+    internal async Task<string?> CheckLocalReleaseAsync(
+        HighLevelTaskDraft draft, string? taskId, string fileName, CancellationToken cancellationToken,
+        string? text = null, string? archivePath = null)
+    {
+        var id = string.IsNullOrWhiteSpace(taskId) ? draft.DraftId : taskId;
+        if (_releaseGate == null || string.IsNullOrWhiteSpace(id))
+            return "semantic_release_unavailable";
+
+        var requirement = GovernedGenerationLauncher.FreezeReleaseRequirement(draft, draft.ManagedPaths.AccessRoot);
+        if (requirement.Length == 0 || (text == null) == (archivePath == null))
+            return "semantic_release_invalid_input";
+
+        try
+        {
+            using var stream = archivePath == null ? null : File.OpenRead(archivePath);
+            var hash = Convert.ToHexString(stream == null
+                ? SHA256.HashData(Encoding.UTF8.GetBytes(text!))
+                : await SHA256.HashDataAsync(stream, cancellationToken));
+            var candidate = new ReleaseCandidate(id, draft.TaskType.ToLowerInvariant(), requirement,
+                Path.GetFileName(fileName.Replace('\\', '/')), FilePath: archivePath, Text: text, ExpectedSha256: hash);
+            var decision = await _releaseGate.CheckAsync(candidate, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!decision.Allowed)
+                return string.IsNullOrWhiteSpace(decision.Code) ? "semantic_release_denied" : decision.Code;
+            if (!string.Equals(hash, decision.Sha256, StringComparison.OrdinalIgnoreCase))
+                return "semantic_release_hash_mismatch";
+            return null;
+        }
+        catch (Exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogWarning("Local semantic release check failed for {Kind}", draft.TaskType);
+            return "semantic_release_unavailable";
+        }
     }
 
     public bool CanUploadToGoogleDrive(string userId, string? identityMode)

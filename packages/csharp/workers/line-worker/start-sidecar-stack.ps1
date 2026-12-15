@@ -43,12 +43,10 @@ $configPath = Join-Path $scriptDir "appsettings.json"
 $brokerSourceConfigPath = Join-Path $repoRoot "packages\csharp\broker\appsettings.json"
 $lastUrlFile = Join-Path $scriptDir ".last-tunnel-url"
 $secureSecretsRoot = if ($env:BRICKS4AGENT_SECRETS_DIR) { $env:BRICKS4AGENT_SECRETS_DIR } else { "C:\secure\Bricks4Agent" }
-$openAiApiKeyFile = Join-Path $secureSecretsRoot "Api.txt"
-if (-not (Test-Path $openAiApiKeyFile)) {
-    $openAiApiKeyFile = Join-Path $repoRoot "Api.txt"
-}
 $googleOAuthClientFile = Get-ChildItem -Path @($secureSecretsRoot, $repoRoot) -Filter "client_secret_*.json" -File -ErrorAction SilentlyContinue | Select-Object -First 1
 $brokerProductionOverridePath = Join-Path $brokerOut "appsettings.Production.json"
+$preservedLineMedia = & (Join-Path $scriptDir "read-sidecar-line-media.ps1") -ConfigPath $brokerProductionOverridePath
+$preservedRemoteAdmin = & (Join-Path $scriptDir "read-sidecar-remote-admin.ps1") -ConfigPath $brokerProductionOverridePath -BrokerPort $BrokerPort -CheckLive
 $workerRuntimeConfigPath = Join-Path $workerOut "appsettings.json"
 $brokerRuntimeDbPath = Join-Path $dataRoot "broker.db"
 $ngrokConfigPath = Join-Path $env:LOCALAPPDATA "ngrok\ngrok.yml"
@@ -67,17 +65,20 @@ foreach ($dir in @($runRoot, $dataRoot, $brokerOut, $workerOut, $logDir, $manage
     New-Item -ItemType Directory -Force -Path $dir | Out-Null
 }
 
-$dotnetCommand = Get-Command dotnet -ErrorAction SilentlyContinue
-if (-not $dotnetCommand) {
-    $userDotnet = Join-Path $env:USERPROFILE ".dotnet\dotnet.exe"
-    if (Test-Path $userDotnet) {
-        $dotnetCommand = Get-Item $userDotnet
-    }
+$dotnetCommand = Get-Command dotnet -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+$dotnetCandidates = @($dotnetCommand.Source, (Join-Path $env:USERPROFILE ".dotnet\dotnet.exe"))
+$dotnetPath = foreach ($candidate in $dotnetCandidates) {
+    if (-not $candidate -or -not (Test-Path -LiteralPath $candidate -PathType Leaf)) { continue }
+    $runtimes = & $candidate --list-runtimes
+    if (-not ($runtimes -match '^Microsoft\.NETCore\.App 10\.') -or
+        -not ($runtimes -match '^Microsoft\.AspNetCore\.App 10\.')) { continue }
+    if (-not $SkipBuild -and -not ((& $candidate --list-sdks) -match '^10\.')) { continue }
+    $candidate
+    break
 }
-if (-not $dotnetCommand) {
-    throw "dotnet is not available on PATH or at $env:USERPROFILE\.dotnet\dotnet.exe."
+if (-not $dotnetPath) {
+    throw "Install the .NET 10 SDK (or the .NET and ASP.NET Core 10 runtimes for -SkipBuild). No matching dotnet was found on PATH or under $env:USERPROFILE\.dotnet."
 }
-$dotnetPath = if ($dotnetCommand.Source) { $dotnetCommand.Source } else { $dotnetCommand.FullName }
 $dotnetRoot = Split-Path -Parent $dotnetPath
 $env:DOTNET_ROOT = $dotnetRoot
 $env:PATH = "$dotnetRoot;$env:PATH"
@@ -242,10 +243,6 @@ if (-not (Test-Path $configPath)) {
 }
 
 $config = Get-Content $configPath -Raw | ConvertFrom-Json
-$brokerSourceConfigRaw = ""
-if (Test-Path $brokerSourceConfigPath) {
-    $brokerSourceConfigRaw = Get-Content $brokerSourceConfigPath -Raw
-}
 $channelAccessToken = $config.Line.ChannelAccessToken
 $googleDriveSettings = $null
 if ($config.PSObject.Properties.Name -contains "GoogleDriveDelivery") {
@@ -266,7 +263,7 @@ function New-WorkerSharedSecret {
 # Stored outside the repo tree so manually started workers (run-worker.ps1)
 # present the same credentials the broker enforces.
 $workerAuthStorePath = Join-Path $secureSecretsRoot "worker-auth.json"
-$workerAuthTypes = @("line-worker", "file-worker", "browser-worker", "transport-tdx", "site-crawler-worker", "generation-worker")
+$workerAuthTypes = @("line-worker", "file-worker", "browser-worker", "transport-tdx", "site-crawler-worker", "generation-worker", "media-worker", "media-proposal-worker")
 $workerAuthCredentials = @()
 if (Test-Path $workerAuthStorePath) {
     try {
@@ -321,42 +318,29 @@ $artifactDownloadSigningSecret = if (-not [string]::IsNullOrWhiteSpace($env:B4A_
     [Convert]::ToBase64String($secretBytes)
 }
 
-function Get-BrokerJsonSectionValue {
-    param(
-        [string]$RawJson,
-        [string]$Section,
-        [string]$Name,
-        [object]$DefaultValue
-    )
+function Assert-GovernedLlmProxyModel {
+    param([string]$ConfigPath)
 
-    if ([string]::IsNullOrWhiteSpace($RawJson)) {
-        return $DefaultValue
+    $settings = Get-Content -LiteralPath $ConfigPath -Encoding UTF8 -Raw | ConvertFrom-Json
+    $model = $settings.LlmProxy.DefaultModel
+    $baseUrl = $settings.LlmProxy.BaseUrl
+    if ($model -ne "qwen4:35b-a3b-q4_K_M" -or $baseUrl -notin @("http://localhost:11434", "http://127.0.0.1:11434")) {
+        throw "Expected the local Qwen4 profile in $ConfigPath. Rebuild stale sidecar output without -SkipBuild."
+    }
+    foreach ($section in @($settings.LlmProxy, $settings.HighLevelLlm)) {
+        if ($section.Provider -ne "ollama" -or $section.DefaultModel -ne $model -or $section.BaseUrl -ne $baseUrl -or
+            $section.AllowModelOverride -or $section.ApiKey) {
+            throw "LlmProxy and HighLevelLlm must both use the same local Qwen4 profile."
+        }
     }
 
-    $sectionPattern = '"' + [regex]::Escape($Section) + '"\s*:\s*\{(?<body>[\s\S]*?)\n\s*\}'
-    $sectionMatch = [regex]::Match($RawJson, $sectionPattern)
-    if (-not $sectionMatch.Success) {
-        return $DefaultValue
+    # Never infer a remote provider from the mere presence of a key.
+    $request = @{ model = $model } | ConvertTo-Json -Compress
+    $info = Invoke-RestMethod -Uri "$baseUrl/api/show" -Method Post -ContentType "application/json" -Body $request -TimeoutSec 30 -MaximumRedirection 0
+    if ($info.remote_model -or $info.remote_host -or $info.capabilities -notcontains "completion" -or
+        $info.capabilities -notcontains "tools" -or $info.capabilities -notcontains "vision") {
+        throw "Local Qwen4 with tools and vision required. Run: ollama pull $model"
     }
-
-    $body = $sectionMatch.Groups["body"].Value
-    $namePattern = [regex]::Escape($Name)
-    $stringMatch = [regex]::Match($body, '"' + $namePattern + '"\s*:\s*"(?<value>[^"]*)"')
-    if ($stringMatch.Success) {
-        return $stringMatch.Groups["value"].Value
-    }
-
-    $boolMatch = [regex]::Match($body, '"' + $namePattern + '"\s*:\s*(?<value>true|false)', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
-    if ($boolMatch.Success) {
-        return [bool]::Parse($boolMatch.Groups["value"].Value)
-    }
-
-    $intMatch = [regex]::Match($body, '"' + $namePattern + '"\s*:\s*(?<value>\d+)')
-    if ($intMatch.Success) {
-        return [int]::Parse($intMatch.Groups["value"].Value)
-    }
-
-    return $DefaultValue
 }
 
 function Stop-RecordedProcess {
@@ -439,12 +423,16 @@ function Wait-HttpStatusCode {
         [int[]]$AcceptStatusCodes,
         [int]$TimeoutSeconds,
         [string]$Label,
+        [System.Diagnostics.Process]$Process,
         [string]$Method = "GET",
         [string]$Body = ""
     )
 
     $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
     do {
+        if ($Process -and $Process.HasExited) {
+            throw "$Label exited with code $($Process.ExitCode). Check the logs in $logDir."
+        }
         try {
             if ($Method -eq "POST") {
                 $response = Invoke-WebRequest -Uri $Uri -Method Post -Body $Body -ContentType "application/json" -UseBasicParsing -TimeoutSec 5
@@ -641,6 +629,18 @@ function Start-LocalhostRunWebhookSync {
     Write-Host "LINE webhook sync watchdog started: PID $($syncProc.Id)" -ForegroundColor Green
 }
 
+function Start-FallbackWebhookTunnel {
+    try {
+        $url = Start-LocalhostRunTunnel
+        return @{ Provider = "localhost.run"; Url = $url }
+    } catch {
+        Write-Warning ("localhost.run did not start; trying Cloudflare. {0}" -f $_.Exception.Message)
+        Stop-RecordedProcess -PidFile $localhostRunPidFile
+        $url = Start-CloudflaredTunnel
+        return @{ Provider = "cloudflared"; Url = $url }
+    }
+}
+
 function Update-LineWebhook {
     param([string]$PublicUrl)
 
@@ -652,13 +652,29 @@ function Update-LineWebhook {
     $endpoint = if ($PublicUrl -match "/webhook/line/?$") { $PublicUrl } else { "$PublicUrl/webhook/line/" }
     $headers = @{
         Authorization = "Bearer $channelAccessToken"
-        "Content-Type" = "application/json"
+    }
+    $body = @{ endpoint = $endpoint } | ConvertTo-Json -Compress
+
+    # A tunnel can print its URL before the public edge is ready. Do not replace
+    # the existing LINE endpoint until LINE itself can reach the new one.
+    $lastProbeError = ""
+    for ($probe = 1; $probe -le 6; $probe++) {
+        try {
+            $result = Invoke-RestMethod -Method Post `
+                -Uri "https://api.line.me/v2/bot/channel/webhook/test" `
+                -Headers $headers -ContentType "application/json" -Body $body -TimeoutSec 10
+            if ($result.success -eq $true -and $result.statusCode -eq 200) { break }
+            $lastProbeError = "$($result.reason) (HTTP $($result.statusCode))"
+        } catch {
+            $lastProbeError = $_.Exception.Message
+        }
+        if ($probe -eq 6) { throw "LINE could not reach the new webhook: $lastProbeError" }
+        Start-Sleep -Seconds 3
     }
 
     Invoke-RestMethod -Method Put `
         -Uri "https://api.line.me/v2/bot/channel/webhook/endpoint" `
-        -Headers $headers `
-        -Body ([System.Text.Encoding]::UTF8.GetBytes("{`"endpoint`":`"$endpoint`"}")) | Out-Null
+        -Headers $headers -ContentType "application/json" -Body $body -TimeoutSec 15 | Out-Null
 
     $endpoint | Out-File -FilePath $lastUrlFile -Encoding utf8 -NoNewline
     Write-Host "LINE webhook endpoint updated: $endpoint" -ForegroundColor Green
@@ -673,6 +689,58 @@ function Remove-NgrokTunnelIfPresent {
         Write-Host "ngrok tunnel not present: $Name" -ForegroundColor Yellow
     }
 }
+
+$containerRuntime = if ($env:B4A_CONTAINER_RUNTIME) {
+    $env:B4A_CONTAINER_RUNTIME.Trim()
+} elseif (Get-Command podman -ErrorAction SilentlyContinue) {
+    "podman"
+} else {
+    "docker"
+}
+$containerManagerEnabled = if ($env:B4A_CONTAINER_MANAGER_ENABLED) {
+    [System.Convert]::ToBoolean($env:B4A_CONTAINER_MANAGER_ENABLED)
+} else {
+    $null -ne (Get-Command $containerRuntime -ErrorAction SilentlyContinue)
+}
+if ($governedGeneration -and -not $containerManagerEnabled) {
+    throw "GenerationMode Governed requires an enabled Podman or Docker container runtime."
+}
+$agentIngressUrl = $null
+$agentBrokerUrl = "http://host.containers.internal:$BrokerPort"
+if ($env:B4A_AGENT_BROKER_URL) {
+    $agentBrokerUrl = $env:B4A_AGENT_BROKER_URL.Trim()
+} elseif ($containerManagerEnabled -and $containerRuntime -eq "podman") {
+    $machine = & podman machine list --format '{{.VMType}} {{.Default}}'
+    if ($LASTEXITCODE -eq 0 -and $machine -contains "wsl true") {
+        $userModeNetworking = & podman machine inspect --format '{{.UserModeNetworking}}'
+        if ($LASTEXITCODE -eq 0 -and $userModeNetworking -eq "false") {
+            # In WSL NAT mode the container cannot reach a Windows loopback listener.
+            $routes = & podman machine ssh 'ip -4 route show default'
+            $gateway = $routes | ForEach-Object {
+                if ($_ -match '^default via ([0-9.]+) ') { $Matches[1] }
+            } | Select-Object -First 1
+            if ($gateway -and (Get-NetIPAddress -AddressFamily IPv4 -IPAddress $gateway -ErrorAction SilentlyContinue |
+                Where-Object InterfaceAlias -Like '*WSL*')) {
+                $agentPort = $BrokerPort + 1
+                if ($agentPort -gt 65535) { throw "No adjacent port available for Broker agent ingress." }
+                $agentIngressUrl = "http://${gateway}:$agentPort"
+                $agentBrokerUrl = $agentIngressUrl
+            } elseif ($governedGeneration) {
+                throw "Could not find the Windows WSL gateway for Podman. Start the Podman machine or configure B4A_AGENT_BROKER_URL."
+            }
+        }
+    }
+}
+if ($governedGeneration) {
+    & $containerRuntime image inspect --format '{{.Id}}' bricks4agent-agent:latest | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        throw "Start $containerRuntime and build the agent image with: $containerRuntime build -t bricks4agent-agent:latest -f tools/agent/Containerfile ."
+    }
+}
+
+# Preflight even in Legacy mode: LINE uses the same local model as governed generation.
+$modelConfigPath = if ($SkipBuild) { Join-Path $brokerOut "appsettings.json" } else { $brokerSourceConfigPath }
+Assert-GovernedLlmProxyModel -ConfigPath $modelConfigPath
 
 Stop-RecordedProcess -PidFile $brokerPidFile
 Stop-RecordedProcess -PidFile $workerPidFile
@@ -690,27 +758,30 @@ if (-not $SkipBuild) {
     Clear-PublishOutputDirectory -Path $workerOut -Label "line-worker"
 
     Write-Host "Publishing broker..." -ForegroundColor Yellow
-    dotnet publish (Join-Path $repoRoot "packages\csharp\broker\Broker.csproj") `
+    & $dotnetPath publish (Join-Path $repoRoot "packages\csharp\broker\Broker.csproj") `
         -c Release `
         -o $brokerOut `
         --disable-build-servers `
         --nologo -v q
+    if ($LASTEXITCODE -ne 0) { throw "Broker publish failed (exit $LASTEXITCODE)." }
 
     Write-Host "Publishing line-worker..." -ForegroundColor Yellow
-    dotnet publish (Join-Path $scriptDir "LineWorker.csproj") `
+    & $dotnetPath publish (Join-Path $scriptDir "LineWorker.csproj") `
         -c Release `
         -o $workerOut `
         --disable-build-servers `
         --nologo -v q
+    if ($LASTEXITCODE -ne 0) { throw "LINE worker publish failed (exit $LASTEXITCODE)." }
 
     if ($governedGeneration) {
         Clear-PublishOutputDirectory -Path $generationWorkerOut -Label "generation-worker"
         Write-Host "Publishing generation-worker..." -ForegroundColor Yellow
-        dotnet publish (Join-Path $repoRoot "packages\csharp\workers\generation-worker\GenerationWorker.csproj") `
+        & $dotnetPath publish (Join-Path $repoRoot "packages\csharp\workers\generation-worker\GenerationWorker.csproj") `
             -c Release `
             -o $generationWorkerOut `
             --disable-build-servers `
             --nologo -v q
+        if ($LASTEXITCODE -ne 0) { throw "Generation worker publish failed (exit $LASTEXITCODE)." }
     }
 }
 
@@ -725,55 +796,12 @@ try {
     Start-NgrokAgentIfNeeded
 } catch {
     $ngrokAvailable = $false
-    Write-Warning ("ngrok is not available/configured; falling back to cloudflared quick tunnel. {0}" -f $_.Exception.Message)
+    Write-Warning ("ngrok is unavailable; trying localhost.run, then Cloudflare. {0}" -f $_.Exception.Message)
 }
 
 $env:ASPNETCORE_URLS = "http://127.0.0.1:$BrokerPort"
 if (Test-Path $brokerProductionOverridePath) {
     Remove-Item $brokerProductionOverridePath -Force
-}
-if (Test-Path $openAiApiKeyFile) {
-    $openAiApiKey = (Get-Content -Encoding utf8 $openAiApiKeyFile -Raw).Trim()
-}
-$anthropicApiKey = $env:ANTHROPIC_API_KEY
-if ([string]::IsNullOrWhiteSpace($anthropicApiKey)) {
-    $anthropicApiKey = [Environment]::GetEnvironmentVariable("ANTHROPIC_API_KEY", "User")
-}
-if (-not [string]::IsNullOrWhiteSpace($anthropicApiKey)) {
-    $anthropicApiKey = $anthropicApiKey.Trim()
-}
-
-# Without an Anthropic or OpenAI key the sidecar leaves LlmProxy as appsettings.json has it: enabled, Ollama at
-# LlmProxy:BaseUrl with LlmProxy:DefaultModel. The broker's readiness check only sees that LlmProxy is enabled, so
-# governed generation would accept every confirmation and start an agent that cannot reach a model. Check the
-# Ollama endpoint and model here and stop with a clear message instead.
-function Assert-GovernedLlmProxyModel {
-    param(
-        [string]$BaseUrl,
-        [string]$Model
-    )
-
-    if ([string]::IsNullOrWhiteSpace($BaseUrl) -or [string]::IsNullOrWhiteSpace($Model)) {
-        throw "GenerationMode Governed without an Anthropic or OpenAI API key needs LlmProxy:BaseUrl and LlmProxy:DefaultModel for Ollama in the broker appsettings.json, or a provider API key."
-    }
-
-    try {
-        $tags = Invoke-RestMethod -Uri ($BaseUrl.TrimEnd('/') + "/api/tags") -Method Get -TimeoutSec 5
-    } catch {
-        throw "GenerationMode Governed without an Anthropic or OpenAI API key uses Ollama at $BaseUrl (LlmProxy:BaseUrl), which is not reachable. Start Ollama with the model '$Model', or set a provider API key."
-    }
-
-    $available = @($tags.models | ForEach-Object { $_.name })
-    $accepted = @($Model, "$($Model):latest")
-    if (-not ($available | Where-Object { $accepted -contains $_ })) {
-        throw "GenerationMode Governed without an Anthropic or OpenAI API key needs the Ollama model '$Model' (LlmProxy:DefaultModel) at $BaseUrl. Pull the model first, or set a provider API key."
-    }
-}
-
-if ($governedGeneration -and [string]::IsNullOrWhiteSpace($anthropicApiKey) -and [string]::IsNullOrWhiteSpace($openAiApiKey)) {
-    Assert-GovernedLlmProxyModel `
-        -BaseUrl (Get-BrokerJsonSectionValue -RawJson $brokerSourceConfigRaw -Section "LlmProxy" -Name "BaseUrl" -DefaultValue "") `
-        -Model (Get-BrokerJsonSectionValue -RawJson $brokerSourceConfigRaw -Section "LlmProxy" -Name "DefaultModel" -DefaultValue "")
 }
 
 $productionOverrideMap = @{
@@ -789,59 +817,6 @@ $productionOverrideMap = @{
     # (like worker-auth.json) and write them here instead of allowing ephemeral keys.
     Broker = @{
         AllowEphemeralKeys = $true
-    }
-}
-if (-not [string]::IsNullOrWhiteSpace($anthropicApiKey)) {
-    $productionOverrideMap["HighLevelLlm"] = @{
-        Enabled = $true
-        Provider = "anthropic"
-        BaseUrl = "https://api.anthropic.com"
-        ApiKey = $anthropicApiKey
-        ApiFormat = "messages"
-        DefaultModel = "claude-sonnet-4-6"
-        AllowModelOverride = $false
-        SupportsToolCalling = $false
-        StreamingEnabled = $false
-        TimeoutSeconds = Get-BrokerJsonSectionValue -RawJson $brokerSourceConfigRaw -Section "HighLevelLlm" -Name "TimeoutSeconds" -DefaultValue 120
-        MaxOutputTokens = 4096
-    }
-    $productionOverrideMap["LlmProxy"] = @{
-        Enabled = $true
-        Provider = "anthropic"
-        BaseUrl = "https://api.anthropic.com"
-        ApiKey = $anthropicApiKey
-        ApiFormat = "messages"
-        DefaultModel = "claude-sonnet-4-6"
-        AllowModelOverride = $false
-        SupportsToolCalling = $true
-        StreamingEnabled = $false
-        TimeoutSeconds = Get-BrokerJsonSectionValue -RawJson $brokerSourceConfigRaw -Section "HighLevelLlm" -Name "TimeoutSeconds" -DefaultValue 120
-        MaxOutputTokens = 4096
-    }
-    # The execution model catalog in appsettings.json lists local Ollama models. With LlmProxy switched
-    # to another provider those recommendations cannot be served, so the planner is turned off and
-    # agents use LlmProxy:DefaultModel (the broker also ignores a recommendation whose provider differs).
-    $productionOverrideMap["HighLevelExecutionModelPolicy"] = @{
-        Enabled = $false
-    }
-} elseif (-not [string]::IsNullOrWhiteSpace($openAiApiKey)) {
-    $productionOverrideMap["HighLevelLlm"] = @{
-        ApiKey = $openAiApiKey
-    }
-    $productionOverrideMap["LlmProxy"] = @{
-        Enabled = $true
-        Provider = Get-BrokerJsonSectionValue -RawJson $brokerSourceConfigRaw -Section "HighLevelLlm" -Name "Provider" -DefaultValue "openai-compatible"
-        BaseUrl = Get-BrokerJsonSectionValue -RawJson $brokerSourceConfigRaw -Section "HighLevelLlm" -Name "BaseUrl" -DefaultValue "https://api.openai.com"
-        ApiKey = $openAiApiKey
-        ApiFormat = Get-BrokerJsonSectionValue -RawJson $brokerSourceConfigRaw -Section "HighLevelLlm" -Name "ApiFormat" -DefaultValue "responses"
-        DefaultModel = Get-BrokerJsonSectionValue -RawJson $brokerSourceConfigRaw -Section "HighLevelLlm" -Name "DefaultModel" -DefaultValue "gpt-5.4-mini"
-        AllowModelOverride = Get-BrokerJsonSectionValue -RawJson $brokerSourceConfigRaw -Section "HighLevelLlm" -Name "AllowModelOverride" -DefaultValue $false
-        SupportsToolCalling = $true
-        StreamingEnabled = Get-BrokerJsonSectionValue -RawJson $brokerSourceConfigRaw -Section "HighLevelLlm" -Name "StreamingEnabled" -DefaultValue $false
-        TimeoutSeconds = Get-BrokerJsonSectionValue -RawJson $brokerSourceConfigRaw -Section "HighLevelLlm" -Name "TimeoutSeconds" -DefaultValue 120
-    }
-    $productionOverrideMap["HighLevelExecutionModelPolicy"] = @{
-        Enabled = $false
     }
 }
 if ($null -ne $googleOAuthClientFile) {
@@ -893,22 +868,8 @@ $productionOverrideMap["ArtifactDownload"] = @{
     AllowRepeatedDownloads = $true
     SidecarLastTunnelUrlPath = $lastUrlFile
 }
-$containerRuntime = if (-not [string]::IsNullOrWhiteSpace($env:B4A_CONTAINER_RUNTIME)) {
-    $env:B4A_CONTAINER_RUNTIME.Trim()
-} elseif (Get-Command podman -ErrorAction SilentlyContinue) {
-    "podman"
-} else {
-    "docker"
-}
-$containerManagerEnabled = if (-not [string]::IsNullOrWhiteSpace($env:B4A_CONTAINER_MANAGER_ENABLED)) {
-    [System.Convert]::ToBoolean($env:B4A_CONTAINER_MANAGER_ENABLED)
-} else {
-    $null -ne (Get-Command $containerRuntime -ErrorAction SilentlyContinue)
-}
-$agentBrokerUrl = if (-not [string]::IsNullOrWhiteSpace($env:B4A_AGENT_BROKER_URL)) {
-    $env:B4A_AGENT_BROKER_URL.Trim()
-} else {
-    "http://host.containers.internal:$BrokerPort"
+if ($agentIngressUrl) {
+    $productionOverrideMap["AgentIngress"] = @{ Url = $agentIngressUrl }
 }
 $productionOverrideMap["FunctionPool"] = @{
     Enabled = $true
@@ -989,12 +950,19 @@ $productionOverrideMap["WorkerAuth"] = @{
         }
     )
 }
+if ($null -ne $preservedLineMedia) {
+    $productionOverrideMap["LineMedia"] = $preservedLineMedia
+}
+if ($null -ne $preservedRemoteAdmin) {
+    $productionOverrideMap["RemoteAdmin"] = $preservedRemoteAdmin
+}
 if ($productionOverrideMap.Count -gt 0) {
     $productionOverride = $productionOverrideMap | ConvertTo-Json -Depth 8
     [System.IO.File]::WriteAllText($brokerProductionOverridePath, $productionOverride, [System.Text.UTF8Encoding]::new($false))
 }
 $brokerProc = Start-Process `
     -FilePath (Join-Path $brokerOut "Broker.exe") `
+    -WindowStyle Hidden `
     -WorkingDirectory $brokerOut `
     -RedirectStandardOutput $brokerLog `
     -RedirectStandardError $brokerErrLog `
@@ -1002,7 +970,15 @@ $brokerProc = Start-Process `
 Remove-Item Env:ASPNETCORE_URLS -ErrorAction SilentlyContinue
 $brokerProc.Id | Out-File -FilePath $brokerPidFile -Encoding ascii -NoNewline
 
-Wait-HttpStatusCode -Uri "http://127.0.0.1:$BrokerPort/api/v1/local-admin/status" -AcceptStatusCodes @(200) -TimeoutSeconds 60 -Label "Broker"
+Wait-HttpStatusCode -Uri "http://127.0.0.1:$BrokerPort/api/v1/local-admin/status" -AcceptStatusCodes @(200) -TimeoutSeconds 60 -Label "Broker" -Process $brokerProc
+
+if ($governedGeneration) {
+    & $containerRuntime run --rm --pull=never --read-only --cap-drop=ALL --security-opt no-new-privileges `
+        --pids-limit 256 --memory 512m --tmpfs /tmp:rw,noexec,nosuid,nodev,size=64m --entrypoint node `
+        bricks4agent-agent:latest -e "fetch(process.argv[1],{signal:AbortSignal.timeout(5000)}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status)}).catch(e=>{console.error(e.cause||e);process.exitCode=1})" `
+        "$agentBrokerUrl/api/v1/health"
+    if ($LASTEXITCODE -ne 0) { throw "Agent container could not reach the Broker at $agentBrokerUrl." }
+}
 
 $generationWorkerProc = $null
 if ($governedGeneration) {
@@ -1034,6 +1010,7 @@ if ($governedGeneration) {
 
     $generationWorkerProc = Start-Process `
         -FilePath $generationWorkerExe `
+        -WindowStyle Hidden `
         -WorkingDirectory $generationWorkerOut `
         -RedirectStandardOutput $generationWorkerLog `
         -RedirectStandardError $generationWorkerErrLog `
@@ -1086,6 +1063,7 @@ $env:WORKER_Line__WebhookPort = "$WebhookPort"
 $env:WORKER_Line__WebhookHost = "*"
 $workerProc = Start-Process `
     -FilePath (Join-Path $workerOut "LineWorker.exe") `
+    -WindowStyle Hidden `
     -WorkingDirectory $workerOut `
     -RedirectStandardOutput $workerLog `
     -RedirectStandardError $workerErrLog `
@@ -1095,7 +1073,7 @@ Remove-Item Env:WORKER_Line__WebhookPort -ErrorAction SilentlyContinue
 Remove-Item Env:WORKER_Line__WebhookHost -ErrorAction SilentlyContinue
 $workerProc.Id | Out-File -FilePath $workerPidFile -Encoding ascii -NoNewline
 
-Wait-HttpStatusCode -Uri "http://127.0.0.1:$WebhookPort/webhook/line/" -AcceptStatusCodes @(400, 401, 403, 405) -TimeoutSeconds 60 -Label "LINE worker webhook" -Method "POST" -Body "{}"
+Wait-HttpStatusCode -Uri "http://127.0.0.1:$WebhookPort/webhook/line/" -AcceptStatusCodes @(400, 401, 403, 405) -TimeoutSeconds 60 -Label "LINE worker webhook" -Process $workerProc -Method "POST" -Body "{}"
 
 $tunnelProvider = "ngrok"
 if ($ngrokAvailable) {
@@ -1109,8 +1087,9 @@ if ($ngrokAvailable) {
     $tunnel = Wait-NgrokTunnelReady -Name $tunnelName -TimeoutSeconds 10
     $publicUrl = $tunnel.public_url
 } else {
-    $tunnelProvider = "localhost.run"
-    $publicUrl = Start-LocalhostRunTunnel
+    $fallback = Start-FallbackWebhookTunnel
+    $tunnelProvider = $fallback.Provider
+    $publicUrl = $fallback.Url
 }
 
 $webhookUpdated = $false
@@ -1125,11 +1104,13 @@ if (-not $SkipWebhookUpdate -and -not $ngrokAvailable) {
                 throw
             }
 
-            Write-Warning ("Cloudflared URL was rejected by LINE or not ready yet; retrying with a new quick tunnel. Attempt {0}/5. {1}" -f $attempt, $_.Exception.Message)
+            Write-Warning ("LINE did not accept the {0} endpoint. Retrying after attempt {1}/5. {2}" -f $tunnelProvider, $attempt, $_.Exception.Message)
             Stop-RecordedProcess -PidFile $cloudflaredPidFile
             Stop-RecordedProcess -PidFile $localhostRunPidFile
             if ($tunnelProvider -eq "localhost.run") {
-                $publicUrl = Start-LocalhostRunTunnel
+                $fallback = Start-FallbackWebhookTunnel
+                $tunnelProvider = $fallback.Provider
+                $publicUrl = $fallback.Url
             } else {
                 $publicUrl = Start-CloudflaredTunnel
             }

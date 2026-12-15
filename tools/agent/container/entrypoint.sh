@@ -22,6 +22,19 @@ require_env BROKER_TASK_ID
 # added to the argument list below (argv is visible in process listings).
 require_env BROKER_REGISTRATION_SECRET
 
+case "${BROKER_SOCKET_ONLY:-0}" in
+  1)
+    if [ "$BROKER_URL" != "http://broker:5000" ]; then
+      echo "Socket-only mode requires BROKER_URL=http://broker:5000" >&2
+      exit 2
+    fi
+    # Never use a health URL override to leave the agent socket.
+    BROKER_HEALTH_URL="$BROKER_URL/api/v1/health"
+    ;;
+  0) ;;
+  *) echo "BROKER_SOCKET_ONLY must be 0 or 1" >&2; exit 2 ;;
+esac
+
 if [ "${BROKER_WAIT_FOR_HEALTH:-1}" = "1" ]; then
   BROKER_HEALTH_URL="${BROKER_HEALTH_URL:-$BROKER_URL/api/v1/health}"
   BROKER_WAIT_TIMEOUT_SECONDS="${BROKER_WAIT_TIMEOUT_SECONDS:-60}"
@@ -30,22 +43,27 @@ if [ "${BROKER_WAIT_FOR_HEALTH:-1}" = "1" ]; then
 const [url, timeoutSecondsText] = process.argv.slice(2);
 const timeoutMs = Math.max(1000, Number(timeoutSecondsText || '60') * 1000);
 const startedAt = Date.now();
+const socketClient = process.env.BROKER_SOCKET_ONLY === '1'
+  ? require('/app/tools/agent/lib/broker-client.js').BrokerClient
+  : null;
 
 async function main() {
   while (Date.now() - startedAt < timeoutMs) {
     try {
-      const response = await fetch(url, {
-        method: 'GET',
-        headers: { 'Accept': 'application/json' },
-      });
-      if (response.ok) {
+      const ok = socketClient
+        ? await socketClient.socketHealth(Math.max(1, Math.min(2000, timeoutMs - (Date.now() - startedAt))))
+        : (await fetch(url, {
+            method: 'GET',
+            headers: { 'Accept': 'application/json' },
+          })).ok;
+      if (ok) {
         process.exit(0);
       }
     } catch (_) {
       // keep polling until timeout
     }
 
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await new Promise((resolve) => setTimeout(resolve, Math.min(1000, timeoutMs - (Date.now() - startedAt))));
   }
 
   console.error(`Broker health check timed out: ${url}`);

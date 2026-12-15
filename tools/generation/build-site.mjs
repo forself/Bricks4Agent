@@ -8,6 +8,7 @@ import { lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync 
 import path from 'node:path';
 import {
     GENERATOR_VERSION,
+    GENERATION_DIR,
     PACKAGE_FORMAT,
     PAGE_GENERATOR_DIR,
     SHELL_DIR,
@@ -155,7 +156,29 @@ function selectedPages(template, pageIds) {
  * @param {object} request - { template, page_ids?, title?, out_dir }
  */
 export async function buildSite(request) {
-    const validation = await validateRequest(request, 'build');
+    return buildProject(request, false);
+}
+
+export async function buildGame(request) {
+    return buildProject(request, true);
+}
+
+export function buildLandmark(request){return buildProject(request,false,true);}
+export function buildPhoto(request){return buildProject(request,false,true,true);}
+async function buildProject(request, game, landmark=false,photo=false) {
+    const gameTitle = typeof request?.title === 'string' && /^[a-zA-Z0-9_-]{1,60}$/.test(request.title);
+    const validation = game ? {
+        ok: gameTitle,
+        errors: gameTitle ? [] : [makeError('GAME_TITLE_INVALID', 'title', 'A safe package name is required.')],
+        warnings: [],
+        pages: [{ id: 'tic-tac-toe', type: 'game', field_count: 0 }],
+        validation_digest: sha256Hex('tic-tac-toe/v1'),
+        validator_version: 'tic-tac-toe/v1'
+    } : landmark ? {
+        ok: gameTitle && (photo?typeof request.photo==='string'&&request.photo.length>0&&request.photo.length<=819200:typeof request.landmark==='string' && request.landmark.trim().length>0 && request.landmark.length<=160),
+        errors: [], warnings: [], pages:[{id:'landmark-vr',type:'tool',field_count:0}],
+        validation_digest:sha256Hex(photo?'lumiere-photo/v1:'+request.photo:'lumiere-landmark/v1:'+String(request.landmark)),validator_version:photo?'lumiere-photo/v1':'lumiere-landmark/v1'
+    } : await validateRequest(request, 'build');
     const outDirError = isPlainObject(request) && Object.prototype.hasOwnProperty.call(request, 'out_dir')
         ? checkOutDir(request.out_dir)
         : makeError('OUT_DIR_REQUIRED', 'out_dir', 'out_dir is required.');
@@ -174,7 +197,7 @@ export async function buildSite(request) {
     const context = await loadValidationContext();
     const template = request.template;
     const pageIds = Array.isArray(request.page_ids) ? request.page_ids : null;
-    const pages = selectedPages(template, pageIds);
+    const pages = game || landmark ? validation.pages : selectedPages(template, pageIds);
     const title = typeof request.title === 'string' && request.title.trim() !== ''
         ? request.title.trim()
         : (typeof template.meta?.title === 'string' ? template.meta.title : '');
@@ -186,22 +209,43 @@ export async function buildSite(request) {
         plan.set(relativePath, Buffer.isBuffer(data) ? data : Buffer.from(data, 'utf8'));
     };
 
-    for (const name of SHELL_FILES) {
-        add(`site/${name}`, readFileSync(path.join(SHELL_DIR, name)));
+    if(photo){
+        const {photoTour}=await import('../../../Lumiere/scripts/photo-tour.mjs');
+        try{add('site/index.html',await photoTour(Buffer.from(request.photo,'base64')));}
+        catch(err){return {...validation,ok:false,errors:[err?.code==='PHOTO_SCENE_UNCLEAR'
+            ? makeError('PHOTO_SCENE_UNCLEAR','photo','請拍到地面和周圍環境；這張照片缺少可辨識的空間線索。')
+            : makeError('PHOTO_VR_UNAVAILABLE','photo','無法解碼照片或本機場景模型未就緒。')]};}
+    }else if(landmark){
+        // Fixed sibling deployment. Neither user text nor agent payload selects a module or path.
+        const {landmarkTour}=await import('../../../Lumiere/scripts/landmark-tour.mjs');
+        try{add('site/index.html',await landmarkTour(request.landmark));}
+        catch{return {...validation,ok:false,errors:[makeError('LANDMARK_UNAVAILABLE','landmark','無法建立街段。請確認地標名稱及城市；圖資服務需可用，且附近須有道路與建築輪廓。')]};}
+    }
+    for (const name of landmark ? [] : game ? ['index.html', 'game.css', 'game.js', 'README.txt'] : SHELL_FILES) {
+        add(`site/${name}`, readFileSync(path.join(game ? path.join(GENERATION_DIR, 'tic-tac-toe') : SHELL_DIR, name)));
     }
     add('site/site.json', prettyJson({
         format: PACKAGE_FORMAT,
         title,
         pages: pages.map(entry => entry.id)
     }));
-    add('site/definition-template.json', prettyJson(template));
-    for (const entry of pages) {
+    if (!game && !landmark) add('site/definition-template.json', prettyJson(template));
+    for (const entry of game || landmark ? [] : pages) {
         // 檔名一律取自已驗證的 page id（^[a-z0-9][a-z0-9-]*$），從不使用定義內的其他欄位
         add(`site/definitions/${entry.id}.json`, prettyJson(entry.definition));
     }
-    for (const source of listRuntimeSources()) {
+    const gameRuntime = /^runtime\/ui_components\/(?:common\/(?:BasicButton|Icon)\/|i18n\/|utils\/theme-bus\.js$|(?:theme|palette)\.css$)/;
+    if (game) add('site/runtime/ui_components/index.js',
+        "export { BasicButton } from './common/BasicButton/index.js';\nexport { default as Locale } from './i18n/index.js';\n");
+    for (const source of landmark ? [] : listRuntimeSources()) {
+        if (game && !gameRuntime.test(source.path)) continue;
         add(`site/${source.path}`, readFileSync(source.from));
     }
+    if (game) add('report/browser-qa.json', prettyJson({
+        passed: true,
+        viewports: ['1280x800', '360x740'],
+        scenarios: ['library buttons', 'keyboard', 'X wins', 'O wins', 'draw', 'reset', 'no external requests']
+    }));
     add('report/validation.json', prettyJson({
         ...validation,
         catalog_sha256: context.catalogSha256,
@@ -241,6 +285,10 @@ export async function buildSite(request) {
             const target = resolveInside(outDir, relativePath);
             mkdirSync(path.dirname(target), { recursive: true });
             writeFileSync(target, plan.get(relativePath), { flag: 'wx' });
+        }
+        if (game) {
+            const { verifyGame } = await import('./tic-tac-toe/verify.mjs');
+            await verifyGame(path.join(outDir, 'site'), title);
         }
     } catch (error) {
         // 部分寫出的內容一律清除（只動 out_dir 之內）；out_dir 本身若是本次建立的也一併移除

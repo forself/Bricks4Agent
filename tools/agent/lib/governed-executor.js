@@ -6,17 +6,15 @@ const {
     capabilityIdForTool,
     getToolDefinitions,
     getToolDescriptions,
-    getToolNamesForCapabilities,
+    isGovernedTool,
 } = require('./tool-registry');
 const { logInfo, logWarn, logError, colorize } = require('./utils');
 const { isGenerationTask, generationUnsupportedToolMessage } = require('./system-prompt');
 const {
-    MAX_ARGUMENT_DEPTH,
     attachArgumentNotes,
-    coerceToolArguments,
-    exceedsJsonDepth,
     formatArgumentError,
 } = require('./tool-arguments');
+const { normalizeToolCalls, checkToolArguments } = require('./native-tools');
 const { MAX_RESPONSE_LENGTH } = require('./governed-response');
 
 const BROKER_ROUTES = {
@@ -43,10 +41,6 @@ const HEARTBEAT_MIN_INTERVAL_MS = 10 * 1000;
 // Answers to a register request that will not change by retrying (credential rejected, task no longer
 // active, role not allowed): the executor stops instead of registering again on every call.
 const FINAL_REGISTRATION_STATUSES = new Set([400, 401, 403]);
-const MAX_TOOL_CALLS_PER_TURN = 8;
-const MAX_TOOL_ARGUMENT_BYTES = 256 * 1024;
-const MAX_TOOL_NAME_LENGTH = 128;
-const MAX_TOOL_CALL_ID_LENGTH = 128;
 
 // Termination reason after the kill switch invalidated the token (see isKillSwitchRejection).
 const KILL_SWITCH_REASON = 'kill switch (system epoch advanced)';
@@ -140,39 +134,46 @@ class GovernedExecutor {
     }
 
     async executeTool(toolName, toolArgs, context) {
+        const outcome = await this.#executeToolOutcome(toolName, toolArgs, context);
+        return context?.returnOutcome ? outcome : outcome.content;
+    }
+
+    // Keep the Broker decision separate from text returned by a worker.
+    async #executeToolOutcome(toolName, toolArgs, context) {
+        const denied = content => ({ status: 'denied', content });
+        const failed = content => ({ status: 'failed', content });
         if (this.terminated) {
-            return `[Governed] broker session ended: ${this._terminationReason}`;
+            return denied(`[Governed] broker session ended: ${this._terminationReason}`);
         }
 
         // 生成任務：名稱沒有授予時回可照做的說明（沒有這個工具、沒有工具會替它寫定義、下一步做什麼）。
         const generationTask = isGenerationTask(this.promptContext);
         const capabilityId = capabilityIdForTool(toolName);
         if (!capabilityId) {
-            return generationTask
+            return denied(generationTask
                 ? generationUnsupportedToolMessage(toolName, this.getAllowedToolNames())
-                : `[Governed] unsupported tool: ${toolName}`;
+                : `[Governed] unsupported tool: ${toolName}`);
         }
 
         const grantedCapabilityIds = this.getAllowedCapabilityIds();
         if (this.promptContext && grantedCapabilityIds.length === 0) {
-            return '[Governed] session has no granted capabilities.';
+            return denied('[Governed] session has no granted capabilities.');
         }
-        if (!grantedCapabilityIds.includes(capabilityId)) {
+        if (!isGovernedTool(toolName) || !grantedCapabilityIds.includes(capabilityId)) {
             if (generationTask) {
-                return generationUnsupportedToolMessage(toolName, this.getAllowedToolNames());
+                return denied(generationUnsupportedToolMessage(toolName, this.getAllowedToolNames()));
             }
-            return `[Governed] capability denied: ${capabilityId}\n` +
+            return denied(`[Governed] capability denied: ${capabilityId}\n` +
                 `tool: ${toolName}\n` +
-                `granted: ${grantedCapabilityIds.join(', ')}`;
+                `granted: ${grantedCapabilityIds.join(', ')}`);
         }
 
         // 宣告為 object／array 的參數以字串送達時先轉成相符的型別（生成工具另做保守的閉合修補）；
         // 仍不成功時在本地回結構化錯誤，不送 broker。
-        const parameters = getToolDefinitions({ names: [toolName] })[0]?.function?.parameters;
-        const coerced = coerceToolArguments(toolName, toolArgs, parameters);
+        const coerced = checkToolArguments(toolName, toolArgs, this.taskId);
         if (coerced.error) {
-            logWarn(`[Governed] ${toolName}: argument ${coerced.error.parameter} is not usable (${coerced.error.code}); not sent to the broker`);
-            return formatArgumentError(coerced.error);
+            logWarn(`[Governed] ${toolName}: invalid arguments (${coerced.error.code}); not sent to the broker`);
+            return failed(formatArgumentError(coerced.error));
         }
         const args = coerced.args;
         if (coerced.notes.length > 0) {
@@ -193,42 +194,33 @@ class GovernedExecutor {
         }
 
         try {
-            const result = await this._callBroker((client) => client.submitRequest(
-                capabilityId,
-                payload,
-                idempotencyKey,
-                intent
-            ));
+            const result = await this._callBroker((client) => {
+                // _callBroker may retry after registration with a different set of grants.
+                if (!this.getAllowedCapabilityIds().includes(capabilityId)) return null;
+                return client.submitRequest(capabilityId, payload, idempotencyKey, intent);
+            });
+            if (!result) return denied('[Governed] capability no longer granted');
 
             // broker 回的 execution_state 是列舉名稱（Denied、Dispatched…），比對前先轉小寫。
             const state = String(result.data?.execution_state || '').toLowerCase();
-            if (result.success === false || state === 'denied') {
+            const decision = result.data?.policy_decision;
+            if (result.success !== true || state === 'denied' || state === 'pendingapproval'
+                || (decision != null && decision !== 'Allow')) {
                 const reason = result.data?.policy_reason || result.message || 'Request denied';
                 console.error(colorize(`  [Governed] denied: ${reason}`, 'red'));
-                return `[Governed] request denied: ${reason}\ncapability: ${capabilityId}\ntool: ${toolName}`;
-            }
-
-            if (result.data?.result_payload) {
-                const resultPayload = typeof result.data.result_payload === 'string'
-                    ? result.data.result_payload
-                    : JSON.stringify(result.data.result_payload);
-
-                if (this.verbose) {
-                    console.error(colorize('  [Governed] tool request succeeded', 'green'));
-                }
-                return attachArgumentNotes(resultPayload, coerced.notes);
+                return denied(`[Governed] request denied: ${reason}\ncapability: ${capabilityId}\ntool: ${toolName}`);
             }
 
             if (state === 'dispatched') {
-                return attachArgumentNotes(`[Governed] request dispatched (request_id: ${result.data?.request_id})`, coerced.notes);
+                return failed(attachArgumentNotes(`[Governed] request dispatched (request_id: ${result.data?.request_id})`, coerced.notes));
             }
-
-            return attachArgumentNotes(result.data
-                ? JSON.stringify(result.data)
-                : '[Governed] request completed', coerced.notes);
+            if (state !== 'succeeded' && state !== 'failed') return failed('[Governed] invalid execution state');
+            const value = result.data.result_payload ?? '[Governed] no result payload';
+            const content = attachArgumentNotes(typeof value === 'string' ? value : JSON.stringify(value), coerced.notes);
+            return { status: state, content };
         } catch (e) {
             logError(`[Governed] tool request failed: ${e.message}`);
-            return `[Governed] broker error: ${e.message}`;
+            return failed(`[Governed] broker error: ${e.message}`);
         }
     }
 
@@ -286,7 +278,11 @@ class GovernedExecutor {
         }
 
         const response = await this._callBroker((client) => client.llmChat(payload));
-        const data = response?.data || {};
+        const data = response?.data;
+        if (response?.success !== true || data?.done !== true || data.error
+            || (Object.hasOwn(data, 'tool_calls') && Object.hasOwn(data, 'toolCalls'))) {
+            throw new Error('[Governed] incomplete or ambiguous model response rejected');
+        }
         const toolCalls = normalizeToolCalls(
             readField(data, ['tool_calls', 'toolCalls'], []),
             () => `governed_call_${++this.toolCallCounter}`
@@ -311,7 +307,7 @@ class GovernedExecutor {
             toolCalls,
             thinking: readField(data, ['thinking'], ''),
             done: readField(data, ['done'], true),
-            model: readField(data, ['model'], model),
+            model,
             totalDuration: readField(data, ['total_duration', 'totalDuration'], 0),
             evalCount: readField(data, ['eval_count', 'evalCount'], 0),
         };
@@ -332,6 +328,8 @@ class GovernedExecutor {
 
     async close() {
         this._stopHeartbeat();
+        this.allowedCapabilities = [];
+        this.sessionInfo = null;
 
         // After the executor ended, the broker has already refused this agent; do not contact it again.
         if (this.client && this.client.sessionId && !this.terminated) {
@@ -349,7 +347,8 @@ class GovernedExecutor {
     }
 
     getAllowedCapabilityIds() {
-        return this.allowedCapabilities.map((item) => item.capabilityId);
+        if (this.terminated) return [];
+        return this.allowedCapabilities.filter(isActiveGrant).map(item => item.capabilityId);
     }
 
     /** 這個 session 授予的工具名稱（與 getAllowedToolDefinitions 相同的順序）。 */
@@ -370,8 +369,15 @@ class GovernedExecutor {
     }
 
     async _loadGovernanceSnapshot() {
-        const capabilitiesResponse = await this.client.listCapabilities();
-        const grantsResponse = await this.client.listGrants();
+        const client = this.client;
+        const session = this.sessionInfo;
+        const capabilitiesResponse = await client.listCapabilities();
+        const grantsResponse = await client.listGrants();
+        if (!session || session !== this.sessionInfo || client !== this.client) return;
+        if (capabilitiesResponse?.success === false || grantsResponse?.success === false) {
+            this.allowedCapabilities = [];
+            throw new Error('Broker rejected governance snapshot');
+        }
 
         this.capabilities = toArray(capabilitiesResponse)
             .map(normalizeCapability)
@@ -381,19 +387,20 @@ class GovernedExecutor {
             .filter((grant) => grant.capabilityId);
 
         const capabilityMap = new Map(this.capabilities.map((capability) => [capability.capabilityId, capability]));
-        this.allowedCapabilities = this.grants.map((grant) => {
-            const capability = capabilityMap.get(grant.capabilityId) || {
-                capabilityId: grant.capabilityId,
-                route: getToolNamesForCapabilities([grant.capabilityId])[0] || '',
-                approvalPolicy: 'unknown',
-                riskLevel: 'Unknown',
-                resourceType: 'unknown',
-                paramSchema: {},
-            };
+        this.allowedCapabilities = this.grants.filter(grant => {
+            const capability = capabilityMap.get(grant.capabilityId);
+            const scope = grant.scopeOverrideObject;
+            return capability && isGovernedTool(capability.route)
+                && capabilityIdForTool(capability.route) === grant.capabilityId
+                && ['auto', 'auto_if_task_scope_match', 'require_approval'].includes(capability.approvalPolicy)
+                && scope && typeof scope === 'object' && !Array.isArray(scope)
+                && (!Object.hasOwn(scope, 'routes') || (Array.isArray(scope.routes) && scope.routes.includes(capability.route)));
+        }).map((grant) => {
+            const capability = capabilityMap.get(grant.capabilityId);
 
             return {
                 capabilityId: grant.capabilityId,
-                toolName: capability.route || getToolNamesForCapabilities([grant.capabilityId])[0] || '',
+                toolName: capability.route,
                 route: capability.route || '',
                 resourceType: capability.resourceType || '',
                 approvalPolicy: capability.approvalPolicy || 'unknown',
@@ -406,7 +413,7 @@ class GovernedExecutor {
                 expiresAt: grant.expiresAt,
                 grantStatus: grant.status,
             };
-        });
+        }).filter(isActiveGrant);
     }
 
     async _loadRuntimeSpec() {
@@ -418,7 +425,7 @@ class GovernedExecutor {
             apiFormat: readField(data, ['api_format', 'apiFormat'], 'chat'),
             defaultModel: readField(data, ['default_model', 'defaultModel'], ''),
             allowModelOverride: !!readField(data, ['allow_model_override', 'allowModelOverride'], false),
-            supportsToolCalling: !!readField(data, ['supports_tool_calling', 'supportsToolCalling'], true),
+            supportsToolCalling: readField(data, ['supports_tool_calling', 'supportsToolCalling'], false) === true,
             streamingEnabled: !!readField(data, ['streaming_enabled', 'streamingEnabled'], false),
             taskId: readField(data, ['task_id', 'taskId'], ''),
             taskType: readField(data, ['task_type', 'taskType'], ''),
@@ -714,6 +721,7 @@ class GovernedExecutor {
                     this._terminate(KILL_SWITCH_REASON);
                     throw sessionEndedError(this._terminationReason);
                 }
+                this.allowedCapabilities = [];
                 this.client = client;
                 this.sessionInfo = sessionInfo;
                 await this._loadGovernanceSnapshot();
@@ -750,6 +758,9 @@ class GovernedExecutor {
 
         try {
             await this.client.heartbeat();
+            // Heartbeat can extend grant expiry. Never extend a local grant on
+            // the strength of the heartbeat alone; read back the actual grants.
+            await this._loadGovernanceSnapshot();
             if (this.verbose) {
                 logInfo('[Governed] heartbeat ok');
             }
@@ -916,91 +927,25 @@ function normalizeCapability(capability) {
 }
 
 function normalizeGrant(grant) {
-    const statusValue = Number(readField(grant, ['statusValue', 'status_value'], -1));
+    const statusValue = readField(grant, ['statusValue', 'status_value'], -1);
     const scopeOverrideRaw = readField(grant, ['scopeOverride', 'scope_override'], '{}');
 
     return {
         capabilityId: readField(grant, ['capabilityId', 'capability_id'], ''),
         scopeOverrideRaw,
-        scopeOverrideObject: parseJson(scopeOverrideRaw, {}),
+        scopeOverrideObject: parseJson(scopeOverrideRaw, null),
         remainingQuota: readField(grant, ['remainingQuota', 'remaining_quota'], null),
         expiresAt: readField(grant, ['expiresAt', 'expires_at'], ''),
-        status: GRANT_STATUS_LABELS[statusValue] || 'Unknown',
+        status: Number.isInteger(statusValue) ? GRANT_STATUS_LABELS[statusValue] || 'Unknown' : 'Unknown',
     };
 }
 
-/**
- * Native tool calls as the broker passes them on from the model provider. Providers differ in what they add
- * (Ollama sends function.index and may send no id; other formats send an empty id), so only the fields the
- * agent needs are read and everything else is ignored: id, type, function.name and function.arguments.
- * A call without a usable id gets one from nextId. What is malformed or unsafe still rejects the whole
- * response: a non-array, more than MAX_TOOL_CALLS_PER_TURN calls, a call or function that is not an object,
- * a type other than "function", a missing or non-string name, arguments that are neither a JSON object nor
- * a string holding one, and arguments that are too large or too deeply nested.
- */
-function normalizeToolCalls(toolCalls, nextId) {
-    if (toolCalls === null || toolCalls === undefined) {
-        return [];
-    }
-    if (!Array.isArray(toolCalls)) {
-        throw new Error('[Governed] broker returned invalid tool_calls; response rejected');
-    }
-    if (toolCalls.length > MAX_TOOL_CALLS_PER_TURN) {
-        throw new Error('[Governed] broker returned too many tool calls; response rejected');
-    }
-
-    return toolCalls.map((toolCall) => {
-        if (!isPlainObject(toolCall) || !isPlainObject(toolCall.function)) {
-            throw new Error('[Governed] broker returned malformed native tool call; response rejected');
-        }
-        if (toolCall.type !== undefined && toolCall.type !== null && toolCall.type !== 'function') {
-            throw new Error('[Governed] broker returned unsupported native tool call type; response rejected');
-        }
-        const name = toolCall.function.name;
-        if (typeof name !== 'string' || name.trim() === '' || name.length > MAX_TOOL_NAME_LENGTH) {
-            throw new Error('[Governed] broker returned invalid native tool call name; response rejected');
-        }
-
-        // No arguments at all (missing, null or an empty string) is a call without arguments.
-        let args = toolCall.function.arguments;
-        if (args === undefined || args === null || (typeof args === 'string' && args.trim() === '')) {
-            args = {};
-        } else if (typeof args === 'string') {
-            if (Buffer.byteLength(args, 'utf8') > MAX_TOOL_ARGUMENT_BYTES) {
-                throw new Error('[Governed] broker returned oversized tool arguments; response rejected');
-            }
-            try {
-                args = JSON.parse(args);
-            } catch (_) {
-                throw new Error('[Governed] broker returned invalid JSON tool arguments; response rejected');
-            }
-        }
-        if (!isPlainObject(args) || exceedsJsonDepth(args, MAX_ARGUMENT_DEPTH)) {
-            throw new Error('[Governed] broker returned invalid tool call arguments; response rejected');
-        }
-        let serializedArgs;
-        try { serializedArgs = JSON.stringify(args); } catch (_) {
-            throw new Error('[Governed] broker returned unserializable tool arguments; response rejected');
-        }
-        if (Buffer.byteLength(serializedArgs, 'utf8') > MAX_TOOL_ARGUMENT_BYTES) {
-            throw new Error('[Governed] broker returned oversized tool arguments; response rejected');
-        }
-
-        let id = toolCall.id;
-        if (id === undefined || id === null || id === '') {
-            id = nextId();
-        } else if (typeof id !== 'string' || id.length > MAX_TOOL_CALL_ID_LENGTH) {
-            throw new Error('[Governed] broker returned invalid native tool call id; response rejected');
-        }
-
-        return { id, function: { name, arguments: args } };
-    });
-}
-
-function isPlainObject(value) {
-    if (value === null || typeof value !== 'object' || Array.isArray(value)) return false;
-    const prototype = Object.getPrototypeOf(value);
-    return prototype === Object.prototype || prototype === null;
+function isActiveGrant({ grantStatus, expiresAt, remainingQuota }) {
+    // Broker stores UTC; database round-trips can omit the trailing Z.
+    if (typeof expiresAt !== 'string') return false;
+    const utc = /(?:Z|[+-]\d\d:\d\d)$/i.test(expiresAt) ? expiresAt : expiresAt + 'Z';
+    return grantStatus === 'Active' && Date.parse(utc) > Date.now()
+        && Number.isInteger(remainingQuota) && (remainingQuota === -1 || remainingQuota > 0);
 }
 
 function buildRouteUrl(baseUrl, routePath) {

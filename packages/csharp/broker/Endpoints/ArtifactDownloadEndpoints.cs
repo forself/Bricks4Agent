@@ -7,7 +7,7 @@ public static class ArtifactDownloadEndpoints
 {
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapGet("/artifacts/download/{artifactId}", (
+        group.MapMethods("/artifacts/download/{artifactId}", ["GET","HEAD"], (
             string artifactId,
             HttpContext ctx,
             BrokerArtifactDownloadService service) =>
@@ -26,11 +26,15 @@ public static class ArtifactDownloadEndpoints
                 return Results.StatusCode(StatusCodes.Status403Forbidden);
 
             var stream = File.OpenRead(resolved.FilePath);
+            if (resolved.Artifact?.Source == "line_media") {
+                var mime=Path.GetExtension(resolved.SafeFileName) switch { ".jpg"=>"image/jpeg",".mp4"=>"video/mp4",_=>null };
+                if (mime!=null) return Results.File(stream,mime,enableRangeProcessing:true);
+            }
             return Results.File(
                 stream,
                 contentType: "application/octet-stream",
                 fileDownloadName: resolved.SafeFileName,
-                enableRangeProcessing: false);
+                enableRangeProcessing: resolved.Artifact?.Source == "line_landmark");
         }).WithBrokerAuthPolicy(BrokerAuthPolicy.SignedLink); // 由 exp + sig 簽章連結驗證
     }
 }

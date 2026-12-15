@@ -1,3 +1,5 @@
+using BrokerCore.Services;
+
 namespace Broker.Services;
 
 public class HighLevelLlmOptions
@@ -7,7 +9,7 @@ public class HighLevelLlmOptions
     public string BaseUrl { get; set; } = "http://localhost:11434";
     public string ApiKey { get; set; } = string.Empty;
     public string ApiFormat { get; set; } = "chat";
-    public string DefaultModel { get; set; } = "qwen3.6:latest";
+    public string DefaultModel { get; set; } = LlmProxyOptions.DefaultOllamaModel;
     public bool AllowModelOverride { get; set; }
     public bool SupportsToolCalling { get; set; }
     public bool StreamingEnabled { get; set; }

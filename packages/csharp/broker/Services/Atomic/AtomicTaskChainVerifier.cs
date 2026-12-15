@@ -83,7 +83,6 @@ public sealed class AtomicTaskChainVerificationResult
 
 public sealed class AtomicTaskChainVerifier
 {
-    private const double MinimumPreDispatchScore = 0.5;
     private readonly IAtomicVerificationClient _client;
 
     public AtomicTaskChainVerifier(IAtomicVerificationClient client)
@@ -159,7 +158,7 @@ public sealed class AtomicTaskChainVerifier
                 score);
         }
 
-        var denialReason = GetDenialReason(phase, root, score);
+        var denialReason = GetDenialReason(phase, root);
         if (denialReason is not null)
         {
             return AtomicTaskChainVerificationResult.Denied(
@@ -183,7 +182,11 @@ public sealed class AtomicTaskChainVerifier
         try
         {
             parseError = string.Empty;
-            return JsonDocument.Parse(rawResponse);
+            var document = JsonDocument.Parse(rawResponse, new JsonDocumentOptions { AllowDuplicateProperties = false });
+            if (document.RootElement.ValueKind == JsonValueKind.Object) return document;
+            document.Dispose();
+            parseError = "Object required.";
+            return null;
         }
         catch (JsonException ex)
         {
@@ -192,12 +195,12 @@ public sealed class AtomicTaskChainVerifier
         }
     }
 
-    private static string? GetDenialReason(AtomicVerificationPhase phase, JsonElement root, double? score)
+    private static string? GetDenialReason(AtomicVerificationPhase phase, JsonElement root)
     {
+        if (string.IsNullOrWhiteSpace(GetString(root, "evidence_digest")))
+            return "Missing evidence digest.";
         if (phase == AtomicVerificationPhase.Pre)
         {
-            if (score is null || score < MinimumPreDispatchScore)
-                return $"Verifier score below threshold: {score?.ToString("0.###") ?? "missing"}.";
             if (GetBoolean(root, "overreach"))
                 return "Verifier denied overreach.";
             if (GetBoolean(root, "missing_purpose"))

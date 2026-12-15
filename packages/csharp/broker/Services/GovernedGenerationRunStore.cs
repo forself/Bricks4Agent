@@ -43,6 +43,10 @@ public sealed class GovernedGenerationRun
 
     /// <summary>generate 的 grant scope 中的 package_name（淨化後的英數名稱）。</summary>
     public string PackageName { get; set; } = string.Empty;
+    public string? Preset { get; set; }
+
+    /// <summary>派工前凍結的需求，僅供 Broker 發布檢核；舊版紀錄缺值時不得以產物反推。</summary>
+    public string ReleaseRequirement { get; set; } = string.Empty;
 
     /// <summary>generate 的 grant scope 中的 output_slot（等於任務 id）。</summary>
     public string OutputSlot { get; set; } = string.Empty;
@@ -131,8 +135,13 @@ public sealed class GovernedGenerationRunStore
         lock (Gate)
         {
             updated = Get(taskId);
-            if (updated == null || !mutate(updated))
+            if (updated == null)
                 return false;
+            var requirement = updated.ReleaseRequirement;
+            if (!mutate(updated))
+                return false;
+            if (!string.IsNullOrEmpty(requirement) && updated.ReleaseRequirement != requirement)
+                throw new InvalidOperationException("A frozen release requirement cannot be changed.");
 
             updated.UpdatedAt = DateTimeOffset.UtcNow;
             Append(updated, author);

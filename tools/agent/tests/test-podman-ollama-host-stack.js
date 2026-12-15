@@ -9,6 +9,7 @@ const http = require('http');
 const net = require('net');
 const path = require('path');
 const { pathToFileURL } = require('url');
+const { DEFAULT_OLLAMA_MODEL } = require('../lib/providers/ollama-provider');
 
 const {
     FINAL_COMPLETED,
@@ -104,26 +105,20 @@ async function startHostProxy(targetBaseUrl) {
     };
 }
 
-async function getDefaultOllamaModel() {
-    const response = await fetch('http://127.0.0.1:11434/api/tags');
+async function resolveHostModel(override, request = fetch) {
+    if (override) return override;
+    const response = await request('http://127.0.0.1:11434/api/tags');
     if (!response.ok) {
         throw new Error(`Ollama tags request failed with HTTP ${response.status}`);
     }
 
     const data = await response.json();
     const models = Array.isArray(data.models) ? data.models : [];
-    const modelNames = models
-        .filter((model) => model && model.name)
-        .map((model) => model.name);
-    const preferredModels = ['qwen3.6:latest', 'qwen3.6'];
-    const preferredModel = preferredModels.find((name) => modelNames.includes(name));
-    const selectedModel = preferredModel ?? modelNames[0] ?? '';
-
-    if (!selectedModel) {
-        throw new Error('No local Ollama models available for host stack test.');
+    if (!models.some(model => model?.name === DEFAULT_OLLAMA_MODEL)) {
+        throw new Error(`Host Ollama is missing ${DEFAULT_OLLAMA_MODEL}. Install that tag or set STACK_MODEL explicitly.`);
     }
 
-    return selectedModel;
+    return DEFAULT_OLLAMA_MODEL;
 }
 
 // The broker container reaches the host proxy through this address.
@@ -155,7 +150,7 @@ async function getHostGatewayAddress() {
 }
 
 async function main() {
-    const modelName = process.env.STACK_MODEL || await getDefaultOllamaModel();
+    const modelName = await resolveHostModel(process.env.STACK_MODEL);
     const proxy = await startHostProxy('http://127.0.0.1:11434');
     const gatewayIp = await getHostGatewayAddress();
     const env = {
@@ -223,7 +218,11 @@ async function main() {
     }
 }
 
-main().catch((error) => {
-    console.error(error);
-    process.exit(1);
-});
+if (require.main === module) {
+    main().catch((error) => {
+        console.error(error);
+        process.exit(1);
+    });
+}
+
+module.exports = { resolveHostModel };

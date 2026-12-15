@@ -44,7 +44,14 @@ const hostAlias = engine === 'docker' ? 'host.docker.internal' : 'host.container
 const ADMIN_PRINCIPAL_ID = 'prn_spawn_admin';
 const ADMIN_TASK_ID = 'task_spawn_admin';
 const ADMIN_REGISTRATION_SECRET = crypto.randomBytes(32).toString('base64url');
-const TEST_MODEL = 'spawn-test-model';
+const realModel = process.env.SPAWN_OLLAMA_MODEL?.trim();
+const TEST_MODEL = realModel || 'spawn-test-model';
+const scaffoldEval = process.env.SPAWN_SCAFFOLD_EVAL === '1';
+const cloudEval = scaffoldEval && process.env.SPAWN_EVAL_PROVIDER === 'anthropic';
+const evalModel = cloudEval ? 'claude-sonnet-5-5' : TEST_MODEL;
+const evalApiKey = process.env.SPAWN_EVAL_ANTHROPIC_KEY;
+delete process.env.SPAWN_EVAL_ANTHROPIC_KEY;
+const scaffoldRequest = '/建立 完整系統雛形：設備借用管理。用繁體中文，以自訂元件庫製作同一資源的列表、明細及新增／編輯表單共三頁。三頁資料一致：設備名稱、借用人、歸還日期、狀態（待借出、借出中、已歸還）。列表可新增並進入明細，明細可編輯，表單可儲存。不要登入頁、外部資源或其他頁。 #EquipmentLoans';
 // The work item of every spawn here: the fake model below ends the run at once with the fixed governed reply.
 const SMOKE_RUN = 'This is a spawn smoke test. Do not call a tool. Finish the run.';
 
@@ -52,15 +59,27 @@ function sleep(ms) {
     return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function getFreePort() {
+async function getFreePort(address = '127.0.0.1') {
     return await new Promise((resolve, reject) => {
         const server = net.createServer();
         server.on('error', reject);
-        server.listen(0, '127.0.0.1', () => {
+        server.listen(0, address, () => {
             const { port } = server.address();
             server.close(() => resolve(port));
         });
     });
+}
+
+async function getAgentIngressUrl() {
+    if (engine !== 'podman' || process.platform !== 'win32') return '';
+    const machine = await run(engine, ['machine', 'list', '--format', '{{.VMType}} {{.Default}}']);
+    if (!machine.stdout.split(/\r?\n/).includes('wsl true')) return '';
+    const mode = await run(engine, ['machine', 'inspect', '--format', '{{.UserModeNetworking}}']);
+    if (mode.stdout.trim() !== 'false') return '';
+    const routes = await run(engine, ['machine', 'ssh', 'ip -4 route show default']);
+    const gateway = routes.stdout.match(/^default via ([\d.]+) /m)?.[1];
+    assert(gateway && net.isIPv4(gateway), 'Could not find the Podman WSL gateway');
+    return `http://${gateway}:${await getFreePort(gateway)}`;
 }
 
 async function startFakeOllama() {
@@ -104,13 +123,14 @@ async function buildBroker() {
 }
 
 // A restart reuses the same options (port, database, keys): only the process is new.
-async function startBroker({ brokerPort, poolPort, upstreamPort, privateKeyBase64, scopedTokenSecret, masterKeyBase64, runtime, networkName, tempDir }) {
+async function startBroker({ brokerPort, poolPort, upstreamPort, agentBrokerUrl, agentIngressUrl, privateKeyBase64, scopedTokenSecret, masterKeyBase64, runtime, networkName, tempDir, overrides = {} }) {
     const logs = { stdout: '', stderr: '' };
     const child = spawn('dotnet', ['run', '--no-build', '--no-launch-profile', '--project', 'packages/csharp/broker/Broker.csproj'], {
         cwd: ROOT,
         env: {
             ...process.env,
             ASPNETCORE_URLS: `http://127.0.0.1:${brokerPort}`,
+            AgentIngress__Url: agentIngressUrl,
             Database__Path: path.join(tempDir, 'broker.db'),
             HighLevelCoordinator__AccessRoot: path.join(tempDir, 'workspaces'),
             Broker__ScopedToken__Secret: scopedTokenSecret,
@@ -142,10 +162,11 @@ async function startBroker({ brokerPort, poolPort, upstreamPort, privateKeyBase6
             FunctionPool__ContainerManager__Enabled: 'true',
             FunctionPool__ContainerManager__Runtime: runtime,
             FunctionPool__ContainerManager__NetworkName: '',
-            FunctionPool__ContainerManager__AgentBrokerUrl: `http://${hostAlias}:${brokerPort}`,
+            FunctionPool__ContainerManager__AgentBrokerUrl: agentBrokerUrl,
             FunctionPool__ContainerManager__WorkerImages__agent__Image: 'bricks4agent-agent:latest',
             FunctionPool__ContainerManager__WorkerImages__agent__MemoryLimit: '512m',
             FunctionPool__ContainerManager__WorkerImages__agent__NetworkName: networkName,
+            ...overrides,
         },
         stdio: ['ignore', 'pipe', 'pipe'],
     });
@@ -239,6 +260,204 @@ function countOccurrences(text, needle) {
     return text.split(needle).length - 1;
 }
 
+// Count provider-reported usage without retaining the request or response contents.
+async function startAnthropicMeter() {
+    const apiKey = evalApiKey;
+    assert(apiKey, 'Set SPAWN_EVAL_ANTHROPIC_KEY for the isolated Anthropic evaluation');
+    const localKey = crypto.randomBytes(32).toString('hex');
+    const usage = { requests: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
+    const server = http.createServer(async (req, res) => {
+        if (req.headers['x-api-key'] !== localKey) return res.writeHead(403).end();
+        const message = req.method === 'POST' && req.url === '/v1/messages';
+        const models = req.method === 'GET' && req.url === '/v1/models';
+        if (!message && !models) return res.writeHead(404).end();
+        try {
+            let body;
+            if (message) {
+                if (usage.requests >= 12) return res.writeHead(429).end();
+                const chunks = [];
+                for await (const chunk of req) chunks.push(chunk);
+                body = Buffer.concat(chunks);
+                const parsed = JSON.parse(body);
+                if (parsed.model !== evalModel || parsed.max_tokens > 4096 || parsed.stream) return res.writeHead(400).end();
+                usage.requests++;
+            }
+            const upstream = await fetch(`https://api.anthropic.com${req.url}`, {
+                method: req.method, body,
+                headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+                signal: AbortSignal.timeout(115000),
+            });
+            const json = await upstream.json();
+            if (message && json.usage) {
+                usage.input += json.usage.input_tokens ?? 0;
+                usage.output += json.usage.output_tokens ?? 0;
+                usage.cacheRead += json.usage.cache_read_input_tokens ?? 0;
+                usage.cacheWrite += json.usage.cache_creation_input_tokens ?? 0;
+            }
+            res.writeHead(upstream.status, { 'content-type': 'application/json' }).end(JSON.stringify(json));
+        } catch {
+            res.writeHead(502).end('Model request failed');
+        }
+    });
+    await new Promise((resolve, reject) => {
+        server.once('error', reject);
+        server.listen(0, '127.0.0.1', resolve);
+    });
+    return { localKey, url: `http://127.0.0.1:${server.address().port}`, usage, close: () => new Promise(resolve => server.close(resolve)) };
+}
+
+// Exercise LINE's signed Broker route, the real container, and the real worker.
+// No production DB, LINE access token, Drive credentials or user account are used.
+async function testLineGeneration(options) {
+    assert(realModel || cloudEval, 'Set SPAWN_OLLAMA_MODEL to a real Ollama model');
+    const root = options.tempDir;
+    const userId = 'game-smoke';
+    const lineSecret = crypto.randomBytes(32).toString('base64url');
+    const workerSecret = crypto.randomBytes(32).toString('base64url');
+    const outputRoot = path.join(root, 'generation');
+    fs.mkdirSync(outputRoot);
+    const broker = await startBroker({
+        ...options,
+        overrides: {
+            ...(options.meter && {
+                LlmProxy__Provider: 'anthropic',
+                LlmProxy__ApiFormat: 'messages',
+                LlmProxy__DefaultModel: evalModel,
+                LlmProxy__BaseUrl: options.meter.url,
+                LlmProxy__ApiKey: options.meter.localKey,
+                LlmProxy__MaxOutputTokens: '4096',
+            }),
+            HighLevelCoordinator__Generation__SystemScaffoldMode: 'Governed',
+            HighLevelExecutionModelPolicy__Enabled: 'false',
+            HighLevelLlm__Enabled: 'false',
+            LineChatGateway__Enabled: 'false',
+            GoogleDriveDelivery__Enabled: 'false',
+            Generation__OutputRoot: outputRoot,
+            WorkerAuth__Enforce: 'true',
+            WorkerAuth__Credentials__0__WorkerType: 'line-worker',
+            WorkerAuth__Credentials__0__KeyId: 'line-test',
+            WorkerAuth__Credentials__0__SharedSecret: lineSecret,
+            WorkerAuth__Credentials__0__Status: 'active',
+            WorkerAuth__Credentials__1__WorkerType: 'generation-worker',
+            WorkerAuth__Credentials__1__KeyId: 'generation-test',
+            WorkerAuth__Credentials__1__SharedSecret: workerSecret,
+            WorkerAuth__Credentials__1__Status: 'active',
+            WorkerAuth__Credentials__2__Status: 'inactive',
+        },
+    });
+    const worker = spawn('dotnet', ['run', '--no-launch-profile', '--project', 'packages/csharp/workers/generation-worker/GenerationWorker.csproj'], {
+        cwd: ROOT,
+        env: {
+            ...process.env,
+            WORKER_Generation__ToolsRoot: ROOT,
+            WORKER_Generation__OutputRoot: outputRoot,
+            WORKER_Worker__BrokerHost: '127.0.0.1',
+            WORKER_Worker__BrokerPort: String(options.poolPort),
+            WORKER_Worker__Auth__WorkerType: 'generation-worker',
+            WORKER_Worker__Auth__KeyId: 'generation-test',
+            WORKER_Worker__Auth__SharedSecret: workerSecret,
+        },
+        stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let logs = '';
+    worker.stdout.on('data', chunk => { logs += chunk; });
+    worker.stderr.on('data', chunk => { logs += chunk; });
+    const base = `http://127.0.0.1:${options.brokerPort}`;
+    async function post(route, body, headers = {}) {
+        const response = await fetch(base + route, {
+            method: 'POST', body, headers: { 'Content-Type': 'application/json', ...headers },
+            signal: AbortSignal.timeout(30000),
+        });
+        const json = await response.json();
+        assert(response.ok && json.success, `${route}: ${response.status} ${json.message}`);
+        return { data: json.data, cookie: response.headers.get('set-cookie')?.split(';')[0] };
+    }
+    async function line(message) {
+        const route = '/api/v1/high-level/line/process';
+        const body = JSON.stringify({ user_id: userId, message });
+        const timestamp = new Date().toISOString().replace(/Z$/, '0000+00:00');
+        const nonce = crypto.randomUUID().replaceAll('-', '');
+        const hash = crypto.createHash('sha256').update(body).digest('hex');
+        const signature = crypto.createHmac('sha256', lineSecret)
+            .update(['POST', route, hash, 'line-worker', 'line-test', timestamp, nonce].join('\n')).digest('base64');
+        return (await post(route, body, {
+            'X-B4A-Worker-Type': 'line-worker', 'X-B4A-Key-Id': 'line-test',
+            'X-B4A-Timestamp': timestamp, 'X-B4A-Nonce': nonce, 'X-B4A-Signature': signature,
+        })).data;
+    }
+    try {
+        for (let waited = 0; !logs.includes('connected and registered'); waited += 500) {
+            assert(waited < 90000 && worker.exitCode === null, `Generation worker did not register:\n${logs}`);
+            await sleep(500);
+        }
+        await line('hello');
+        const { cookie } = await post('/api/v1/local-admin/login', JSON.stringify({
+            password: 'admin', new_password: crypto.randomBytes(24).toString('base64url'),
+        }));
+        assert(cookie, 'Isolated admin login did not set a cookie');
+        await post('/api/v1/local-admin/line/users/registration/review', JSON.stringify({ user_id: userId, action: 'member' }), { Cookie: cookie });
+        await post('/api/v1/local-admin/line/users/permissions', JSON.stringify({ user_id: userId, allow_production: true }), { Cookie: cookie });
+        const draft = await line(scaffoldEval ? scaffoldRequest : '/create \u91cd\u65b0\u751f\u6210\u4e95\u5b57\u904a\u6232\u7db2\u9801\uff0c\u512a\u5148\u4f7f\u7528\u81ea\u8a02\u5143\u4ef6\u5eab #game1');
+        assert(!draft.error && draft.draft, `LINE did not accept the generation draft: ${draft.reply}`);
+        const startedAt = Date.now();
+        const confirmed = await line('y');
+        const taskId = confirmed.created_task?.taskId ?? confirmed.created_task?.task_id;
+        assert(!confirmed.error && taskId && !confirmed.atomic_chain_id,
+            `LINE did not start governed generation: ${confirmed.reply}\n${broker.logs.stdout.slice(-4500)}`);
+        assert(/^[a-zA-Z0-9_-]+$/.test(taskId));
+        const { DatabaseSync } = require('node:sqlite');
+        const db = new DatabaseSync(path.join(root, 'broker.db'), { readOnly: true });
+        try {
+            const doc = db.prepare('SELECT content_ref FROM shared_context_entries WHERE document_id = ? ORDER BY version DESC LIMIT 1');
+            let state;
+            for (let waited = 0; waited < (scaffoldEval ? 420000 : 180000); waited += 500) {
+                const row = doc.get(`generation.run.${taskId}`);
+                state = row ? JSON.parse(row.content_ref) : null;
+                const status = String(state?.status ?? state?.Status).toLowerCase();
+                if (status === 'delivered' || status === 'failed') break;
+                await sleep(500);
+            }
+            if (scaffoldEval) {
+                const rows = db.prepare('SELECT capability_id AS capability, execution_state AS state, result_payload AS result FROM execution_requests WHERE task_id = ? ORDER BY created_at').all(taskId);
+                const usage = options.meter?.usage;
+                console.log(JSON.stringify({
+                    model: evalModel, taskId, status: state?.Status, reason: state?.FailureReason,
+                    elapsedSec: (Date.now() - startedAt) / 1000, pageCount: state?.PageCount,
+                    modelCalls: usage?.requests ?? (broker.logs.stdout.match(/Start processing HTTP request POST .*\/api\/chat\b/g) || []).length,
+                    calls: rows.map(({ capability, state, result }) => {
+                        try {
+                            const parsed = JSON.parse(result);
+                            return { capability, state, ok: parsed?.ok ?? null, errors: parsed?.errors?.map(item => item.code) };
+                        } catch { return { capability, state }; }
+                    }),
+                    usage, estimatedUsd: usage && (2 * usage.input + 10 * usage.output + .2 * usage.cacheRead + 2.5 * usage.cacheWrite) / 1e6,
+                }));
+            }
+            assert.equal(String(state?.status ?? state?.Status).toLowerCase(), 'delivered',
+                `Generation did not deliver. State: ${state?.status ?? state?.Status} (${state?.FailureReason ?? ''})\n${logs}\n${broker.logs.stdout.slice(-5000)}`);
+            assert(state.ContainerId && state.RequestId && state.EvidenceDocumentId, 'Missing container or Broker execution evidence');
+            const delivered = state.delivered_file_path ?? state.deliveredFilePath ?? state.DeliveredFilePath;
+            assert(delivered && fs.existsSync(delivered), 'Broker did not store the delivered ZIP');
+            assert.equal(crypto.createHash('sha256').update(fs.readFileSync(delivered)).digest('hex'), state.ZipSha256);
+            const output = scaffoldEval ? process.env.SPAWN_EVAL_OUTPUT : process.env.SPAWN_GAME_OUTPUT;
+            if (output) {
+                fs.copyFileSync(delivered, output, fs.constants.COPYFILE_EXCL);
+            }
+            console.log(`[${scaffoldEval ? 'scaffold-eval' : 'game1'}] ${taskId} / ${state.RequestId}: ${evalModel} via container ${state.ContainerId.slice(0, 12)}; ZIP delivered by the isolated Broker.`);
+        } finally {
+            db.close();
+        }
+    } finally {
+        worker.kill();
+        await Promise.race([new Promise(resolve => worker.once('exit', resolve)), sleep(5000)]);
+        await broker.stop();
+        const remaining = await run(engine, ['ps', '-aq', '--filter', `network=${options.networkName}`]);
+        for (const id of remaining.stdout.split(/\s+/).filter(value => /^[0-9a-f]{12,64}$/.test(value))) {
+            await run(engine, ['rm', '-f', '-v', id]);
+        }
+    }
+}
+
 async function main() {
     const id = crypto.randomBytes(3).toString('hex');
     const networkName = `b4a-spawn-test-${id}`;
@@ -253,6 +472,7 @@ async function main() {
     const publicKeyBase64 = Buffer.from(publicKey).toString('base64');
 
     let upstream = null;
+    let meter = null;
     let broker = null;
     let containerId = null;
     let restartContainerId = null;
@@ -267,20 +487,38 @@ async function main() {
         assert.strictEqual(network.code, 0, `network create failed: ${network.stderr}`);
 
         const runtimeCli = writeArgvRecordingRuntime(tempDir);
-        upstream = await startFakeOllama();
+        if (cloudEval) meter = await startAnthropicMeter();
+        else if (!realModel) upstream = await startFakeOllama();
         const brokerPort = await getFreePort();
+        const agentIngressUrl = await getAgentIngressUrl();
+        const agentBrokerUrl = agentIngressUrl || `http://${hostAlias}:${brokerPort}`;
         const brokerOptions = {
             brokerPort,
             poolPort: await getFreePort(),
-            upstreamPort: upstream.port,
+            upstreamPort: upstream?.port ?? 11434,
+            agentBrokerUrl,
+            agentIngressUrl,
             privateKeyBase64: Buffer.from(privateKey).toString('base64'),
             scopedTokenSecret: crypto.randomBytes(48).toString('base64'),
             masterKeyBase64: crypto.randomBytes(32).toString('base64'),
-            runtime: runtimeCli.wrapper,
+            runtime: scaffoldEval ? engine : runtimeCli.wrapper,
             networkName,
             tempDir,
         };
+        if (scaffoldEval || process.env.SPAWN_LINE_GAME === '1') {
+            await testLineGeneration({ ...brokerOptions, meter });
+            return;
+        }
         broker = await startBroker(brokerOptions);
+
+        if (agentIngressUrl) {
+            for (const route of ['/line-admin.html', '/api/v1/local-admin/status', '/api/v1/portal/me']) {
+                const response = await fetch(agentIngressUrl + route);
+                assert.strictEqual(response.status, 404, `agent ingress must not expose ${route}`);
+            }
+            const response = await fetch(agentIngressUrl + '/api/v1/agents/spawn', { method: 'POST' });
+            assert.strictEqual(response.status, 404, 'agent ingress must not expose administrative POST routes');
+        }
 
         let admin = new BrokerClient(`http://127.0.0.1:${brokerPort}`, publicKeyBase64);
         await admin.registerSession(ADMIN_PRINCIPAL_ID, ADMIN_TASK_ID, 'role_admin', ADMIN_REGISTRATION_SECRET);
@@ -328,8 +566,6 @@ async function main() {
 
         assert.strictEqual(container.State.ExitCode, 0, `agent exited with ${container.State.ExitCode}\n${output}`);
         assert.strictEqual(host.ReadonlyRootfs, true, 'ReadonlyRootfs');
-        assert((host.CapDrop || []).some((cap) => /^(CAP_)?ALL$/i.test(cap)) || (Array.isArray(container.EffectiveCaps) && container.EffectiveCaps.length === 0),
-            `CapDrop ${JSON.stringify(host.CapDrop)}`);
         assert((host.SecurityOpt || []).some((opt) => /^no-new-privileges(:true)?$/.test(opt)), `SecurityOpt ${JSON.stringify(host.SecurityOpt)}`);
         assert.strictEqual(Number(host.PidsLimit), 256, 'PidsLimit');
         assert.strictEqual(Number(host.Memory), 512 * 1024 * 1024, 'Memory');
@@ -338,12 +574,11 @@ async function main() {
         }
         assert.strictEqual((container.Mounts || []).filter((m) => m.Type === 'bind' || m.Type === 'volume').length, 0,
             `agent must have no mounts: ${JSON.stringify(container.Mounts)}`);
-        assert.strictEqual(host.NetworkMode, networkName, 'agent runs on its dedicated network');
+        assert.deepStrictEqual(Object.keys(container.NetworkSettings?.Networks ?? {}), [networkName],
+            'agent runs only on its dedicated network');
         assert.notStrictEqual(host.Privileged, true, 'Privileged');
-        // The checks the compose stacks share (root in any spelling, added capabilities, shared pid/ipc, unconfined).
-        assertContainerHardened('spawned agent', container, { noMounts: true });
         assert(/^10001(:|$)/.test(String(container.Config.User || '')), `User ${container.Config.User}`);
-        assert(env.includes(`BROKER_URL=http://${hostAlias}:${brokerPort}`), 'BROKER_URL is the configured AgentBrokerUrl');
+        assert(env.includes(`BROKER_URL=${agentBrokerUrl}`), 'BROKER_URL is the configured AgentBrokerUrl');
         assert(env.includes('AGENT_MAX_ITERATIONS=50'), 'max_iterations is capped');
 
         // The registration secret reached the container through the CLI environment (-e NAME); the runtime's
@@ -358,7 +593,7 @@ async function main() {
         assert(!JSON.stringify(spawned).includes(agentSecret), 'the secret is not in the spawn response');
         assert(!output.includes(agentSecret), 'the agent does not log the secret');
         assert(!broker.logs.stdout.includes(agentSecret) && !broker.logs.stderr.includes(agentSecret), 'the broker does not log the secret');
-        assert(!upstream.seen().includes(agentSecret), 'the model provider never receives the secret');
+        if (upstream) assert(!upstream.seen().includes(agentSecret), 'the model provider never receives the secret');
 
         // The runtime CLI's own argv: the run command names the secret variable but never carries its value.
         const runLines = readArgvLog(runtimeCli.argvLog).split(/\r?\n/).filter((line) => /^run\s/.test(line.trim()));
@@ -373,6 +608,11 @@ async function main() {
             const flagIndex = runArgv.indexOf(flag);
             assert(flagIndex > 0 && flagIndex < imageIndex, `${flag} is passed before the image\n${runLines[0]}`);
         }
+        assert.strictEqual(runArgv[runArgv.indexOf('--cap-drop') + 1], 'ALL');
+        assertContainerHardened('spawned agent', container, {
+            noMounts: true,
+            capDropAllArgVerified: engine === 'podman',
+        });
         assert(!runArgv.includes('-v') && !runArgv.includes('-p'), `no volume or port flags for an agent\n${runLines[0]}`);
         console.log(`[spawn] recorded ${engine} CLI call: ${runLines[0].trim()}`);
 
@@ -488,6 +728,7 @@ async function main() {
         if (restartContainerId) await run(engine, ['rm', '-f', '-v', restartContainerId]);
         if (broker) await broker.stop();
         if (upstream) await upstream.close();
+        if (meter) await meter.close();
         await run(engine, ['network', 'rm', networkName]);
         for (let attempt = 0; attempt < 20; attempt += 1) {
             try {

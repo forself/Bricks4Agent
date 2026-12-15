@@ -6,7 +6,6 @@ using Microsoft.Extensions.DependencyInjection;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Broker.Services;
-using Broker.Services.Atomic;
 using BrokerCore.Services;
 using BrokerCore.Models;
 using Xunit;
@@ -74,10 +73,8 @@ public class BrokerFixture : IAsyncLifetime
                 // callbacks cannot prevent real model/worker calls in the tests.
                 foreach (var feature in new[] { "CacheCluster", "FunctionPool", "Embedding", "LineChatGateway", "HighLevelLlm", "LlmProxy" })
                     builder.UseSetting($"{feature}:Enabled", "false");
-                // The fixture disables the external LLM. Keep artifact workflow tests
-                // deterministic while exercising the real atomic compiler and broker.
-                builder.ConfigureServices(services =>
-                    services.AddSingleton<IAtomicVerificationClient, FixtureAtomicVerificationClient>());
+                // Keep the real deterministic atomic verifier. Only the synthetic delivery is simulated.
+                builder.ConfigureServices(services => services.AddSingleton<ISemanticReleaseGate, FixtureReleaseGate>());
 
                 builder.ConfigureAppConfiguration((ctx, config) =>
                 {
@@ -109,16 +106,6 @@ public class BrokerFixture : IAsyncLifetime
             });
     }
 
-    private sealed class FixtureAtomicVerificationClient : IAtomicVerificationClient
-    {
-        public Task<AtomicVerificationClientResponse> VerifyAsync(
-            AtomicTaskChainVerificationPrompt prompt,
-            CancellationToken cancellationToken = default)
-            => Task.FromResult(new AtomicVerificationClientResponse("integration-fixture", """
-                {"decision":"allow","score":1,"reason":"deterministic test fixture","unsupported_claims":[]}
-                """));
-    }
-
     public Task InitializeAsync()
     {
         Client = Factory.CreateClient(new WebApplicationFactoryClientOptions
@@ -130,6 +117,16 @@ public class BrokerFixture : IAsyncLifetime
 
     public async Task<JsonDocument> SendHighLevelLineTextAsync(string message, string? userId = null)
         => await SendHighLevelLineTextAsWorkerAsync(LineWorkerType, LineWorkerKeyId, LineWorkerSecret, message, userId);
+
+    public async Task<JsonDocument> ConfirmLinePackageAsync(string message, string? userId = null)
+    {
+        using var preview = await SendHighLevelLineTextAsync(message, userId);
+        var data = preview.RootElement.GetProperty("data");
+        data.GetProperty("reply").GetString().Should().StartWith("待確認工作包");
+        var token = data.GetProperty("work_package_token").GetString();
+        token.Should().MatchRegex("^[a-f0-9]{32}$");
+        return await SendHighLevelLineTextAsync($"/工作包 {token} confirm", userId);
+    }
 
     public async Task<HttpResponseMessage> SendHighLevelLineTextUnsignedAsync(string message, string? userId = null)
     {

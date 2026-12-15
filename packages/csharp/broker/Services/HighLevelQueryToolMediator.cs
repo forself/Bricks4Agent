@@ -30,12 +30,9 @@ public sealed class HighLevelQueryToolMediator
         string channel,
         string userId,
         string query,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool includeWikipedia = false)
     {
-        _ = channel;
-        _ = userId;
-        _ = cancellationToken;
-
         if (string.IsNullOrWhiteSpace(query))
         {
             return HighLevelQueryToolResult.Fail(
@@ -43,35 +40,25 @@ public sealed class HighLevelQueryToolMediator
                 "search_query_missing");
         }
 
-        var googleResult = await SearchWebWithToolAsync(GoogleToolId, query);
-        if (googleResult.Success)
-            return googleResult;
-
-        _logger.LogWarning(
-            "High-level Google web search failed with {Error}; falling back to DuckDuckGo.",
-            googleResult.Error ?? "unknown_error");
-
-        var fallbackResult = await SearchWebWithToolAsync(DuckDuckGoToolId, query);
-        if (!fallbackResult.Success)
+        string[] providers = includeWikipedia
+            ? [GoogleToolId, DuckDuckGoToolId, WikipediaToolId]
+            : [GoogleToolId, DuckDuckGoToolId];
+        var hadEmptyResponse = false;
+        foreach (var provider in providers)
         {
-            return HighLevelQueryToolResult.Fail(
-                !string.IsNullOrWhiteSpace(googleResult.Error)
-                    ? $"網路搜尋失敗：{googleResult.Error}"
-                    : "網路搜尋失敗，請稍後再試。",
-                googleResult.Error ?? "tool_spec_unavailable");
+            cancellationToken.ThrowIfCancellationRequested();
+            var result = provider == WikipediaToolId
+                ? await SearchWikipediaAsync(channel, userId, query, cancellationToken)
+                : await SearchWebWithToolAsync(provider, query);
+            if (result.Success && result.Results.Count > 0)
+                return result;
+            hadEmptyResponse |= result.Success;
+            _logger.LogInformation("No usable search results from {Provider}: {Reason}", provider, result.Error ?? "empty_results");
         }
 
-        if (!string.IsNullOrWhiteSpace(googleResult.Error))
-        {
-            fallbackResult.Reply = string.Join('\n', new[]
-            {
-                "Google 搜尋暫時失敗，已改用 DuckDuckGo。",
-                string.Empty,
-                fallbackResult.Reply
-            });
-        }
-
-        return fallbackResult;
+        return hadEmptyResponse
+            ? HighLevelQueryToolResult.Fail("這次搜尋沒有取得可引用的結果，無法確認答案。可以改用更具體的關鍵字或稍後再試。", "search_no_evidence")
+            : HighLevelQueryToolResult.Fail("目前無法連上可用的搜尋服務，請稍後再試。", "search_unavailable");
     }
 
     public Task<HighLevelQueryToolResult> SearchWikipediaAsync(
@@ -214,20 +201,32 @@ public sealed class HighLevelQueryToolMediator
             {
                 foreach (var item in resultsNode.EnumerateArray())
                 {
+                    if (item.ValueKind != JsonValueKind.Object) continue;
+                    var title = item.TryGetProperty("title", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() : null;
+                    var snippet = item.TryGetProperty("snippet", out var s) && s.ValueKind == JsonValueKind.String ? s.GetString() : null;
+                    var url = item.TryGetProperty("url", out var u) && u.ValueKind == JsonValueKind.String ? u.GetString() : null;
+                    if ((string.IsNullOrWhiteSpace(title) && string.IsNullOrWhiteSpace(snippet)) ||
+                        !Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme is not ("https" or "http"))
+                        continue;
+                    // Google /goto tokens identify a search session, not a citable document.
+                    if (uri.Host is "www.google.com" or "google.com" or "www.google.com.tw" or "google.com.tw"
+                        && uri.AbsolutePath is "/goto" or "/url")
+                    {
+                        var parameters = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(uri.Query);
+                        if (!parameters.TryGetValue("url", out var dest) && !parameters.TryGetValue("q", out dest)) continue;
+                        var target = dest.ToString();
+                        if (!Uri.TryCreate(target, UriKind.Absolute, out var direct) || direct.Scheme is not ("https" or "http"))
+                            continue;
+                        url = direct.AbsoluteUri;
+                    }
                     items.Add(new HighLevelQuerySearchResult
                     {
                         Rank = item.TryGetProperty("rank", out var rankNode) && rankNode.TryGetInt32(out var rank)
                             ? rank
                             : items.Count + 1,
-                        Title = item.TryGetProperty("title", out var titleNode)
-                            ? titleNode.GetString() ?? string.Empty
-                            : string.Empty,
-                        Url = item.TryGetProperty("url", out var urlNode)
-                            ? urlNode.GetString() ?? string.Empty
-                            : string.Empty,
-                        Snippet = item.TryGetProperty("snippet", out var snippetNode)
-                            ? snippetNode.GetString() ?? string.Empty
-                            : string.Empty
+                        Title = title ?? string.Empty,
+                        Url = url!,
+                        Snippet = snippet ?? string.Empty
                     });
                 }
             }
@@ -334,7 +333,7 @@ public sealed class HighLevelQueryToolMediator
             return new HighLevelQueryToolResult
             {
                 Success = true,
-                Reply = BuildTransportContractReply(transportResponse),
+                Reply = FixedReply.Transport(transportMode, transportResponse),
                 ToolId = TransportToolId,
                 Engine = transportMode,
                 Results = items
@@ -347,63 +346,22 @@ public sealed class HighLevelQueryToolMediator
         }
     }
 
-    internal static string BuildTransportContractReply(TransportQueryResponse response)
-    {
-        if (!string.IsNullOrWhiteSpace(response.Answer))
-        {
-            var lines = new List<string> { response.Answer };
-            if (response.ResultTypeValue == TransportResultType.NeedFollowUp && response.FollowUp != null)
-            {
-                lines.Add(string.Empty);
-                lines.Add(response.FollowUp.Question);
-                foreach (var option in response.FollowUp.Options)
-                {
-                    lines.Add($"- {option.Label}");
-                }
-            }
-
-            return string.Join('\n', lines);
-        }
-
-        return response.ResultTypeValue switch
-        {
-            TransportResultType.NeedFollowUp => "我還需要補充幾項資訊，才能繼續查詢。",
-            TransportResultType.RangeAnswer => "目前先依較寬條件整理結果。",
-            _ => "目前沒有取得可用結果。"
-        };
-    }
-
     internal static string BuildSearchReply(
         string engine,
         string query,
         IReadOnlyList<HighLevelQuerySearchResult> results)
     {
-        var lines = new List<string>
-        {
-            $"搜尋來源：{engine} / {query}",
-            string.Empty
-        };
-
         if (results.Count == 0)
+            return FixedReply.Unavailable("沒有找到任何可用結果 請調整關鍵詞或改用英文搜尋");
+        var first = results.OrderBy(r => r.Rank).ThenBy(r => r.Url, StringComparer.Ordinal).First();
+        var name = engine.ToLowerInvariant() switch
         {
-            lines.Add("沒有找到任何可用結果。");
-            lines.Add("1. 調整關鍵詞");
-            lines.Add("2. 補充更具體的地點、時間或名詞");
-            lines.Add("3. 試試英文搜尋");
-            return string.Join('\n', lines);
-        }
-
-        foreach (var result in results)
-        {
-            lines.Add($"{result.Rank}. {result.Title}");
-            if (!string.IsNullOrWhiteSpace(result.Snippet))
-                lines.Add(result.Snippet);
-            if (!string.IsNullOrWhiteSpace(result.Url))
-                lines.Add(result.Url);
-            lines.Add(string.Empty);
-        }
-
-        return string.Join('\n', lines.Where(line => line != null));
+            GoogleToolId or "google" => "Google",
+            DuckDuckGoToolId or "duckduckgo" => "DuckDuckGo",
+            WikipediaToolId or "wikipedia" => "Wikipedia",
+            _ => "搜尋工具"
+        };
+        return FixedReply.Fact(name, "搜尋候選數", $"{results.Count} 筆", first.Url);
     }
 
     internal static string BuildTransportReply(

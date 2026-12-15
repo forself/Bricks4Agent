@@ -6,6 +6,7 @@
 #   powershell -ExecutionPolicy Bypass -File .\packages\csharp\workers\run-worker.ps1 -Worker site-crawler
 #   powershell -ExecutionPolicy Bypass -File .\packages\csharp\workers\run-worker.ps1 -Worker transport-tdx -BrokerPort 7000
 #   powershell -ExecutionPolicy Bypass -File .\packages\csharp\workers\run-worker.ps1 -Worker generation
+#   .\packages\csharp\workers\run-worker.ps1 -Worker media-proposal
 #
 # The generation worker runs the repository's generator (tools/generation/cli.mjs) with node
 # (Generation:NodePath, else B4A_NODE_PATH, else node on PATH) and writes packages under
@@ -21,7 +22,7 @@
 
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet("file", "browser", "transport-tdx", "site-crawler", "generation")]
+    [ValidateSet("file", "browser", "transport-tdx", "site-crawler", "generation", "media", "media-proposal")]
     [string]$Worker,
     [string]$BrokerHost = "localhost",
     [int]$BrokerPort = 7000,
@@ -33,6 +34,8 @@ $ErrorActionPreference = "Stop"
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 
 $workerMap = @{
+    "media-proposal" = @{ Project = "media-proposal-worker\MediaProposalWorker.csproj"; Type = "media-proposal-worker" }
+    "media"         = @{ Project = "media-worker\MediaWorker.csproj"; Type = "media-worker" }
     "file"          = @{ Project = "file-worker\FileWorker.csproj";                Type = "file-worker" }
     "browser"       = @{ Project = "browser-worker\BrowserWorker.csproj";          Type = "browser-worker" }
     "transport-tdx" = @{ Project = "transport-tdx-worker\TransportTdxWorker.csproj"; Type = "transport-tdx" }

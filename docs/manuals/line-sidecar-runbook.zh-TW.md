@@ -60,17 +60,9 @@
 
 - 已填好 LINE 憑證的本機 worker 設定
 
-目前若要有最佳 live 行為，通常還需要：
+- 本機 Ollama：先執行 `ollama pull qwen4:35b-a3b-q4_K_M`，再用 `ollama show qwen4:35b-a3b-q4_K_M` 檢查。LINE 不再因為存在雲端金鑰而自動改選模型。
 
-- Windows User 或目前 shell 的 `ANTHROPIC_API_KEY`
-
-- 給高階模型與 broker `LlmProxy` 使用；sidecar 會優先設為 `anthropic` / `claude-sonnet-4-6`
-
-- `C:\secure\Bricks4Agent\Api.txt`（可用 `BRICKS4AGENT_SECRETS_DIR` 環境變數改路徑；repo 根目錄為舊版備援）
-
-- 沒有 `ANTHROPIC_API_KEY` 時的 OpenAI-compatible fallback key
-
-- 同一機密目錄下的 `client_secret_*.json`（優先搜尋機密目錄；repo 根目錄僅為舊版備援）
+- `C:\secure\Bricks4Agent` 下的 `client_secret_*.json`（可改用 `BRICKS4AGENT_SECRETS_DIR`；repo 根目錄僅為舊版備援）
 
 - 給 Google Drive OAuth 使用
 
@@ -102,17 +94,11 @@
 
 - `Worker.Auth.SharedSecret`
 
-### 2. 高階模型 API key
+### 2. 高階模型與代理
 
-檔案：
+`HighLevelLlm`、`LlmProxy` 和兩個執行等級均使用本機 `qwen4:35b-a3b-q4_K_M`。啟動腳本不再載入 `ANTHROPIC_API_KEY` 或 `Api.txt`。若保留舊發布目錄，須確認 `appsettings.Production.json` 未覆蓋模型為雲端供應者。
 
-- `C:\secure\Bricks4Agent\Api.txt`（或 `$env:BRICKS4AGENT_SECRETS_DIR\Api.txt`；repo 根目錄的 `Api.txt` 為舊版備援）
-
-目前 sidecar 會：
-
-- 優先讀取 `ANTHROPIC_API_KEY`，並設定 `HighLevelLlm` / `LlmProxy` 為 `anthropic`、`claude-sonnet-4-6`；LlmProxy 改用雲端供應者時（含 OpenAI-compatible fallback）一併關閉 `HighLevelExecutionModelPolicy`，代理改用 `LlmProxy:DefaultModel`
-
-- 若沒有 `ANTHROPIC_API_KEY`，才讀取這個檔案並注入 broker 的 `HighLevelLlm.ApiKey`
+啟動腳本會在停止既有 Broker 之前查詢本機 `/api/show`，確認是本地模型且具備 completion、tools 和 vision。首次升級請重新發佈，避免 `-SkipBuild` 帶入舊設定。
 
 ### 3. Google Drive OAuth client
 
@@ -154,7 +140,7 @@ powershell -ExecutionPolicy Bypass -File .\packages\csharp\workers\run-worker.ps
 
 1. 以 `tools/agent/Containerfile` 重建 `bricks4agent-agent:latest`（在 repo 根目錄執行 `podman build -t bricks4agent-agent:latest -f tools/agent/Containerfile .`，使用 docker 時把 `podman` 換成 `docker`）。三個生成工具與生成用的 system prompt 都烤在這個映像裡；sidecar 直接使用本機既有的映像、不會自己建置，就緒檢查也不看映像版本。舊映像啟動的代理沒有這三個工具，每次生成都要等到代理結束或 watchdog 期限才失敗。
 2. 容器執行環境（podman 或 docker，可用 `B4A_CONTAINER_RUNTIME` 指定）在 PATH 上，ContainerManager 因此啟用（或以 `B4A_CONTAINER_MANAGER_ENABLED` 明確開啟）。
-3. LlmProxy 有模型可用：有 Anthropic 或 OpenAI 的 API 金鑰時，sidecar 把 LlmProxy 切到該供應者。沒有金鑰時 LlmProxy 仍是啟用的，沿用 broker `appsettings.json` 的本機 Ollama（`LlmProxy:BaseUrl` 與 `LlmProxy:DefaultModel`），這時必須有可用的 Ollama 與該模型；`-GenerationMode Governed` 啟動前會檢查，不成立就停止並說明原因。
+3. 本機 Qwen4 已安裝，Ollama 在 localhost:11434 提供服務。兩種生成模式都會做模型預檢。
 4. generation-worker 找得到 node：`B4A_NODE_PATH` 或 PATH 上的 `node`。
 
 第 2 項不成立時，確認系統雛形會回「系統雛形生成暫不可用」且不建立任務；第 3 項由啟動腳本檢查（就緒檢查只看 LlmProxy 是否啟用，看不出供應者是否可達）。第 1、4 項不成立時就緒檢查看不出來（它不看映像版本，也不檢查 worker 能否執行 node），每次生成都要等到代理結束或 watchdog 期限才失敗，所以啟用前請先確認。
@@ -162,6 +148,15 @@ powershell -ExecutionPolicy Bypass -File .\packages\csharp\workers\run-worker.ps
 要對執行中的 broker 手動啟動 worker：`run-worker.ps1 -Worker generation`（加 `-GenerationOutputRoot` 可改用其他輸出根目錄；broker 必須使用同一個）。輸出根目錄必須是實際的目錄，不可是符號連結或 junction：保留期限清理不跟隨連結，所以 worker 遇到連結的根目錄就拒絕啟動。要移到其他磁碟時，直接指定那顆磁碟上的實際路徑。
 
 產物的保留期限：generation-worker 在啟動時、每次生成之前，以及執行期間每小時，刪除 `generation-out` 中超過 `Generation:RetentionHours`（預設 24 小時）的請求目錄。zip 含使用者的需求內容；broker 收下時已複製到使用者的文件區。worker 持續執行時，使用者刪除自己文件區中的產物後，`generation-out` 中的副本最遲在保留期限再加一小時後消失。worker 沒有執行時不會清理：切回 Legacy（啟動時不加 `-GenerationMode Governed`）之後，`generation-out` 中留下的目錄要手動刪除，或再以 Governed 模式啟動一次（worker 啟動時會清理）。
+
+#### 單卡 Qwen4 與 H3
+
+1. 同一台機器只讓一個 Broker 管理這組引擎。Ollama 使用 `127.0.0.1:11434`，`LlmProxy` 與 `HighLevelLlm` 都設 `Provider=ollama`、`DefaultModel=qwen4:35b-a3b-q4_K_M`、`AllowModelOverride=false`，不要帶 API key。不要啟動舊版 `line-agent-bridge.ps1` 檔案輪詢器；已停用，以免繞過簽章、確認及排程。
+2. 依 [媒體 Worker 說明](../../packages/csharp/workers/media-worker/README.md) 啟動專用 ComfyUI，確保 `LineMedia:OutputRoot` 與其輸出目錄一致。預設 `GpuScheduling:ComfyPort=8188`，如變更，同步 Worker 的 `WORKER_Media__Port`。請勿與其他工作流共用此佇列；Broker 會釋放其模型。
+3. 正常主機啟用 `LineMedia:Enabled` 時預設開啟排程；不使用 LINE 但有媒體 Worker 時明確設定 `GpuScheduling:Enabled=true`。純註冊主機、隔離 UDS 模式不掛載此服務。Broker 和 Media Worker 必須同步更新且以同一 OS 帳號執行，`GpuScheduling:ReviewPipe` 和 `WORKER_Media__Review__Pipe` 預設都是 `b4a-qwen4-review-v1`。停用排程不會回退到 Worker 直連；沒有管線就無法通過媒體檢閱。
+4. 檢查 Broker 日誌的 `GPU lease acquired`、`Shared inference` 與 `GPU lease released`。生成時需等候 CPU 模型冷載入；以 `ollama ps` 和 `nvidia-smi` 驗證實際位置與整卡顯存。若一直停在 CPU，先核對 ComfyUI 連線、佇列及可用顯存，再查本機管線；不要降低檢閱門檻。
+
+重跑請參考[併發量測](../../tools/media-smoke/README.md)，使用獨立輸出根目錄。此實測不觸碰正式帳號或傳送真實 LINE 訊息。
 
 ### 3.2 LINE outbound rate limit
 
@@ -218,6 +213,16 @@ Google Drive 交付模式現在可設定為：
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\packages\csharp\workers\line-worker\line-sidecar.ps1 up
 ```
+
+要讓 Broker 用 Podman 容器執行受治理的系統生成，請先啟動 Podman machine、建置目前版本的代理映像，再以 Governed 模式啟動：
+
+```powershell
+podman machine start
+podman build -t bricks4agent-agent:latest -f tools/agent/Containerfile .
+powershell -ExecutionPolicy Bypass -File .\packages\csharp\workers\line-worker\line-sidecar.ps1 up -GenerationMode Governed
+```
+
+Windows Podman 在 WSL NAT 模式下會使用 WSL 虛擬網卡上的獨立 Broker 入口（`BrokerPort + 1`，預設 5362）。這個入口只接受代理健康檢查、受控 session、模型與能力呼叫，管理後臺仍只聽本機 5361。啟動時會從受限制的容器測試 Broker 是否可達；若使用其他網路設定，可用 `B4A_AGENT_BROKER_URL` 明確指定已配置的代理入口。
 
 這是唯一正常的啟動方式。
 不要另外先手動開 broker、line-worker 或 ngrok。
@@ -432,9 +437,7 @@ broker 現在支援三種 Google Drive 身分：
 
 也就是說，若要讓 LINE 使用者在生成文件或網站原型後真的拿到可下載連結，至少要有：
 
-1. 可用的高階模型 API
-- `C:\secure\Bricks4Agent\Api.txt`
-- 這決定文件或網站原型能否先被生成
+1. 可用的本機 Ollama 及 `qwen4:35b-a3b-q4_K_M`，供生成 Worker 的上游代理使用。
 
 2. 可用的 Google OAuth client JSON
 - `C:\secure\Bricks4Agent\client_secret_*.json`（先找機密目錄；repo 根目錄為舊版備援）
@@ -466,13 +469,7 @@ broker 現在支援三種 Google Drive 身分：
 
 ## 目前高階模型
 
-現在 live LINE 路徑的高階回應模型是：
-
-- 有 `ANTHROPIC_API_KEY` 時優先使用 provider `anthropic`、model `claude-sonnet-4-6`
-
-- 否則採用 broker 內建預設（`ollama` / `qwen3.6:latest`）；`openai-compatible` / `gpt-5.4-mini` 為最後備援形狀
-
-這和 downstream execution-model request 是分開的。
+高階對話與 Agent 執行是不同設定，兩者都使用本機 `qwen4:35b-a3b-q4_K_M`。推論只能提供候選內容；授權、派工與交付判斷仍由 Broker 的規則決定。
 
 ## 基本 live 用法
 
@@ -532,6 +529,10 @@ broker 現在支援三種 Google Drive 身分：
 
 - `?s 中央氣象署官網`
 
+回覆先列「答案」，再列「參考來源」網址。若只找到網頁、卻無法確認答案，會明說無法確認，並另外列出「可核對的來源」；沒有搜尋結果時不會附上網址。
+
+每次指令都會重新搜尋。同一使用者短時間內重問同一題，若取得的網址、標題和摘要相同，Broker 可重用先前的回覆（最長 15 分鐘）；僅排名不同不影響答案。來源內容變動會重新整理，不會為了保持措辭一致而忽略新資料。
+
 ### 交通查詢
 
 - `?rail 台北 台中 今天 18:00`
@@ -543,6 +544,10 @@ broker 現在支援三種 Google Drive 身分：
 - `?flight TPE KIX tomorrow`
 
 ### Production 流程
+
+井字遊戲在 `Governed` 模式下使用固定的元件庫遊戲樣板，而不是讓模型生成任意程式碼。已綁定 LINE 且有 Production 權限的帳號可以傳 `/create 重新生成井字遊戲網頁，優先使用自訂元件庫 #game1`，確認草稿後回覆 `y`。同名遊戲會產生新的交付包，不會覆蓋舊專案檔案。
+
+Windows sidecar 的生成 worker 需要 repo 根目錄的 Playwright 開發依賴與本機 Edge（可用 `B4A_GAME_BROWSER_PATH` 指定其他相容的 Chromium 瀏覽器）。瀏覽器實玩失敗或無法啟動時不會打包；成功後可在 ZIP 的 `report/browser-qa.json` 查看驗收項目。解壓後以靜態 HTTP 伺服器開啟 `site/`。
 
 - `/create a website prototype`
 
@@ -643,11 +648,7 @@ powershell -ExecutionPolicy Bypass -File .\packages\csharp\workers\line-worker\l
 
 常見原因：
 
-- `ANTHROPIC_API_KEY` 不存在，且 `Api.txt` 不存在或無法讀
-
-- 上游 API key 無效
-
-- high-level 模型 upstream 回 `401` 或 `400`
+- Ollama 未啟動、本機 Qwen4 不存在、可用記憶體不足或回覆逾時
 
 - sidecar publish output 吃到舊檔
 
@@ -659,7 +660,7 @@ powershell -ExecutionPolicy Bypass -File .\packages\csharp\workers\line-worker\l
 
 修正：
 
-- 確認 `ANTHROPIC_API_KEY` 是有效 Anthropic key，或 `Api.txt` 內是有效 OpenAI-compatible fallback key
+- 執行 `ollama show qwen4:35b-a3b-q4_K_M` 和 `ollama ps`，確認服務可用，並檢查舊版環境變數與正式設定是否覆蓋模型。
 
 - 重啟 sidecar
 
