@@ -96,6 +96,18 @@ export function listRuntimeSources() {
     return sources.sort((a, b) => compareCodeUnits(a.path, b.path));
 }
 
+function isDirectoryLink(directory, stats) {
+    if (stats.isSymbolicLink()) return true;
+    // Some Windows hosts follow junctions even for lstat. Inspect the entry
+    // in the containing directory before trusting an apparent directory.
+    if (process.platform !== 'win32' || !stats.isDirectory()) return false;
+    const parent = path.dirname(directory);
+    if (parent === directory) return false;
+    const name = path.basename(directory).toLowerCase();
+    const entries = readdirSync(parent, { withFileTypes: true });
+    return entries.some(entry => entry.isSymbolicLink() && entry.name.toLowerCase() === name);
+}
+
 function checkOutDir(outDir) {
     if (typeof outDir !== 'string' || outDir.length === 0 || outDir.length > 1024 || outDir.includes('\0')) {
         return makeError('OUT_DIR_INVALID', 'out_dir', 'out_dir must be an absolute directory path.');
@@ -104,14 +116,20 @@ function checkOutDir(outDir) {
         return makeError('OUT_DIR_INVALID', 'out_dir', 'out_dir must be an absolute directory path.');
     }
     const resolved = path.resolve(outDir);
-    let stats = null;
     try {
-        stats = lstatSync(resolved);
-    } catch (error) {
-        if (error?.code !== 'ENOENT') return makeError('OUT_DIR_INVALID', 'out_dir', 'out_dir cannot be inspected.');
-    }
-    if (stats) {
-        if (stats.isSymbolicLink()) {
+        const stats = lstatSync(resolved, { throwIfNoEntry: false });
+        if (!stats) {
+            const parent = path.dirname(resolved);
+            const parentStats = lstatSync(parent, { throwIfNoEntry: false });
+            if (!parentStats) {
+                return makeError('OUT_DIR_INVALID', 'out_dir', 'The parent directory of out_dir does not exist.');
+            }
+            if (!parentStats.isDirectory() || isDirectoryLink(parent, parentStats)) {
+                return makeError('OUT_DIR_INVALID', 'out_dir', 'The parent of out_dir must be a real directory.');
+            }
+            return null;
+        }
+        if (isDirectoryLink(resolved, stats)) {
             return makeError('OUT_DIR_SYMLINK', 'out_dir', 'out_dir is a symbolic link or junction.');
         }
         if (!stats.isDirectory()) {
@@ -125,17 +143,9 @@ function checkOutDir(outDir) {
             return makeError('OUT_DIR_NOT_EMPTY', 'out_dir', 'out_dir must be empty.');
         }
         return null;
-    }
-    let parentStats;
-    try {
-        parentStats = lstatSync(path.dirname(resolved));
     } catch {
-        return makeError('OUT_DIR_INVALID', 'out_dir', 'The parent directory of out_dir does not exist.');
+        return makeError('OUT_DIR_INVALID', 'out_dir', 'out_dir cannot be inspected.');
     }
-    if (!parentStats.isDirectory() || parentStats.isSymbolicLink()) {
-        return makeError('OUT_DIR_INVALID', 'out_dir', 'The parent of out_dir must be a real directory.');
-    }
-    return null;
 }
 
 function resolveInside(rootDir, relativePosixPath) {

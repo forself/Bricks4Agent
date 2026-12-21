@@ -179,6 +179,11 @@ test('build rejects an out_dir that is, or contains, a symbolic link or junction
     assert.equal(asLink.errors[0].code, 'OUT_DIR_SYMLINK');
     assert.deepEqual(readdirSync(target), []);
 
+    const underLink = await buildSite({ template: golden(), out_dir: path.join(link, 'child') });
+    assert.equal(underLink.ok, false);
+    assert.equal(underLink.errors[0].code, 'OUT_DIR_INVALID');
+    assert.deepEqual(readdirSync(target), []);
+
     const container = freshDir();
     mkdirSync(container);
     symlinkSync(target, path.join(container, 'inner'), 'junction');

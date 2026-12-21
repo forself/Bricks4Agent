@@ -12,6 +12,7 @@
     "test:publish-policy": "node --test \"tools/create-project/tests/*.test.mjs\" tools/scripts/lib/snapshot-integrity.test.mjs",
     "validate:agent-container-config": "node tools/agent/tests/test-agent-container-config.js && node tools/agent/tests/test-execution-adapter-config.js && node tools/scripts/verify-container-images.mjs && node tools/agent/tests/test-container-image-tools.mjs",
     "validate:broker-scope": "dotnet run --project packages/csharp/broker/verify/Broker.Verify.csproj",
+    "broker:local": "node tools/scripts/run-local-broker.mjs",
     "validate:broker-llm-proxy": "node tools/agent/tests/test-broker-llm-proxy.js",
     "validate:anthropic-provider-smoke": "node tools/agent/tests/test-anthropic-provider-smoke.js",
     "validate:podman-governed-stack": "node tools/agent/tests/test-podman-governed-stack.js",
