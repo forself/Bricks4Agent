@@ -2,6 +2,7 @@
  * ColorPicker Component
  */
 
+import Locale from '../../i18n/index.js';
 import { setFieldError, clearFieldError, FIELD_ERROR_CONTRACT } from '../../utils/field-error.js';
 
 export class ColorPicker {
@@ -11,17 +12,52 @@ export class ColorPicker {
      * @param {Function} options.onChange
      * @param {string} options.label
      * @param {boolean} options.showHex
+     * @param {boolean} options.controlOnly Render the input as the root for external labels.
+     * @param {boolean} options.disabled
      */
     constructor(options = {}) {
         this.value = this._normalizeColorValue(options.value || 'var(--cl-text-dark)');
         this.onChange = options.onChange || (() => {});
-        this.label = options.label || '顏色';
+        this.options = {
+            controlOnly: false,
+            disabled: false,
+            ...options
+        };
+        this.label = options.label ?? Locale.t('colorPicker.label');
         this.showHex = options.showHex !== false;
 
         this._createElement();
+        this.setDisabled(this.options.disabled);
     }
 
     _createElement() {
+        this.colorInput = document.createElement('input');
+        this.colorInput.type = 'color';
+        this.colorInput.value = this.value;
+        this.colorInput.className = 'cl-color-picker__input';
+        this.colorInput.style.cssText = this.options.controlOnly
+            ? 'cursor:pointer; border:1px solid var(--cl-border); border-radius:var(--cl-radius-sm);'
+            : `
+            width: 40px;
+            height: 32px;
+            border: 1px solid var(--cl-border);
+            border-radius: var(--cl-radius-sm);
+            cursor: pointer;
+            padding: 2px;
+        `;
+        this.colorInput.oninput = (event) => {
+            this.value = this._normalizeColorValue(event.target.value);
+            if (this.hexInput) {
+                this.hexInput.value = this.value;
+            }
+            this.onChange(this.value);
+        };
+        if (this.options.controlOnly) {
+            this.element = this.colorInput;
+            if (this.options.label) this.element.setAttribute('aria-label', this.options.label);
+            return;
+        }
+
         this.element = document.createElement('div');
         this.element.className = 'color-picker';
         this.element.style.cssText = `
@@ -41,24 +77,6 @@ export class ColorPicker {
             this.element.appendChild(label);
         }
 
-        this.colorInput = document.createElement('input');
-        this.colorInput.type = 'color';
-        this.colorInput.value = this.value;
-        this.colorInput.style.cssText = `
-            width: 40px;
-            height: 32px;
-            border: 1px solid var(--cl-border);
-            border-radius: var(--cl-radius-sm);
-            cursor: pointer;
-            padding: 2px;
-        `;
-        this.colorInput.oninput = (event) => {
-            this.value = this._normalizeColorValue(event.target.value);
-            if (this.hexInput) {
-                this.hexInput.value = this.value;
-            }
-            this.onChange(this.value);
-        };
         this.element.appendChild(this.colorInput);
 
         if (this.showHex) {
@@ -147,7 +165,7 @@ export class ColorPicker {
     }
 
     getValue() {
-        return this.value;
+        return this.options.controlOnly ? this.colorInput.value : this.value;
     }
 
     setValue(value) {
@@ -156,13 +174,17 @@ export class ColorPicker {
         if (this.hexInput) {
             this.hexInput.value = this.value;
         }
+        return this;
     }
+
+    clear() { return this.setValue(this.options.value || 'var(--cl-text-dark)'); }
 
     setDisabled(disabled) {
         this.colorInput.disabled = disabled;
         if (this.hexInput) {
             this.hexInput.disabled = disabled;
         }
+        return this;
     }
 
     /**
@@ -191,10 +213,13 @@ export class ColorPicker {
         if (targetContainer) {
             targetContainer.appendChild(this.element);
         }
+        return this;
     }
 
     destroy() {
         clearFieldError(this);
+        this.colorInput.oninput = null;
+        if (this.hexInput) this.hexInput.oninput = null;
         if (this.element && this.element.parentNode) {
             this.element.parentNode.removeChild(this.element);
         }

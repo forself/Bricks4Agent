@@ -11,6 +11,7 @@ export class NumberInput {
             max: 100,
             step: 1,
             precision: 0,
+            preserveInvalidDraft: false, // opt in to host validation without normalizing invalid drafts
             disabled: false,
             showButtons: true,
             placeholder: '',
@@ -109,10 +110,10 @@ export class NumberInput {
             display: flex;
             align-items: stretch;
             border: 1px solid var(--cl-border);
-            border-radius: var(--cl-radius-md);
+            border-radius: var(--cl-control-radius, var(--cl-radius-md));
             overflow: hidden;
-            height: ${sizeStyles.height};
-            transition: all var(--cl-transition);
+            height: var(--cl-input-height, ${sizeStyles.height});
+            transition: border-color var(--cl-transition), background-color var(--cl-transition), box-shadow var(--cl-transition);
             background: ${disabled ? 'var(--cl-bg-secondary)' : 'var(--cl-bg)'};
         `;
 
@@ -134,7 +135,7 @@ export class NumberInput {
             border: none;
             outline: none;
             text-align: center;
-            font-size: ${sizeStyles.fontSize};
+            font-size: var(--cl-input-font-size, ${sizeStyles.fontSize});
             font-family: inherit;
             background: transparent;
             color: ${disabled ? 'var(--cl-text-placeholder)' : 'var(--cl-text)'};
@@ -232,15 +233,12 @@ export class NumberInput {
 
         const len = valueString.length;
         const sizeStyles = this._getSizeStyles();
-        const baseSize = Number.parseInt(sizeStyles.fontSize, 10);
-
-        if (len > 12) {
-            const reduction = Math.ceil((len - 12) / 2);
-            const nextSize = Math.max(8, baseSize - reduction);
-            this.input.style.fontSize = `${nextSize}px`;
-        } else {
-            this.input.style.fontSize = sizeStyles.fontSize;
-        }
+        // Theme values may be CSS variables. Let the browser resolve them
+        // before subtracting the length adjustment, including on theme changes.
+        const baseSize = `var(--cl-input-font-size, ${sizeStyles.fontSize})`;
+        this.input.style.fontSize = len > 12
+            ? `max(var(--cl-font-size-2xs), calc(${baseSize} - ${Math.ceil((len - 12) / 2)}px))`
+            : baseSize;
     }
 
     _clampValue(value) {
@@ -249,6 +247,15 @@ export class NumberInput {
 
     _validateAndUpdate(inputValue) {
         const previous = this.value;
+        if (this.options.preserveInvalidDraft) {
+            const text = inputValue.trim();
+            const draft = Number(text);
+            // Hosts with live previews may validate the visible draft themselves.
+            // Keep it intact instead of replacing it with a prior/clamped value.
+            if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(text) || !Number.isFinite(draft)
+                || draft < this.options.min || draft > this.options.max
+                || (this.options.precision === 0 && !Number.isInteger(draft))) return;
+        }
         let num = Number.parseFloat(inputValue);
 
         // 使用者輸入後 blur 或按 Enter 屬於一次提交：數值真的改變才觸發 onChange；
@@ -271,7 +278,7 @@ export class NumberInput {
         this.options.disabled = state.availability === 'disabled';
     }
 
-    _applyState() {
+    _applyState({ syncValue = true } = {}) {
         const state = this.snapshot();
 
         if (this.element) {
@@ -280,11 +287,11 @@ export class NumberInput {
 
         if (this.input) {
             const text = this._formatValue(state.value);
-            this.input.value = text;
+            if (syncValue) this.input.value = text;
             this.input.disabled = state.availability === 'disabled';
             this.input.style.color = state.availability === 'disabled' ? 'var(--cl-text-placeholder)' : 'var(--cl-text)';
             this.input.style.cursor = state.availability === 'disabled' ? 'not-allowed' : 'text';
-            this._adjustFontSize(text);
+            this._adjustFontSize(syncValue ? text : this.input.value);
         }
 
         if (this.wrapper) {
@@ -316,7 +323,7 @@ export class NumberInput {
     send(event, payload = null) {
         const nextState = this._state.send(event, payload);
         this._syncOptionsFromState(nextState);
-        this._applyState();
+        this._applyState({ syncValue: event !== 'FOCUS' && event !== 'BLUR' });
         return nextState;
     }
 

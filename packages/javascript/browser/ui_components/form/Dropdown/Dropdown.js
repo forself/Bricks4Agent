@@ -3,6 +3,8 @@ import { createComponentState } from '../../utils/component-state.js';
 import { Icon } from '../../common/Icon/index.js';
 import { setFieldError, clearFieldError, FIELD_ERROR_CONTRACT } from '../../utils/field-error.js';
 
+let listboxSequence = 0;
+
 export class Dropdown {
     static VARIANTS = {
         BASIC: 'basic',
@@ -175,15 +177,15 @@ export class Dropdown {
             display: flex;
             align-items: center;
             gap: 8px;
-            min-height: ${sizeStyles.height};
+            min-height: var(--cl-dropdown-min-height, ${sizeStyles.height});
             box-sizing: border-box;
             min-width: 0;
-            padding: ${sizeStyles.padding};
+            padding: var(--cl-dropdown-padding, ${sizeStyles.padding});
             background: var(--cl-bg);
             border: 1px solid var(--cl-border);
-            border-radius: var(--cl-radius-md);
+            border-radius: var(--cl-control-radius, var(--cl-radius-md));
             cursor: ${disabled ? 'not-allowed' : 'pointer'};
-            transition: all var(--cl-transition);
+            transition: border-color var(--cl-transition), background-color var(--cl-transition), box-shadow var(--cl-transition);
             opacity: ${disabled ? '0.6' : '1'};
         `;
 
@@ -200,7 +202,7 @@ export class Dropdown {
                 box-sizing: border-box;
                 border: none;
                 outline: none;
-                font-size: ${sizeStyles.fontSize};
+                font-size: var(--cl-dropdown-font-size, ${sizeStyles.fontSize});
                 color: var(--cl-text);
                 background: transparent;
                 cursor: ${disabled ? 'not-allowed' : 'text'};
@@ -214,7 +216,7 @@ export class Dropdown {
             display.style.cssText = `
                 flex: 1;
                 min-width: 0;
-                font-size: ${sizeStyles.fontSize};
+                font-size: var(--cl-dropdown-font-size, ${sizeStyles.fontSize});
                 color: var(--cl-text-placeholder);
                 overflow: hidden;
                 text-overflow: ellipsis;
@@ -262,7 +264,21 @@ export class Dropdown {
             display: none;
         `;
 
+        if (!isSearchable) {
+            this._listId = 'cl-listbox-' + (++listboxSequence);
+            selector.setAttribute('role', 'combobox');
+            selector.setAttribute('aria-controls', this._listId);
+            menu.id = this._listId;
+            menu.setAttribute('role', 'listbox');
+        }
         container.appendChild(selector);
+        // Opt in to HTML form submission, including programmatic setValue().
+        if (this.options.name) {
+            this.formInput = document.createElement('input');
+            this.formInput.type = 'hidden';
+            this.formInput.name = this.options.name;
+            container.appendChild(this.formInput);
+        }
         container.appendChild(menu);
 
         this.container = container;
@@ -290,6 +306,19 @@ export class Dropdown {
             this.container.style.display = state.visibility === 'hidden' ? 'none' : 'inline-block';
         }
 
+        if (this.formInput) {
+            this.formInput.disabled = state.availability === 'disabled';
+            this.formInput.value = String(state.selectedValue ?? '');
+        }
+        if (this._listId) {
+            const disabled = state.availability === 'disabled';
+            this.selector.tabIndex = disabled ? -1 : 0;
+            this.selector.setAttribute('aria-disabled', String(disabled));
+            this.selector.setAttribute('aria-expanded', String(state.open));
+            if (state.open && state.highlightIndex >= 0) {
+                this.selector.setAttribute('aria-activedescendant', this._listId + '-' + state.highlightIndex);
+            } else this.selector.removeAttribute('aria-activedescendant');
+        }
         if (this.selector) {
             this.selector.style.cursor = state.availability === 'disabled' ? 'not-allowed' : 'pointer';
             this.selector.style.opacity = state.availability === 'disabled' ? '0.6' : '1';
@@ -322,7 +351,6 @@ export class Dropdown {
         if (this.menu) {
             this._portalMenu(state.open);
             this.menu.style.display = state.open ? 'block' : 'none';
-            if (state.open) this._positionMenu();
         }
 
         // destroy 後不得再掛回全域監聽（reducer 不檢查 lifecycle，這裡把關）
@@ -333,6 +361,9 @@ export class Dropdown {
         // state 裡，選項節點只在展開時才建立，收合時釋放。
         if (state.open) {
             this._renderItems();
+            // Position the populated menu: first-open option height is zero
+            // before rendering and would incorrectly choose an off-screen side.
+            this._positionMenu();
         } else if (this.menu) {
             this._itemIcons?.forEach((icon) => icon.destroy());
             this._itemIcons = [];
@@ -417,6 +448,12 @@ export class Dropdown {
             const isSelected = this._valuesEqual(item.value, state.selectedValue);
             const isDisabled = !!item.disabled;
             const isHighlighted = index === state.highlightIndex;
+            if (this._listId) {
+                option.id = this._listId + '-' + index;
+                option.setAttribute('role', 'option');
+                option.setAttribute('aria-selected', String(isSelected));
+                option.setAttribute('aria-disabled', String(isDisabled));
+            }
 
             option.style.cssText = `
                 padding: 10px 12px;
@@ -482,7 +519,35 @@ export class Dropdown {
         }
     }
 
+    _navigateSelect(event) {
+        const { key } = event;
+        const state = this.snapshot();
+        if (state.availability === 'disabled') return;
+        if (key === 'Tab') { this.close(); return; }
+        if (key === 'Escape' && state.open) { event.preventDefault(); this.close(); return; }
+        if (!['Enter', ' ', 'ArrowDown', 'ArrowUp', 'Home', 'End'].includes(key)) return;
+        event.preventDefault();
+        const choose = key === 'Enter' || key === ' ';
+        if (choose && state.open && state.highlightIndex >= 0) {
+            const item = state.filteredItems[state.highlightIndex];
+            if (item && !item.disabled) this._selectItem(item);
+            return;
+        }
+        if (!state.open) this.open();
+        const items = this.snapshot().filteredItems;
+        const indices = items.map((_, i) => i).filter(i => !items[i].disabled);
+        if (!indices.length) return;
+        let index = indices.indexOf(state.highlightIndex);
+        if (choose) index = indices.findIndex(i => this._valuesEqual(items[i].value, state.selectedValue));
+        else if (key === 'Home') index = 0;
+        else if (key === 'End') index = indices.length - 1;
+        else index += key === 'ArrowUp' ? -1 : 1;
+        this.send('SET_HIGHLIGHT', { index: indices[Math.max(0, Math.min(index, indices.length - 1))] });
+        this._scrollToHighlight();
+    }
+
     _bindEvents() {
+        if (this._listId) this.selector.addEventListener('keydown', event => this._navigateSelect(event));
         this.selector.addEventListener('click', () => {
             if (this.snapshot().availability === 'disabled') return;
             if (this.options.variant === Dropdown.VARIANTS.SEARCHABLE && this.snapshot().open) return;

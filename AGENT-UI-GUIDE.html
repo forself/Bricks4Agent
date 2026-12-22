@@ -142,14 +142,14 @@ const dt = LazyComponentFactory.create('DataTable', { columns, data });
 </code></pre>
 <p>工具頁（<code>DynamicToolRenderer</code>）預設就是它，<code>preload()</code> 在 <code>init()</code> 內自動執行；名稱不在延遲註冊表時會回退到 eager <code>ComponentFactory</code> 的即時 registry，<code>ComponentFactory.register()</code> 註冊的元件照樣看得到。</p>
 <hr>
-<h2>3. 元件清單（134 個，權威來源＝catalog）</h2>
+<h2>3. 元件清單（137 個，權威來源＝catalog）</h2>
 <p><code>*</code> = <code>generator.usable=false</code>（<code>manual_only</code>：不能靠生成器欄位自動映射，需<strong>手動組合</strong>；仍可正常 <code>new</code> 使用）。</p>
 <ul>
 <li>
-<p><strong>form (23)</strong>：<code>BatchUploader, Checkbox, DatePicker, Dropdown, FormField*, MultiSelectDropdown, NumberInput, Radio, SearchForm*, Slider, TextArea, TextInput, TimePicker, ToggleSwitch</code> + 0626 併入:<code>CommandComposer*, Form*, Rating*, TagInput*</code>(Textarea 已併入 TextArea,單一實作雙名稱) + 2026-09 新增:<code>ConditionBuilder*, DateRangePicker*, RemoteSelect*, TimeRangePicker*, Transfer*</code></p>
+<p><strong>form (24)</strong>：<code>BatchUploader, Checkbox, DatePicker, Dropdown, FileInput*, FormField*, MultiSelectDropdown, NumberInput, Radio, SearchForm*, Slider, TextArea, TextInput, TimePicker, ToggleSwitch</code> + 0626 併入:<code>CommandComposer*, Form*, Rating*, TagInput*</code>(Textarea 已併入 TextArea,單一實作雙名稱) + 2026-09 新增:<code>ConditionBuilder*, DateRangePicker*, RemoteSelect*, TimeRangePicker*, Transfer*</code></p>
 </li>
 <li>
-<p><strong>common (46)</strong>：<code>ActionButton*, AuthButton*, Badge*, BasicButton, Breadcrumb*, ButtonGroup, ColorPicker, Divider*, DownloadButton*, EditorButton, FeatureCard*, Icon*, ImageViewer, LoadingSpinner*, Notification*, Pagination*, PhotoCard*, Progress*, SimpleDialog*, SortButton*, Tag*, Tooltip*, TreeList*, UploadButton*</code> + 0626 併入的 atoms/composites:<code>Alert*, CardGrid*, CodeBlock*, DescriptionList*, DropdownMenu*, EmptyState*, FilterBar*, Heading*, Link*, List*, MediaPlayer*, ResultList*, Skeleton*, StatGrid*, StepIndicator*, Text*</code> + 2026-09 新增:<code>ApprovalTimeline*, ConflictNotice*, Countdown*, IssueList*, NotificationCenter*, Popover*</code></p>
+<p><strong>common (48)</strong>：<code>ActionButton*, AuthButton*, Badge*, BasicButton, Breadcrumb*, ButtonGroup, ColorPicker, Disclosure*, NativeDialog*, Divider*, DownloadButton*, EditorButton, FeatureCard*, Icon*, ImageViewer, LoadingSpinner*, Notification*, Pagination*, PhotoCard*, Progress*, SimpleDialog*, SortButton*, Tag*, Tooltip*, TreeList*, UploadButton*</code> + 0626 併入的 atoms/composites:<code>Alert*, CardGrid*, CodeBlock*, DescriptionList*, DropdownMenu*, EmptyState*, FilterBar*, Heading*, Link*, List*, MediaPlayer*, ResultList*, Skeleton*, StatGrid*, StepIndicator*, Text*</code> + 2026-09 新增:<code>ApprovalTimeline*, ConflictNotice*, Countdown*, IssueList*, NotificationCenter*, Popover*</code></p>
 </li>
 <li>
 <p><strong>layout (17)</strong>：<code>DataTable*, DocumentWall*, FormRow*, FunctionMenu*, InfoPanel*, PanelManager*, PhotoWall*, SideMenu*, Stepper*, TabContainer*, WorkflowPanel*, EditableTable*, FormDesigner</code>（12 欄表單設計畫布；拖拉、縮放、換元件、改欄位） + 2026-09 新增:<code>DataGrid*, ImportWizard*, PrintLayout*, TimeGrid*</code></p>
@@ -268,6 +268,11 @@ const dt = LazyComponentFactory.create('DataTable', { columns, data });
 </tbody>
 </table>
 <p>顏色預設取主題 token，深色主題下自動對調，模組或條永遠比底色暗；內容不合格式時不擲錯，改在畫面上顯示訊息並由 <code>getError()</code> 取得原因。詳見 <a href="packages/javascript/browser/ui_components/viz/QrCode/README.html">QrCode</a>、<a href="packages/javascript/browser/ui_components/viz/Barcode/README.html">Barcode</a>。</p>
+<h3>3.3 原生控制項與可組合容器</h3>
+<p>選取檔案時使用 <code>FileInput</code>。<code>accept</code>、<code>multiple</code>、<code>directory</code>、<code>capture</code> 與 <code>onChange(files, event)</code> 支援一般選檔、選資料夾及要求相機拍攝。實際可用功能依瀏覽器而定。</p>
+<p>使用 <code>Disclosure({ summary, content })</code> 建立可收合區塊，使用 <code>NativeDialog({ label, content })</code> 取得對話框及原生焦點管理。內容可傳入文字或 DOM 節點，字串會以純文字顯示。兩者皆需先 <code>new</code> 再 <code>mount</code>。</p>
+<p>當外層已有欄位標籤或數值顯示，<code>ColorPicker</code>、<code>Slider</code> 與單值 <code>Progress</code> 可指定 <code>controlOnly: true</code>，直接使用 <code>.element</code> 上的原生輸入或進度 API。請提供可讀的標籤。</p>
+<p>在圖面上使用 <code>Slider({ handleOnly: true, orientation: 'vertical', unit: ' px' })</code> 時，由呼叫端處理座標與拖曳，透過 <code>setBounds(min, max, value)</code> 同步無障礙屬性。若已有鍵盤邏輯，可用 <code>keyboard: false</code> 停用內建方向鍵、Home 與 End。</p>
 <hr>
 <h2>4. 建頁面的三種方式（依情境選）</h2>
 <blockquote>

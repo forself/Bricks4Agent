@@ -161,14 +161,14 @@ export class TextInput {
         input.style.cssText = `
             box-sizing: border-box;
             width: 100%;
-            height: ${sizeStyles.height};
-            padding: ${sizeStyles.padding};
-            font-size: ${sizeStyles.fontSize};
+            height: var(--cl-input-height, ${sizeStyles.height});
+            padding: var(--cl-input-padding, ${sizeStyles.padding});
+            font-size: var(--cl-input-font-size, ${sizeStyles.fontSize});
             font-family: inherit;
             border: 1px solid ${error ? 'var(--cl-danger)' : 'var(--cl-border)'};
-            border-radius: var(--cl-radius-md);
+            border-radius: var(--cl-control-radius, var(--cl-radius-md));
             outline: none;
-            transition: all var(--cl-transition);
+            transition: border-color var(--cl-transition), background-color var(--cl-transition), box-shadow var(--cl-transition);
             background: ${disabled ? 'var(--cl-bg-secondary)' : 'var(--cl-bg)'};
             color: ${disabled ? 'var(--cl-text-placeholder)' : 'var(--cl-text)'};
         `;

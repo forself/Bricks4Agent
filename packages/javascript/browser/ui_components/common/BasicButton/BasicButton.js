@@ -179,6 +179,7 @@ export class BasicButton {
      * @param {string} options.customLabel - 自訂標籤文字
      * @param {boolean} options.disabled - 停用狀態
      * @param {boolean} options.loading - 載入狀態
+     * @param {'inline'|'stylesheet'} [options.styleMode='inline'] - stylesheet 需載入同目錄 BasicButton.theme.css
      * @param {boolean} options.fullWidth - 是否全寬
      */
     constructor(options = {}) {
@@ -198,6 +199,7 @@ export class BasicButton {
             disabled: false,
             loading: false,
             fullWidth: false,
+            styleMode: 'inline',
             ...options
         };
 
@@ -259,7 +261,14 @@ export class BasicButton {
 
         // 樣式
         const baseStyles = variantStyles.base;
-        button.style.cssText = `
+        const stylesheet = this.options.styleMode === 'stylesheet';
+        if (stylesheet) {
+            button.classList.add('basic-btn--css');
+            button.classList.toggle('basic-btn--wide', fullWidth);
+            button.dataset.buttonSize = this.options.size;
+            button.dataset.buttonVariant = variant;
+            button.style.setProperty('--cl-button-tone', iconConfig.color);
+        } else button.style.cssText = `
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -305,7 +314,7 @@ export class BasicButton {
 
         // 互動效果：一律綁定、執行時才檢查停用狀態，
         // 讓建立時停用、之後 setDisabled(false) 的按鈕也能點擊與呈現 hover 效果
-        {
+        if (!stylesheet) {
             button.addEventListener('mouseenter', () => {
                 if (button.disabled) return;
                 Object.entries(variantStyles.hover).forEach(([key, value]) => {
@@ -334,13 +343,12 @@ export class BasicButton {
                 button.style.transform = 'translateY(-1px)';
             });
 
-            button.addEventListener('click', (e) => {
-                if (button.disabled) return;
-                if (this.options.onClick) {
-                    this.options.onClick(e, { type: this.options.type });
-                }
-            });
         }
+        button.addEventListener('click', (e) => {
+            if (!button.disabled && this.options.onClick) {
+                this.options.onClick(e, { type: this.options.type });
+            }
+        });
 
         this.button = button;
         return button;
@@ -355,6 +363,7 @@ export class BasicButton {
     setDisabled(disabled) {
         this.options.disabled = disabled;
         this.button.disabled = disabled;
+        if (this.options.styleMode === 'stylesheet') return;
         this.button.style.opacity = disabled ? '0.5' : '1';
         this.button.style.cursor = disabled ? 'not-allowed' : 'pointer';
     }

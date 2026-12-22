@@ -1,0 +1,70 @@
+/* Opt into the normal cascade with styleMode: 'stylesheet'. Load after theme.css.
+   Keep selectors at zero specificity so a layout can adapt without !important. */
+:where(.basic-btn--css) {
+    display: inline-flex;
+    box-sizing: border-box;
+    align-items: center;
+    justify-content: center;
+    gap: var(--cl-space-md);
+    padding: var(--cl-space-lg) var(--cl-space-xl);
+    max-width: 100%;
+    min-height: var(--cl-button-min-height, 44px);
+    font: inherit;
+    font-size: var(--cl-font-size-lg);
+    font-weight: 500;
+    line-height: 1.45;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    touch-action: manipulation;
+    border-radius: var(--cl-button-radius, var(--cl-radius-md));
+    border: 1px solid var(--cl-border-light);
+    color: var(--cl-text);
+    background: var(--cl-bg);
+    transition: background-color var(--cl-transition-fast), border-color var(--cl-transition-fast), color var(--cl-transition-fast);
+}
+:where(.basic-btn--css[data-button-size="small"]) {
+    padding: var(--cl-space-md) var(--cl-space-lg);
+    font-size: var(--cl-font-size-sm);
+    gap: var(--cl-space-sm);
+}
+:where(.basic-btn--css[data-button-size="large"]) {
+    padding: var(--cl-space-xl) calc(var(--cl-space-xl) * 2);
+    font-size: var(--cl-font-size-xl);
+    gap: var(--cl-space-lg);
+}
+:where(.basic-btn--css[data-button-variant="primary"]) {
+    border-color: transparent;
+    color: var(--cl-text-inverse);
+    background: var(--cl-button-accent, var(--cl-button-tone));
+}
+:where(.basic-btn--css[data-button-variant="secondary"]) {
+    color: var(--cl-button-accent, var(--cl-button-tone));
+    border-color: currentColor;
+}
+:where(.basic-btn--css:is([data-button-variant="text"], [data-button-variant="icon"])) {
+    color: var(--cl-button-accent, var(--cl-button-tone));
+    border-color: transparent;
+    background: transparent;
+}
+:where(.basic-btn--css[data-button-variant="icon"]) {
+    padding: var(--cl-space-lg);
+    min-width: var(--cl-button-min-height, 44px);
+    border-radius: var(--cl-radius-round);
+}
+:where(.basic-btn--css.basic-btn--wide) { width: 100%; }
+:where(.basic-btn--css:disabled) { opacity: 0.5; cursor: not-allowed; }
+:where(.basic-btn--css:focus-visible) {
+    outline: 2px solid var(--cl-border-focus);
+    outline-offset: var(--cl-space-xs);
+}
+@media (hover: hover) {
+    :where(.basic-btn--css:enabled:hover) { border-color: var(--cl-border-focus); }
+    :where(.basic-btn--css:enabled:hover:not([data-button-variant="primary"])) {
+        background: var(--cl-bg-hover);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    :where(.basic-btn--css) { transition: none; }
+}

@@ -57,6 +57,7 @@ import Locale from '../../i18n/index.js';
 
 /**
  * @typedef {Object} ProgressOptions
+ * @property {boolean}          [controlOnly=false] - Native progress for compact single-value displays.
  * @property {number}           [value=0]            - Current value (0-max)
  * @property {number}           [max=100]            - Maximum value
  * @property {ProgressVariant}  [variant='primary']  - Colour variant
@@ -112,6 +113,7 @@ export class Progress {
     constructor(options = {}) {
         /** @type {ProgressOptions} */
         this.options = {
+            controlOnly: false,
             value: 0,
             max: 100,
             variant: 'primary',
@@ -121,7 +123,7 @@ export class Progress {
             indeterminate: false,
             segments: null,      // 分段模式：[{ value, variant?, color?, label? }]；null＝單一數值模式
             showLegend: false,   // 分段模式下顯示圖例（標籤＋數值／百分比）
-            ...options,
+            ...options
         };
 
         /** @type {HTMLElement|null} */
@@ -160,6 +162,14 @@ export class Progress {
 
     /** @private Build the element tree. */
     _create() {
+        if (this.options.controlOnly) {
+            const el = document.createElement('progress');
+            el.max = Number(this.options.max) > 0 ? Number(this.options.max) : 100;
+            this.options.max = el.max;
+            this.element = el;
+            this.setValue(this.options.value);
+            return;
+        }
         if (this.options.type === 'circle') {
             this._createCircle();
         } else {
@@ -456,6 +466,10 @@ export class Progress {
         this.options.value = clamped;
 
         if (this._destroyed || this.options.indeterminate) return this;
+        if (this.options.controlOnly) {
+            this.element.value = clamped;
+            return this;
+        }
 
         const pct = this._pct();
 
@@ -487,7 +501,7 @@ export class Progress {
     setVariant(variant) {
         if (!VARIANT_MAP[variant]) return this;
         this.options.variant = variant;
-        if (this._destroyed) return this;
+        if (this._destroyed || this.options.controlOnly) return this;
 
         if (this.options.type === 'circle') {
             this._drawCircle();
@@ -504,6 +518,7 @@ export class Progress {
      * @returns {Progress} this
      */
     setSegments(segments) {
+        if (this.options.controlOnly) return this;
         const list = Array.isArray(segments) ? segments : null;
         this.options.segments = list;
         if (this._destroyed || !this.element) return this;

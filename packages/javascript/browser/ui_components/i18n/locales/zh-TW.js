@@ -4,6 +4,7 @@
  */
 export default {
     // ===== common/ =====
+    colorPicker: { label: '顏色' },
 
     /** BasicButton — 一般操作按鈕 */
     basicButton: {

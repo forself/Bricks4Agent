@@ -4,6 +4,7 @@
  */
 export default {
     // ===== common/ =====
+    colorPicker: { label: 'Color' },
 
     /** BasicButton */
     basicButton: {

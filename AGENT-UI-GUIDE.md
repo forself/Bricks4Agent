@@ -111,13 +111,13 @@ const dt = LazyComponentFactory.create('DataTable', { columns, data });
 
 ---
 
-## 3. 元件清單（134 個，權威來源＝catalog）
+## 3. 元件清單（137 個，權威來源＝catalog）
 
 `*` = `generator.usable=false`（`manual_only`：不能靠生成器欄位自動映射，需**手動組合**；仍可正常 `new` 使用）。
 
-- **form (23)**：`BatchUploader, Checkbox, DatePicker, Dropdown, FormField*, MultiSelectDropdown, NumberInput, Radio, SearchForm*, Slider, TextArea, TextInput, TimePicker, ToggleSwitch` + 0626 併入:`CommandComposer*, Form*, Rating*, TagInput*`(Textarea 已併入 TextArea,單一實作雙名稱) + 2026-09 新增:`ConditionBuilder*, DateRangePicker*, RemoteSelect*, TimeRangePicker*, Transfer*`
+- **form (24)**：`BatchUploader, Checkbox, DatePicker, Dropdown, FileInput*, FormField*, MultiSelectDropdown, NumberInput, Radio, SearchForm*, Slider, TextArea, TextInput, TimePicker, ToggleSwitch` + 0626 併入:`CommandComposer*, Form*, Rating*, TagInput*`(Textarea 已併入 TextArea,單一實作雙名稱) + 2026-09 新增:`ConditionBuilder*, DateRangePicker*, RemoteSelect*, TimeRangePicker*, Transfer*`
 
-- **common (46)**：`ActionButton*, AuthButton*, Badge*, BasicButton, Breadcrumb*, ButtonGroup, ColorPicker, Divider*, DownloadButton*, EditorButton, FeatureCard*, Icon*, ImageViewer, LoadingSpinner*, Notification*, Pagination*, PhotoCard*, Progress*, SimpleDialog*, SortButton*, Tag*, Tooltip*, TreeList*, UploadButton*` + 0626 併入的 atoms/composites:`Alert*, CardGrid*, CodeBlock*, DescriptionList*, DropdownMenu*, EmptyState*, FilterBar*, Heading*, Link*, List*, MediaPlayer*, ResultList*, Skeleton*, StatGrid*, StepIndicator*, Text*` + 2026-09 新增:`ApprovalTimeline*, ConflictNotice*, Countdown*, IssueList*, NotificationCenter*, Popover*`
+- **common (48)**：`ActionButton*, AuthButton*, Badge*, BasicButton, Breadcrumb*, ButtonGroup, ColorPicker, Disclosure*, NativeDialog*, Divider*, DownloadButton*, EditorButton, FeatureCard*, Icon*, ImageViewer, LoadingSpinner*, Notification*, Pagination*, PhotoCard*, Progress*, SimpleDialog*, SortButton*, Tag*, Tooltip*, TreeList*, UploadButton*` + 0626 併入的 atoms/composites:`Alert*, CardGrid*, CodeBlock*, DescriptionList*, DropdownMenu*, EmptyState*, FilterBar*, Heading*, Link*, List*, MediaPlayer*, ResultList*, Skeleton*, StatGrid*, StepIndicator*, Text*` + 2026-09 新增:`ApprovalTimeline*, ConflictNotice*, Countdown*, IssueList*, NotificationCenter*, Popover*`
 
 - **layout (17)**：`DataTable*, DocumentWall*, FormRow*, FunctionMenu*, InfoPanel*, PanelManager*, PhotoWall*, SideMenu*, Stepper*, TabContainer*, WorkflowPanel*, EditableTable*, FormDesigner`（12 欄表單設計畫布；拖拉、縮放、換元件、改欄位） + 2026-09 新增:`DataGrid*, ImportWizard*, PrintLayout*, TimeGrid*`
 
@@ -178,6 +178,16 @@ const dt = LazyComponentFactory.create('DataTable', { columns, data });
 | `Barcode` | 一維條碼：Code 128、Code 39（台灣超商代收與郵局劃撥的繳費單）、EAN-13、EAN-8；編碼器 `encodeBarcode` |
 
 顏色預設取主題 token，深色主題下自動對調，模組或條永遠比底色暗；內容不合格式時不擲錯，改在畫面上顯示訊息並由 `getError()` 取得原因。詳見 [QrCode](packages/javascript/browser/ui_components/viz/QrCode/README.md)、[Barcode](packages/javascript/browser/ui_components/viz/Barcode/README.md)。
+
+### 3.3 原生控制項與可組合容器
+
+選取檔案時使用 `FileInput`。`accept`、`multiple`、`directory`、`capture` 與 `onChange(files, event)` 支援一般選檔、選資料夾及要求相機拍攝。實際可用功能依瀏覽器而定。
+
+使用 `Disclosure({ summary, content })` 建立可收合區塊，使用 `NativeDialog({ label, content })` 取得對話框及原生焦點管理。內容可傳入文字或 DOM 節點，字串會以純文字顯示。兩者皆需先 `new` 再 `mount`。
+
+當外層已有欄位標籤或數值顯示，`ColorPicker`、`Slider` 與單值 `Progress` 可指定 `controlOnly: true`，直接使用 `.element` 上的原生輸入或進度 API。請提供可讀的標籤。
+
+在圖面上使用 `Slider({ handleOnly: true, orientation: 'vertical', unit: ' px' })` 時，由呼叫端處理座標與拖曳，透過 `setBounds(min, max, value)` 同步無障礙屬性。若已有鍵盤邏輯，可用 `keyboard: false` 停用內建方向鍵、Home 與 End。
 
 ---
 

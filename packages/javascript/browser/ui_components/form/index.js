@@ -6,6 +6,7 @@ export { Checkbox } from './Checkbox/index.js';
 export { CommandComposer } from './CommandComposer/index.js';
 export { DatePicker } from './DatePicker/index.js';
 export { Dropdown } from './Dropdown/index.js';
+export { FileInput } from './FileInput/index.js';
 export { FormField } from './FormField/index.js';
 export { MultiSelectDropdown } from './MultiSelectDropdown/index.js';
 export { NumberInput } from './NumberInput/index.js';

@@ -57,6 +57,9 @@
     --cl-bg-surface-overlay: rgba(255, 255, 255, 0.95);
     --cl-bg-dark: #2b2b2b;
     --cl-surface-contrast: #000000;
+    /* Fixed ink and paper for document/canvas previews, independent of UI mode. */
+    --cl-paper: #ffffff;
+    --cl-ink: #000000;
     --cl-divider-subtle: rgba(0, 0, 0, 0.1);
     --cl-divider-inverse: rgba(255, 255, 255, 0.3);
 

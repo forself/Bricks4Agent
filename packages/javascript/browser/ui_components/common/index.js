@@ -10,6 +10,8 @@ export { Breadcrumb } from './Breadcrumb/index.js';
 export { ButtonGroup, EditorToolbar } from './ButtonGroup/index.js';
 export { CodeBlock } from './CodeBlock/index.js';
 export { ColorPicker } from './ColorPicker/index.js';
+export { Disclosure } from './Disclosure/index.js';
+export { NativeDialog } from './NativeDialog/index.js';
 export { SimpleDialog } from './Dialog/index.js';
 export { Divider } from './Divider/index.js';
 export { DownloadButton } from './DownloadButton/index.js';

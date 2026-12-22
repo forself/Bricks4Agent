@@ -83,7 +83,7 @@ export class FeatureCard {
         const container = this.element.querySelector('.feature-card__container');
         this._containerEl = container;
         if (container) {
-            container.style.cssText = 'background: var(--cl-bg-inverse-soft); border: 1px solid var(--cl-divider-inverse); border-radius: var(--cl-radius-xl); padding: 24px; transition: transform var(--cl-transition-slow), box-shadow var(--cl-transition-slow), border-color var(--cl-transition-slow), background var(--cl-transition-slow); cursor: pointer; height: 100%; display: flex; flex-direction: column;';
+            container.style.cssText = 'background: var(--cl-bg-inverse-soft); border: 1px solid var(--cl-divider-inverse); border-radius: var(--cl-radius-xl); padding: var(--cl-feature-card-padding, 24px); transition: transform var(--cl-transition-slow), box-shadow var(--cl-transition-slow), border-color var(--cl-transition-slow), background var(--cl-transition-slow); cursor: pointer; height: 100%; display: flex; flex-direction: column;';
 
             // :hover 效果（CSP 相容，改用事件）
             container.addEventListener('mouseenter', () => {
@@ -98,17 +98,17 @@ export class FeatureCard {
 
         const header = this.element.querySelector('.feature-card__header');
         if (header) {
-            header.style.cssText = 'margin-bottom: 12px;';
+            header.style.cssText = 'margin-bottom: var(--cl-feature-card-gap, var(--cl-space-xl));';
         }
 
         const title = this.element.querySelector('.feature-card__title');
         if (title) {
-            title.style.cssText = 'font-size: 1.3rem; font-weight: 600; color: var(--cl-bg); margin: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;';
+            title.style.cssText = 'font-size: var(--cl-feature-card-title-size, 1.3rem); font-weight: var(--cl-feature-card-title-weight, 600); color: var(--cl-bg); margin: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;';
         }
 
         const desc = this.element.querySelector('.feature-card__description');
         if (desc) {
-            desc.style.cssText = 'font-size: 0.95rem; color: var(--cl-purple-light); line-height: 1.6; margin: 0 0 16px 0; flex: 1;';
+            desc.style.cssText = 'font-size: var(--cl-feature-card-description-size, 0.95rem); color: var(--cl-purple-light); line-height: 1.6; margin: var(--cl-feature-card-description-margin, 0 0 16px); flex: 1;';
         }
 
         const tags = this.element.querySelector('.feature-card__tags');
@@ -290,11 +290,9 @@ export class FeatureCard {
      * @param {boolean} light - 是否為淺色模式
      */
     setLightMode(light) {
-        if (light) {
-            this.element.classList.add('feature-card--light');
-        } else {
-            this.element.classList.remove('feature-card--light');
-        }
+        this._light = Boolean(light);
+        this.element.classList.toggle('feature-card--light', this._light);
+        this._applyThemeStyles();
     }
 
     /**

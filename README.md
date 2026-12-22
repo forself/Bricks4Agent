@@ -11,7 +11,7 @@ The end state of `Bricks4Agent` is an **AI agent service**: an agent takes reque
 The building blocks are a **zero-runtime-dependency Vanilla JS UI component library** plus a
 **page/SPA generator** that turns a JSON `PageDefinition` into working pages.
 
-- **UI component library** — 134 components (form, layout, common, input, viz, social, editor, sections, data, analytics), pure vanilla JS, theme-token styling, built-in XSS protection and i18n.
+- **UI component library** — 137 components (form, layout, common, input, viz, social, editor, sections, data, analytics), pure vanilla JS, theme-token styling, built-in XSS protection and i18n.
 
 - **Page generator** — a `PageDefinition` (JSON) becomes a page in one of two ways: **static code generation** (emits `.js` page files) or **dynamic rendering** (renders at runtime from the JSON).
 

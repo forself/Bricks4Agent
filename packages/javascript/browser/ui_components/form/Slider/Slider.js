@@ -9,7 +9,6 @@
  *                        onInput:(v)=>apply(v), onChange:(v)=>save(v) });
  * s.mount('#host'); s.getValue(); s.setValue(12);
  */
-import { escapeHtml } from '../../utils/security.js';
 import { createComponentState } from '../../utils/component-state.js';
 import { setFieldError, clearFieldError, FIELD_ERROR_CONTRACT } from '../../utils/field-error.js';
 
@@ -23,6 +22,10 @@ export class Slider {
             step: 1,
             disabled: false,
             showValue: true,
+            controlOnly: false, // Expose the native range as .element for an external label.
+            handleOnly: false,  // Standalone accessible handle; host owns positioning and drag.
+            orientation: 'horizontal',
+            keyboard: true,
             unit: '',
             width: '100%',
             onInput: null,   // 拖曳中即時
@@ -55,7 +58,43 @@ export class Slider {
     }
 
     _create() {
-        const { label, min, max, step, width, unit, showValue } = this.options;
+        const { label, min, max, step, width, showValue, controlOnly, handleOnly } = this.options;
+        if (handleOnly) {
+            const handle = document.createElement('div');
+            handle.className = 'cl-slider__handle';
+            handle.setAttribute('role', 'slider');
+            handle.setAttribute('aria-orientation', this.options.orientation === 'vertical' ? 'vertical' : 'horizontal');
+            if (label) handle.setAttribute('aria-label', label);
+            if (this.options.keyboard) {
+                this._key = event => this._moveHandle(event);
+                handle.addEventListener('keydown', this._key);
+            }
+            return handle;
+        }
+
+        const input = document.createElement('input');
+        input.type = 'range';
+        input.className = 'cl-slider__input';
+        input.min = String(min);
+        input.max = String(max);
+        input.step = String(step);
+        input.style.cssText = 'accent-color:var(--cl-primary); cursor:pointer;';
+        this._input = () => {
+            this._state.send('SET_VALUE', { value: input.value });
+            this._syncLabel();
+            if (typeof this.options.onInput === 'function') this.options.onInput(this.getValue());
+        };
+        this._change = () => {
+            if (typeof this.options.onChange === 'function') this.options.onChange(this.getValue());
+        };
+        input.addEventListener('input', this._input);
+        input.addEventListener('change', this._change);
+        this.input = input;
+        if (controlOnly) {
+            if (label) input.setAttribute('aria-label', label);
+            return input;
+        }
+        input.style.flex = '1';
         const container = document.createElement('div');
         container.className = 'cl-slider';
         container.style.cssText = `display:flex; flex-direction:column; gap:4px; width:${width};`;
@@ -71,22 +110,6 @@ export class Slider {
         const row = document.createElement('div');
         row.style.cssText = 'display:flex; align-items:center; gap:10px;';
 
-        const input = document.createElement('input');
-        input.type = 'range';
-        input.className = 'cl-slider__input';
-        input.min = String(min);
-        input.max = String(max);
-        input.step = String(step);
-        input.style.cssText = 'flex:1; accent-color:var(--cl-primary); cursor:pointer;';
-        input.addEventListener('input', () => {
-            this._state.send('SET_VALUE', { value: input.value });
-            this._syncLabel();
-            if (typeof this.options.onInput === 'function') this.options.onInput(this.getValue());
-        });
-        input.addEventListener('change', () => {
-            if (typeof this.options.onChange === 'function') this.options.onChange(this.getValue());
-        });
-        this.input = input;
         row.appendChild(input);
 
         if (showValue) {
@@ -101,22 +124,72 @@ export class Slider {
         return container;
     }
 
+    _moveHandle(event) {
+        if (this._state.snapshot().availability === 'disabled') return;
+        const { min, max } = this.options;
+        const step = Number(this.options.step) || 1;
+        const current = this.getValue();
+        let value;
+        switch (event.key) {
+            case 'Home': value = min; break;
+            case 'End': value = max; break;
+            case 'ArrowRight': case 'ArrowUp': value = current + step; break;
+            case 'ArrowLeft': case 'ArrowDown': value = current - step; break;
+            default: return;
+        }
+        event.preventDefault();
+        this.setValue(value);
+        if (this.getValue() !== current) {
+            this.options.onInput?.(this.getValue());
+            this.options.onChange?.(this.getValue());
+        }
+    }
+
     _syncLabel() {
-        if (this.valueLabel) this.valueLabel.textContent = `${this.getValue()}${escapeHtml(String(this.options.unit || ''))}`;
+        if (this.valueLabel) this.valueLabel.textContent = String(this.getValue()) + (this.options.unit || '');
     }
 
     _apply() {
         const s = this._state.snapshot();
-        if (this.input) {
-            this.input.value = String(s.value);
-            this.input.disabled = s.availability === 'disabled';
+        const disabled = s.availability === 'disabled';
+        if (this.options.handleOnly) {
+            const { min, max, unit } = this.options;
+            this.element.tabIndex = disabled ? -1 : 0;
+            this.element.hidden = s.visibility === 'hidden';
+            this.element.setAttribute('aria-disabled', String(disabled));
+            this.element.setAttribute('aria-valuemin', min);
+            this.element.setAttribute('aria-valuemax', max);
+            this.element.setAttribute('aria-valuenow', s.value);
+            if (unit) this.element.setAttribute('aria-valuetext', String(s.value) + unit);
+            return;
+        }
+        this.input.value = String(s.value);
+        this.input.disabled = disabled;
+        if (this.options.controlOnly) {
+            this.input.hidden = s.visibility === 'hidden';
+            return;
         }
         this.element.style.display = s.visibility === 'hidden' ? 'none' : 'flex';
         this.element.style.opacity = s.availability === 'disabled' ? '0.6' : '1';
         this._syncLabel();
     }
 
-    getValue() { return this._state.snapshot().value; }
+    /** Keep the same focused handle when the valid interval changes. */
+    setBounds(min, max, value = this.getValue()) {
+        if (!Number.isFinite(min) || !Number.isFinite(max) || min > max) {
+            throw new RangeError('Invalid slider bounds');
+        }
+        this.options.min = min;
+        this.options.max = max;
+        if (this.input) {
+            this.input.min = String(min);
+            this.input.max = String(max);
+        }
+        return this.setValue(value);
+    }
+
+    clear() { return this.setValue(this.options.value); }
+    getValue() { return this.options.controlOnly && this.input ? this.input.valueAsNumber : this._state.snapshot().value; }
     setValue(value) { this._state.send('SET_VALUE', { value }); this._apply(); return this; }
     setDisabled(disabled) { this._state.send('SET_DISABLED', { disabled }); this._apply(); return this; }
     show() { this._state.send('SHOW'); this._apply(); return this; }
@@ -127,7 +200,9 @@ export class Slider {
      * display:false 只標示錯誤狀態、不顯示文字，給自行顯示錯誤文字的外層（FormField、SearchForm）使用。
      */
     setError(message, { display = true } = {}) {
-        setFieldError(this, message, { target: this.input, container: this.element, display });
+        const placement = this.options.controlOnly || this.options.handleOnly
+            ? { target: this.element, after: this.element } : { target: this.input, container: this.element };
+        setFieldError(this, message, { ...placement, display });
         return this;
     }
 
@@ -149,6 +224,10 @@ export class Slider {
     }
 
     destroy() {
+        this.clearError();
+        if (this._key) this.element.removeEventListener('keydown', this._key);
+        this.input?.removeEventListener('input', this._input);
+        this.input?.removeEventListener('change', this._change);
         this._state.send('DESTROY');
         if (this.element?.parentNode) this.element.remove();
     }

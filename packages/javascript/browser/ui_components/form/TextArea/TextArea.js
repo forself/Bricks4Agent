@@ -124,9 +124,9 @@ export class TextArea {
         ta.style.cssText = `
             display:block; width:100%; box-sizing:border-box; padding:8px ${sizingToggle ? '30px' : '12px'} 8px 12px;
             font-family:${fontStack};
-            font-size:var(--cl-font-size-md); line-height:1.5;
+            font-size:var(--cl-input-font-size, var(--cl-font-size-md)); line-height:var(--cl-textarea-line-height, 1.5);
             color:var(--cl-text); background:var(--cl-bg); border:1px solid var(--cl-border);
-            border-radius:var(--cl-radius-md); resize:${resize}; transition:border-color var(--cl-transition);
+            border-radius:var(--cl-control-radius, var(--cl-radius-md)); resize:${resize}; transition:border-color var(--cl-transition);
         `;
         ta.addEventListener('focus', () => { ta.style.borderColor = 'var(--cl-primary)'; });
         ta.addEventListener('blur', () => {

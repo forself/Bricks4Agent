@@ -37,6 +37,7 @@
       "disabled",
       "loading",
       "size",
+      "styleMode",
       "variant"
     ]
   }

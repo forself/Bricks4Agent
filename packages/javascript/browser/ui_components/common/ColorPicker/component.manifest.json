@@ -32,6 +32,7 @@
       "change"
     ],
     "target_actions": [
+      "clear",
       "setReadonly",
       "setRequired",
       "setValue"
@@ -40,6 +41,7 @@
   "styling": {
     "theme_token_only": true,
     "style_knobs": [
+      "controlOnly",
       "disabled",
       "readonly",
       "required"

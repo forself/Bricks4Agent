@@ -8,6 +8,9 @@ const DEFAULT_PAGE_TYPES = ['form', 'detail', 'list'];
 const DASHBOARD_PAGE_TYPES = ['form', 'detail', 'list', 'dashboard'];
 const STYLE_KNOB_ALLOWLIST = new Set([
     'size',
+    'styleMode',
+    'controlOnly',
+    'handleOnly',
     'width',
     'height',
     'disabled',
@@ -28,6 +31,8 @@ const STYLE_KNOB_ALLOWLIST = new Set([
 ]);
 
 const KIND_OVERRIDES = {
+    Disclosure: 'container',
+    NativeDialog: 'container',
     ActionButton: 'composite',
     AuthButton: 'composite',
     Breadcrumb: 'composite',
@@ -101,6 +106,8 @@ const KIND_OVERRIDES = {
 };
 
 const ROLE_OVERRIDES = {
+    Disclosure: 'container',
+    NativeDialog: 'container',
     ActionButton: 'action',
     AuthButton: 'action',
     BasicButton: 'action',
@@ -173,6 +180,9 @@ const ROLE_OVERRIDES = {
 // Components added in the 2026-09 expansion stay 'beta' until they have been used in production,
 // even though they ship with a README (which otherwise marks a component 'stable').
 const BETA_COMPONENTS = new Set([
+    'Disclosure',
+    'FileInput',
+    'NativeDialog',
     'TimeGrid',
     'DataGrid',
     'ImportWizard',
