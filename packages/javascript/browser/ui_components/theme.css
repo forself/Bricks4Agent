@@ -82,6 +82,9 @@
     --cl-radius-lg: 8px;
     --cl-radius-pill: 10px;
     --cl-radius-xl: 12px;
+    --cl-radius-2xl: 16px;
+    --cl-radius-3xl: 24px;
+    --cl-radius-capsule: 999rem;
     --cl-radius-round: 50%;
 
     /* Spacing */
@@ -105,6 +108,9 @@
     --cl-font-size-3xl: 24px;
     --cl-font-size-4xl: 28px;
     --cl-font-size-5xl: 36px;
+    --cl-font-size-6xl: 40px;
+    --cl-font-size-7xl: 56px;
+    --cl-font-size-8xl: 72px;
 
     /* 擴充語意色 */
     --cl-success-dark: var(--cl-green-800);

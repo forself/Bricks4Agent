@@ -17,6 +17,9 @@ export class FeatureCard {
      * @param {string} [options.url=''] - 點擊後跳轉的 URL
      * @param {Function} [options.onClick=null] - 點擊事件回調
      * @param {boolean} [options.elevated=true] - 是否有 hover 上升效果
+     * @param {'inline'|'stylesheet'} [options.styleMode='inline'] - 載入 FeatureCard.theme.css 後可選 stylesheet
+     * @param {Element} [options.leading] - 前置圖像，不應包含可互動控制項
+     * @param {Element} [options.trailing] - 後置圖像或補充資料
      * @param {Object} [options.customData={}] - 自訂資料
      */
     constructor(options = {}) {
@@ -30,6 +33,15 @@ export class FeatureCard {
         this.elevated = options.elevated !== undefined ? options.elevated : true;
         this.customData = options.customData || {};
 
+        this.options = {
+            styleMode: 'inline',
+            leading: null,
+            trailing: null,
+            ...options
+        };
+        this.styleMode = this.options.styleMode === 'stylesheet' ? 'stylesheet' : 'inline';
+        this.leading = this.options.leading;
+        this.trailing = this.options.trailing;
         this.element = null;
         this._containerEl = null;
         this._light = false;
@@ -65,7 +77,14 @@ export class FeatureCard {
         `;
 
         // 應用樣式
-        this._applyStyles();
+        if (this.leading?.nodeType === 1) this.element.prepend(this.leading);
+        if (this.trailing?.nodeType === 1) this.element.append(this.trailing);
+        if (this.styleMode === 'stylesheet') {
+            this.element.classList.add('feature-card--stylesheet');
+            this.element.classList.toggle('feature-card--no-elevation', !this.elevated);
+        } else {
+            this._applyStyles();
+        }
 
         // 綁定事件
         this._bindEvents();
@@ -154,6 +173,7 @@ export class FeatureCard {
      * @private
      */
     _applyThemeStyles() {
+        if (this.styleMode === 'stylesheet') return;
         const light = this._light;
 
         const title = this.element.querySelector('.feature-card__title');
@@ -244,7 +264,7 @@ export class FeatureCard {
             titleEl.innerHTML = `${this._escapeHtml(title)} ${badgeHtml}`;
             // CSP:徽章樣式以 CSSOM 指派(與初始渲染同一 helper)
             const badgeEl = titleEl.querySelector('.feature-card__badge');
-            if (badgeEl) this._styleBadge(badgeEl);
+            if (badgeEl && this.styleMode !== 'stylesheet') this._styleBadge(badgeEl);
         }
     }
 

@@ -51,6 +51,10 @@ import {
 
 ---
 
+### FeatureCard 圖像與排版
+
+在 theme.css 後載入同源的 `common/FeatureCard/FeatureCard.theme.css`，以 `new FeatureCard({title, description, leading, trailing, styleMode: 'stylesheet', onClick})` 建立。leading、trailing 接受不含互動控制項的 DOM Element，例如標記為 aria-hidden 的 Canvas。外部樣式模式可由父層提供 --cl-card-ink、--cl-card-muted、--cl-card-accent、--cl-card-title-size、--cl-card-description-size、--cl-card-radius、--cl-card-gap、--cl-card-padding、--cl-card-border 及 --cl-card-surface。徽章顏色也使用 accent。保留預設模式時，舊有 badgeColor 與動態樣式維持原行為。
+
 ## 2. 通用元件契約（**每個元件都一樣，先記這個**）
 
 本庫是 **imperative（命令式）Vanilla JS class**，不是 React。沒有 JSX、沒有 virtual DOM。模式固定：

@@ -1,0 +1,49 @@
+/* FeatureCard({styleMode: 'stylesheet'}). The host owns layout through public tokens. */
+:where(.feature-card--stylesheet) {
+    display: flex;
+    align-items: center;
+    gap: var(--cl-card-gap, var(--cl-space-xl));
+    min-width: 0;
+    padding: var(--cl-card-padding, var(--cl-space-xl));
+    background: var(--cl-card-surface, var(--cl-bg));
+    border: 1px solid var(--cl-card-border, var(--cl-border));
+    border-radius: var(--cl-card-radius, var(--cl-radius-xl));
+    cursor: pointer;
+    color: var(--cl-card-ink, var(--cl-text));
+}
+:where(.feature-card--stylesheet:focus-visible) {
+    outline: 2px solid var(--cl-card-accent, var(--cl-primary));
+    outline-offset: var(--cl-space-xs);
+}
+:where(.feature-card--stylesheet:hover:not(.feature-card--no-elevation)) { box-shadow: var(--cl-shadow-md); }
+.feature-card--stylesheet .feature-card__container { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.feature-card--stylesheet .feature-card__title {
+    margin: 0;
+    font-size: var(--cl-card-title-size, var(--cl-font-size-xl));
+    line-height: 1.35;
+    color: inherit;
+}
+.feature-card--stylesheet .feature-card__description {
+    margin: var(--cl-space-md) 0 0;
+    color: var(--cl-card-muted, var(--cl-text-secondary));
+    font-size: var(--cl-card-description-size, var(--cl-font-size-lg));
+    line-height: 1.55;
+}
+.feature-card--stylesheet .feature-card__description:empty { display: none; }
+.feature-card--stylesheet .feature-card__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--cl-space-sm);
+    margin-top: var(--cl-space-lg);
+}
+.feature-card--stylesheet :is(.feature-card__tag, .feature-card__badge) {
+    padding: var(--cl-space-xs) var(--cl-space-lg);
+    border-radius: var(--cl-radius-pill);
+    background: var(--cl-bg-subtle);
+    font-size: var(--cl-font-size-sm);
+    color: var(--cl-text);
+}
+.feature-card--stylesheet .feature-card__badge {
+    color: var(--cl-paper);
+    background: var(--cl-card-accent, var(--cl-primary));
+}

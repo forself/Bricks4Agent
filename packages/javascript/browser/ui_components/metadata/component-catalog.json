@@ -790,7 +790,9 @@
       },
       "styling": {
         "theme_token_only": true,
-        "style_knobs": []
+        "style_knobs": [
+          "styleMode"
+        ]
       }
     },
     {
