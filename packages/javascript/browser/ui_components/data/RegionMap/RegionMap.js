@@ -4,7 +4,7 @@
  * 預設架構:自管 Canvas(不繼承 CanvasChart,因 CanvasChart 預設 padding/title DOM 結構
  * 與地圖全出血置中需求衝突;但複用 theme-bus resolveTokens / onThemeChange 訂閱,
  * 以及與 CanvasChart 相同的 addRegion / _hitTest path 分支邏輯)。
- * 設定 legacyCatalog 時改用資產地圖模式，在舊版 PNG 上以可存取按鈕還原統計點位與點擊行為。
+ * 設定 legacyCatalog 時改用資產地圖模式，在政府開放圖資重繪的 PNG 上以可存取按鈕還原統計點位與點擊行為。
  *
  * 技術要點:
  * - Path2D 直接吃原 SVG path 字串(d 屬性一字不改)
@@ -57,7 +57,7 @@ export class RegionMap {
      * @param {Function} options.onChange - 選取變更回調
      * @param {boolean} options.showLabels - 顯示標籤
      * @param {boolean} options.showValues - 顯示數值
-     * @param {'jurisdiction'|'city'|null} options.legacyCatalog - 舊版警政轄區或行政區資產目錄
+     * @param {'jurisdiction'|'city'|null} options.legacyCatalog - 相容舊版點位的警察機關位置或行政區圖目錄
      * @param {string} options.legacyView - 舊版縣市畫面代碼
      * @param {string} options.legacyAssetBaseUrl - 打包器無法保留相對目錄時使用的資產根 URL
      * @param {string} options.unit - 資產地圖數值單位
@@ -154,7 +154,7 @@ export class RegionMap {
         this.legacyMarkers.replaceChildren();
         if (!layout) {
             this.legacyImage.removeAttribute('src');
-            this.legacyImage.alt = '找不到舊版行政區地圖';
+            this.legacyImage.alt = '找不到行政區地圖';
             return;
         }
 
@@ -163,7 +163,9 @@ export class RegionMap {
             layout.image,
             this.options.legacyAssetBaseUrl
         );
-        this.legacyImage.alt = `台灣行政區域圖－${this.options.legacyView}`;
+        const offices = this.options.legacyCatalog === 'jurisdiction' && layout.image !== 'Taiwan.png';
+        const kind = offices ? '警察機關位置與行政區界示意圖' : '行政區域圖';
+        this.legacyImage.alt = `臺灣${kind}－${this.options.legacyView}`;
         for (const marker of layout.markers) {
             const row = this.options.data?.[marker.code] || {};
             const value = row.value ?? 0;
@@ -174,9 +176,10 @@ export class RegionMap {
             button.dataset.regionCode = marker.code;
             button.setAttribute('aria-label', `${label} ${value}${this.options.unit || ''}`);
             button.textContent = `${value}${this.options.unit || ''}`;
+            // The PNG counter wells stay light in both themes. Keep their ink independent of the page background.
             const position = ['position:absolute;', 'padding:0;', 'border:0;', 'background:transparent;',
-                'color:var(--cl-text);', 'font:700 15px/1.2 var(--cl-font-family-cjk,var(--cl-font-family));',
-                'cursor:pointer;', 'white-space:nowrap;', 'text-shadow:0 1px 0 var(--cl-bg);'];
+                'color:var(--cl-grey-900);', 'font:700 15px/1.2 var(--cl-font-family-cjk,var(--cl-font-family));',
+                'cursor:pointer;', 'white-space:nowrap;', 'text-shadow:0 1px 0 var(--cl-paper);'];
             for (const edge of ['top', 'bottom']) {
                 if (Number.isFinite(marker[edge])) position.push(`${edge}:${marker[edge] / 3}%;`);
             }
@@ -184,7 +187,7 @@ export class RegionMap {
                 if (Number.isFinite(marker[edge])) position.push(`${edge}:${marker[edge] / 4}%;`);
             }
             if (this.selectedRegion === marker.code) {
-                position.push('color:var(--cl-primary-dark);', 'text-decoration:underline;');
+                position.push('color:var(--cl-blue-900);', 'text-decoration:underline;');
             }
             button.style.cssText = position.join('');
             button.addEventListener('click', () => {

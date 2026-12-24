@@ -1,0 +1,11 @@
+{
+  "name": "bricks4agent-region-map-builder",
+  "private": true,
+  "type": "module",
+  "description": "Build-time only. The map images have no runtime dependencies.",
+  "devDependencies": {
+    "@napi-rs/canvas": "0.1.100",
+    "polylabel": "2.0.1",
+    "proj4": "2.19.10"
+  }
+}
