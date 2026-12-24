@@ -2,6 +2,8 @@
 
 中文版本：[README.zh-TW.md](README.zh-TW.md)
 
+Bricks4Agent original code is available under the [MIT License](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) for bundled components and other materials.
+
 ## What this is
 
 The end state of `Bricks4Agent` is an **AI agent service**: an agent takes requests from human users or from other AI agents and generates systems, pages and features from this component library. The repo holds both the service and its building blocks:

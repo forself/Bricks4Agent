@@ -3,8 +3,10 @@
   "version": "1.0.0",
   "type": "module",
   "private": true,
+  "license": "MIT",
   "scripts": {
-    "test": "node packages/javascript/browser/page-generator/examples/test-all.js && npm run test:ui-components && npm run test:custom-components && npm run test:generation && npm --prefix packages/javascript/browser run test:vitest",
+    "audit:licenses": "node tools/scripts/audit-licenses.mjs",
+    "test": "npm run audit:licenses && node packages/javascript/browser/page-generator/examples/test-all.js && npm run test:ui-components && npm run test:custom-components && npm run test:generation && npm --prefix packages/javascript/browser run test:vitest",
     "test:generator": "node packages/javascript/browser/page-generator/examples/test-generator.js",
     "audit:ui-styles": "node tools/scripts/audit-ui-style-rules.mjs",
     "validate:agent-governed": "node tools/agent/tests/test-governed-mode.js && node tools/agent/tests/test-system-prompt-manual.js && node tools/agent/tests/test-probe-runner.js",

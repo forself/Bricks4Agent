@@ -2,6 +2,8 @@
 
 English version: [README.md](README.md)
 
+Bricks4Agent 自有程式碼採用 [MIT 授權](LICENSE)。隨附元件與其他素材的授權請見[第三方授權通知](THIRD_PARTY_NOTICES.md)。
+
 ## 這是什麼
 
 `Bricks4Agent` 的最終形態是一個 **AI 代理服務**：代理接收人類使用者或其他 AI 代理的需求，以本元件庫產生系統、頁面與功能。本 repo 同時放著服務本身與它的積木：

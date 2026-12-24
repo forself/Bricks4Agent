@@ -1,0 +1,21 @@
+{
+  "LICENSE": "aeb99d0202f977fd7d00f3cb409ca008b5108bad60ff1133b319b212a3fd422f",
+  "licenses/Apache-2.0.txt": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd",
+  "licenses/Leaflet-BSD-2-Clause.txt": "bbc959aaef7488b38942e7f05cfd1244351f8bce54261951ea17dd7cf60f894b",
+  "licenses/Unicode-3.0.txt": "e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96",
+  "licenses/base64-arraybuffer-LICENSE.txt": "f3eca6ff762533fa5a77caf954a143e48afa204668cf97dce758c45a9e006be3",
+  "licenses/css-line-break-LICENSE.txt": "ec8a0d1f65c31ca6e85b002830c7db6cb6f19981189e17437f2a7a76a6af2e7c",
+  "licenses/html2canvas-MIT.txt": "86200ce4e92d9a22c41c8647a55f7a5fddff304ff89b4d36ecc699ed8c123d2c",
+  "licenses/text-segmentation-LICENSE.txt": "71be9e71c25397d6aa0c50e6cfa0aec4c3614556c3e1e3aaa37f4adbfc727555",
+  "licenses/tslib-CopyrightNotice.txt": "0d8f66cd4afb566cb5b7e1540c68f43b939d3eba12ace290f18abc4f4cb53ed0",
+  "licenses/tslib-LICENSE.txt": "5989359645911c04a140c49d89496b13feca980bbf36d2250a12d3b9d06250d6",
+  "licenses/utrie-LICENSE.txt": "71be9e71c25397d6aa0c50e6cfa0aec4c3614556c3e1e3aaa37f4adbfc727555",
+  "packages/javascript/browser/ui_components/vendor/html2canvas/html2canvas.min.js": "e87e550794322e574a1fda0c1549a3c70dae5a93d9113417a429016838eab8cb",
+  "packages/javascript/browser/ui_components/vendor/leaflet/images/layers-2x.png": "066daca850d8ffbef007af00b06eac0015728dee279c51f3cb6c716df7c42edf",
+  "packages/javascript/browser/ui_components/vendor/leaflet/images/layers.png": "1dbbe9d028e292f36fcba8f8b3a28d5e8932754fc2215b9ac69e4cdecf5107c6",
+  "packages/javascript/browser/ui_components/vendor/leaflet/images/marker-icon-2x.png": "00179c4c1ee830d3a108412ae0d294f55776cfeb085c60129a39aa6fc4ae2528",
+  "packages/javascript/browser/ui_components/vendor/leaflet/images/marker-icon.png": "574c3a5cca85f4114085b6841596d62f00d7c892c7b03f28cbfa301deb1dc437",
+  "packages/javascript/browser/ui_components/vendor/leaflet/images/marker-shadow.png": "264f5c640339f042dd729062cfc04c17f8ea0f29882b538e3848ed8f10edb4da",
+  "packages/javascript/browser/ui_components/vendor/leaflet/leaflet.css": "337bfca5cabd03b39815b2700febe2b3b7edf55921c59cd49f88ecb328212303",
+  "packages/javascript/browser/ui_components/vendor/leaflet/leaflet.js": "db49d009c841f5ca34a888c96511ae936fd9f5533e90d8b2c4d57596f4e5641a"
+}
