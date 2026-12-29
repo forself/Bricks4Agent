@@ -195,6 +195,7 @@
         "editor",
         "feedback",
         "input",
+        "layout",
         "visualizer"
       ],
       "usage_modes": [
@@ -210,6 +211,7 @@
         "data_view",
         "feedback",
         "input",
+        "layout",
         "search",
         "visualizer"
       ],
@@ -255,7 +257,8 @@
       "component_roles": [
         "data_view",
         "display",
-        "input"
+        "input",
+        "visualizer"
       ],
       "usage_modes": [
         "manual_only"
@@ -322,6 +325,7 @@
     "HeatmapChart",
     "HierarchyChart",
     "Icon",
+    "ImageViewport",
     "ImportWizard",
     "InfoPanel",
     "IssueList",
@@ -362,6 +366,7 @@
     "Skeleton",
     "SortButton",
     "Sparkline",
+    "Splitter",
     "StatCard",
     "StatGrid",
     "StepIndicator",

@@ -97,6 +97,8 @@ const loaders = new Map(Object.entries({
     'EditorButton': () => import('../common/EditorButton/index.js').then((m) => m.EditorButton),
     'FeatureCard': () => import('../common/FeatureCard/index.js').then((m) => m.FeatureCard),
     'Icon': () => import('../common/Icon/index.js').then((m) => m.Icon),
+    'ImageViewport': () => import('../common/ImageViewport/index.js').then((m) => m.ImageViewport),
+    'Splitter': () => import('../common/Splitter/index.js').then((m) => m.Splitter),
     'ImageViewer': () => import('../common/ImageViewer/index.js').then((m) => m.ImageViewer),
     'LoadingSpinner': () => import('../common/LoadingSpinner/index.js').then((m) => m.LoadingSpinner),
     'Notification': () => import('../common/Notification/index.js').then((m) => m.Notification),

@@ -1,0 +1,68 @@
+.cl-image-viewport {
+    position: relative;
+    flex: 1 1 auto;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    display: grid;
+    place-items: center;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: pan-y;
+    cursor: zoom-in;
+}
+.cl-image-viewport[data-drag] { cursor: grab; touch-action: none; }
+.cl-image-viewport[data-drag]:active { cursor: grabbing; }
+.cl-image-viewport:focus-visible, .cl-image-viewport__handle:focus-visible {
+    outline: 2px solid var(--cl-primary);
+    outline-offset: -2px;
+}
+.cl-image-viewport > canvas {
+    border-radius: var(--cl-radius-xs);
+    background: repeating-conic-gradient(var(--cl-grey-200) 0% 25%, var(--cl-paper) 0% 50%) 0 / 18px 18px;
+    box-shadow: var(--cl-shadow-md);
+}
+.cl-image-viewport > [hidden] { display: none; }
+.cl-image-viewport__handle {
+    position: absolute;
+    width: 44px;
+    min-height: 44px;
+    transform: translate(-50%, -50%);
+    top: 50%;
+    cursor: ew-resize;
+    touch-action: none;
+    display: grid;
+    place-items: center;
+}
+.cl-image-viewport__handle::before, .cl-image-viewport__handle::after {
+    position: absolute;
+    content: '';
+    background: var(--cl-paper);
+    box-shadow: var(--cl-shadow-md), 0 0 0 1px color-mix(in srgb, var(--cl-ink) 20%, transparent);
+}
+.cl-image-viewport__handle::before { width: 2px; height: 100%; }
+.cl-image-viewport__handle::after {
+    content: '↔';
+    width: 36px;
+    height: 36px;
+    border-radius: var(--cl-radius-round);
+    color: var(--cl-ink);
+    font: bold var(--cl-font-size-xl) / 36px var(--cl-font-family);
+    text-align: center;
+}
+.cl-image-viewport__label {
+    pointer-events: none;
+    position: absolute;
+    max-width: 40%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    background: color-mix(in srgb, var(--cl-ink) 70%, transparent);
+    color: var(--cl-paper);
+    padding: 3px 8px;
+    border-radius: var(--cl-radius-sm);
+    font-size: var(--cl-font-size-sm);
+    font-weight: 600;
+}

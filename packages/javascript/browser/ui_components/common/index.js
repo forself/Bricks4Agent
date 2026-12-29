@@ -20,6 +20,8 @@ export { EmptyState } from './EmptyState/index.js';
 export { FeatureCard } from './FeatureCard/index.js';
 export { Heading } from './Heading/index.js';
 export { Icon } from './Icon/index.js';
+export { ImageViewport } from './ImageViewport/index.js';
+export { Splitter } from './Splitter/index.js';
 export { ImageViewer } from './ImageViewer/index.js';
 export { LoadingSpinner } from './LoadingSpinner/index.js';
 export { Link } from './Link/index.js';

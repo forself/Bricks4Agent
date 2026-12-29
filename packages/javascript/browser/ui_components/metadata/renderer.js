@@ -31,6 +31,7 @@ const STYLE_KNOB_ALLOWLIST = new Set([
 ]);
 
 const KIND_OVERRIDES = {
+    ImageViewport: 'visualizer',
     Disclosure: 'container',
     NativeDialog: 'container',
     ActionButton: 'composite',
@@ -106,6 +107,8 @@ const KIND_OVERRIDES = {
 };
 
 const ROLE_OVERRIDES = {
+    ImageViewport: 'visualizer',
+    Splitter: 'layout',
     Disclosure: 'container',
     NativeDialog: 'container',
     ActionButton: 'action',
@@ -183,6 +186,8 @@ const BETA_COMPONENTS = new Set([
     'Disclosure',
     'FileInput',
     'NativeDialog',
+    'ImageViewport',
+    'Splitter',
     'TimeGrid',
     'DataGrid',
     'ImportWizard',

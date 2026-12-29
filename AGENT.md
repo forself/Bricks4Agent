@@ -19,7 +19,7 @@ Bricks4Agent 是一套**零 runtime 依賴的 Vanilla JS UI 元件庫**，加上
 
 組成：
 
-- **前端 UI 元件庫**（Vanilla JS，零外部 runtime dependency，137 個元件）
+- **前端 UI 元件庫**（Vanilla JS，零外部 runtime dependency，139 個元件）
 
 - **頁面生成引擎**（PageGenerator，`PageDefinition.FieldTypes` 共 37 種欄位類型，`tools/page-gen.js` 接受其中 34 種；靜態產碼 + 動態渲染）
 
@@ -216,7 +216,7 @@ Bricks4Agent/
 ├── AGENT.md                              ← 本手冊
 ├── packages/
 │   ├── javascript/browser/
-│   │   ├── ui_components/                ← 137 個 UI 元件（完整版）
+│   │   ├── ui_components/                ← 139 個 UI 元件（完整版）
 │   │   │   ├── form/                     ← 表單 (24)
 │   │   │   ├── common/                   ← 通用 (48)
 │   │   │   ├── layout/                   ← 佈局 (17)

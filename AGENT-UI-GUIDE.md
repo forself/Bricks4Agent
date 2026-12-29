@@ -115,13 +115,13 @@ const dt = LazyComponentFactory.create('DataTable', { columns, data });
 
 ---
 
-## 3. 元件清單（137 個，權威來源＝catalog）
+## 3. 元件清單（139 個，權威來源＝catalog）
 
 `*` = `generator.usable=false`（`manual_only`：不能靠生成器欄位自動映射，需**手動組合**；仍可正常 `new` 使用）。
 
 - **form (24)**：`BatchUploader, Checkbox, DatePicker, Dropdown, FileInput*, FormField*, MultiSelectDropdown, NumberInput, Radio, SearchForm*, Slider, TextArea, TextInput, TimePicker, ToggleSwitch` + 0626 併入:`CommandComposer*, Form*, Rating*, TagInput*`(Textarea 已併入 TextArea,單一實作雙名稱) + 2026-09 新增:`ConditionBuilder*, DateRangePicker*, RemoteSelect*, TimeRangePicker*, Transfer*`
 
-- **common (48)**：`ActionButton*, AuthButton*, Badge*, BasicButton, Breadcrumb*, ButtonGroup, ColorPicker, Disclosure*, NativeDialog*, Divider*, DownloadButton*, EditorButton, FeatureCard*, Icon*, ImageViewer, LoadingSpinner*, Notification*, Pagination*, PhotoCard*, Progress*, SimpleDialog*, SortButton*, Tag*, Tooltip*, TreeList*, UploadButton*` + 0626 併入的 atoms/composites:`Alert*, CardGrid*, CodeBlock*, DescriptionList*, DropdownMenu*, EmptyState*, FilterBar*, Heading*, Link*, List*, MediaPlayer*, ResultList*, Skeleton*, StatGrid*, StepIndicator*, Text*` + 2026-09 新增:`ApprovalTimeline*, ConflictNotice*, Countdown*, IssueList*, NotificationCenter*, Popover*`
+- **common (50)**：`ActionButton*, AuthButton*, Badge*, BasicButton, Breadcrumb*, ButtonGroup, ColorPicker, Disclosure*, NativeDialog*, Divider*, DownloadButton*, EditorButton, FeatureCard*, Icon*, ImageViewer, ImageViewport*, Splitter*, LoadingSpinner*, Notification*, Pagination*, PhotoCard*, Progress*, SimpleDialog*, SortButton*, Tag*, Tooltip*, TreeList*, UploadButton*` + 0626 併入的 atoms/composites:`Alert*, CardGrid*, CodeBlock*, DescriptionList*, DropdownMenu*, EmptyState*, FilterBar*, Heading*, Link*, List*, MediaPlayer*, ResultList*, Skeleton*, StatGrid*, StepIndicator*, Text*` + 2026-09 新增:`ApprovalTimeline*, ConflictNotice*, Countdown*, IssueList*, NotificationCenter*, Popover*`
 
 - **layout (17)**：`DataTable*, DocumentWall*, FormRow*, FunctionMenu*, InfoPanel*, PanelManager*, PhotoWall*, SideMenu*, Stepper*, TabContainer*, WorkflowPanel*, EditableTable*, FormDesigner`（12 欄表單設計畫布；拖拉、縮放、換元件、改欄位） + 2026-09 新增:`DataGrid*, ImportWizard*, PrintLayout*, TimeGrid*`
 
